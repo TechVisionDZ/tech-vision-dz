@@ -1,0 +1,117 @@
+import { NavLink, Link } from 'react-router-dom'
+import { useState } from 'react'
+import { mainNav } from '../lib/nav'
+import { site as siteConfig } from '../data/mock'
+import { ThemeToggle } from './ThemeToggle'
+import { MobileNavigation } from './MobileNavigation'
+
+export function Header() {
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  return (
+    <header className="header">
+      <div className="container header__inner">
+        <Link to="/" className="brand" aria-label={siteConfig.name}>
+          <span className="brand__mark" aria-hidden="true">
+            T
+          </span>
+          <span className="brand__name">{siteConfig.name}</span>
+        </Link>
+
+        <nav className="header__nav" aria-label="التنقل الرئيسي">
+          {mainNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `header__link${isActive ? ' header__link--active' : ''}`
+              }
+              end={item.to === '/'}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="header__actions">
+          <Link
+            to="/search"
+            className="header__search"
+            aria-label="البحث"
+            title="البحث"
+          >
+            <SearchIcon />
+          </Link>
+          <ThemeToggle />
+          <button
+            type="button"
+            className="header__menu-toggle"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label="فتح قائمة التنقل"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav"
+          >
+            {mobileOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
+        </div>
+      </div>
+
+      <MobileNavigation open={mobileOpen} onClose={() => setMobileOpen(false)} />
+    </header>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.35-4.35" />
+    </svg>
+  )
+}
+
+function MenuIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  )
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  )
+}

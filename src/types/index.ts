@@ -1,0 +1,28 @@
+export interface Category {
+  slug: string
+  name: string
+  description: string
+}
+
+export interface Author {
+  slug: string
+  name: string
+  role: string
+  bio: string
+}
+
+export interface Article {
+  slug: string
+  title: string
+  excerpt: string
+  coverImage: string
+  category: Category
+  author: Author
+  publishedAt: string
+  tags: string[]
+  readingTimeMinutes: number
+  featured?: boolean
+  trending?: boolean
+  content: string[]
+  hero?: boolean
+}
