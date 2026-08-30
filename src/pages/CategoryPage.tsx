@@ -1,18 +1,61 @@
+import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { articles, categories } from '../data/mock'
 import { ArticleCard } from '../components/ArticleCard'
 import { SectionHeading } from '../components/SectionHeading'
 import { Container } from '../components/Container'
+import type { Article, Category } from '../types'
+import {
+  getPublishedArticlesByCategory,
+  getPublishedCategoryBySlug,
+} from '../lib/supabase/queries'
+import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
 
 export function CategoryPage() {
   const { slug } = useParams<{ slug: string }>()
-  const category = categories.find((c) => c.slug === slug)
+  const [category, setCategory] = useState<Category | null>(null)
+  const [categoryArticles, setCategoryArticles] = useState<Article[]>([])
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const [categoryRow, articleRows] = await Promise.all([
+          slug ? getPublishedCategoryBySlug(slug, 'ar') : Promise.resolve(null),
+          slug
+            ? getPublishedArticlesByCategory(slug, 'ar')
+            : Promise.resolve([]),
+        ])
+        if (!active) return
+        setCategory(categoryRow ? mapPublicCategory(categoryRow) : null)
+        setCategoryArticles(articleRows.map(mapPublicArticle))
+      } catch {
+        if (!active) return
+        setCategory(null)
+        setCategoryArticles([])
+      } finally {
+        if (active) setReady(true)
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [slug])
+
+  if (!ready) {
+    return (
+      <div className="page-section">
+        <Container>
+          <p className="empty-state">جاري التحميل...</p>
+        </Container>
+      </div>
+    )
+  }
 
   if (!category) {
     return <Navigate to="/404" replace />
   }
-
-  const categoryArticles = articles.filter((a) => a.category.slug === slug)
 
   return (
     <div className="page-section">

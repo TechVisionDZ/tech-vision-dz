@@ -1,0 +1,213 @@
+// Hand-authored database row types matching the actual migrations (0001-0019).
+// These mirror the real columns exactly — nothing invented. If/when the
+// `supabase gen types` output becomes available, this file can be replaced by
+// the generated `Database` type without changing the query layer contracts.
+
+export interface LanguageRow {
+  code: string
+  name: string
+  native_name: string
+  is_rtl: boolean
+  is_primary: boolean
+  is_active: boolean
+  sort_order: number
+}
+
+export interface ArticleRow {
+  id: string
+  status: 'draft' | 'published' | 'archived'
+  author_id: string
+  category_id: string | null
+  featured: boolean
+  published_at: string | null
+  scheduled_for: string | null
+  reading_time_minutes: number | null
+}
+
+export interface ArticleTranslationRow {
+  article_id: string
+  language_code: string
+  title: string
+  slug: string
+  excerpt: string | null
+  body: string | null
+  seo_title: string | null
+  meta_description: string | null
+  keywords: string | null
+}
+
+export interface AuthorRow {
+  id: string
+  profile_id: string | null
+  slug: string
+  avatar_url: string | null
+  is_active: boolean
+}
+
+export interface AuthorTranslationRow {
+  author_id: string
+  language_code: string
+  display_name: string
+  bio: string | null
+  seo_title: string | null
+  meta_description: string | null
+  slug: string
+}
+
+export interface CategoryRow {
+  id: string
+  slug: string | null
+  parent_id: string | null
+  sort_order: number
+  is_active: boolean
+}
+
+export interface CategoryTranslationRow {
+  category_id: string
+  language_code: string
+  name: string
+  slug: string
+  description: string | null
+  seo_title: string | null
+  meta_description: string | null
+}
+
+export interface TagRow {
+  id: string
+  slug: string
+  sort_order: number
+  is_active: boolean
+}
+
+export interface TagTranslationRow {
+  tag_id: string
+  language_code: string
+  label: string
+  slug: string
+}
+
+export interface MediaRow {
+  id: string
+  type: 'image' | 'video' | 'file'
+  original_name: string | null
+  mime_type: string | null
+  extension: string | null
+  width: number | null
+  height: number | null
+  duration_seconds: number | null
+  size_bytes: number | null
+  storage_path: string | null
+  bucket: string | null
+  alt_text: string | null
+  uploaded_by: string | null
+}
+
+export interface ArticleMediaRow {
+  article_id: string
+  media_id: string
+  role: 'cover' | 'inline' | 'gallery' | 'video' | 'download' | 'attachment'
+  sort_order: number
+  caption: string | null
+}
+
+// ---- Public (read) composed shapes returned by the query layer --------------
+
+export interface PublicCategory {
+  id: string
+  slug: string
+  name: string
+  description: string | null
+}
+
+export interface PublicAuthor {
+  id: string
+  slug: string
+  name: string
+  bio: string | null
+  avatarUrl: string | null
+}
+
+export interface PublicTag {
+  id: string
+  slug: string
+  label: string
+}
+
+export interface PublicArticle {
+  id: string
+  slug: string
+  title: string
+  excerpt: string | null
+  body: string | null
+  publishedAt: string
+  featured: boolean
+  readingTimeMinutes: number | null
+  category: PublicCategory | null
+  author: PublicAuthor | null
+  tags: PublicTag[]
+  cover: {
+    storagePath: string | null
+    bucket: string | null
+    alt: string | null
+  } | null
+}
+
+// Raw PostgREST nested join shapes (transient, used only to map to the public
+// shapes above).
+export interface ArticleRowWithRelations extends ArticleRow {
+  article_translations: ArticleTranslationRow[]
+  authors: (AuthorRow & { author_translations: AuthorTranslationRow[] }) | null
+  categories:
+    | (CategoryRow & { category_translations: CategoryTranslationRow[] })
+    | null
+  article_tags: {
+    tags: (TagRow & { tag_translations: TagTranslationRow[] }) | null
+  }[]
+  article_media: (ArticleMediaRow & { media: MediaRow | null })[]
+}
+
+export interface CategoryRowWithRelations extends CategoryRow {
+  category_translations: CategoryTranslationRow[]
+}
+
+export interface AuthorRowWithRelations extends AuthorRow {
+  author_translations: AuthorTranslationRow[]
+}
+
+export interface ProfileRow {
+  id: string
+  display_name: string | null
+  email: string | null
+  avatar_url: string | null
+  preferred_language: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CommentRow {
+  id: string
+  article_id: string
+  author_id: string
+  parent_id: string | null
+  body: string
+  status: 'pending' | 'approved' | 'rejected' | 'deleted'
+  moderated_by: string | null
+  moderated_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AuditLogRow {
+  id: string
+  actor_id: string | null
+  action: string
+  table_name: string
+  row_id: string | null
+  old_value: Record<string, unknown> | null
+  new_value: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface TagRowWithRelations extends TagRow {
+  tag_translations: TagTranslationRow[]
+}

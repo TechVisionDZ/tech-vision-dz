@@ -1,18 +1,61 @@
+import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { articles, authors } from '../data/mock'
 import { ArticleCard } from '../components/ArticleCard'
 import { SectionHeading } from '../components/SectionHeading'
 import { Container } from '../components/Container'
+import type { Article, Author } from '../types'
+import {
+  getAuthorBySlug,
+  getPublishedArticlesByAuthor,
+} from '../lib/supabase/queries'
+import { mapPublicArticle, mapPublicAuthor } from '../lib/supabase/mappers'
 
 export function AuthorPage() {
   const { slug } = useParams<{ slug: string }>()
-  const author = authors.find((a) => a.slug === slug)
+  const [author, setAuthor] = useState<Author | null>(null)
+  const [authorArticles, setAuthorArticles] = useState<Article[]>([])
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const [authorRow, articleRows] = await Promise.all([
+          slug ? getAuthorBySlug(slug, 'ar') : Promise.resolve(null),
+          slug
+            ? getPublishedArticlesByAuthor(slug, 'ar')
+            : Promise.resolve([]),
+        ])
+        if (!active) return
+        setAuthor(authorRow ? mapPublicAuthor(authorRow) : null)
+        setAuthorArticles(articleRows.map(mapPublicArticle))
+      } catch {
+        if (!active) return
+        setAuthor(null)
+        setAuthorArticles([])
+      } finally {
+        if (active) setReady(true)
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [slug])
+
+  if (!ready) {
+    return (
+      <div className="page-section">
+        <Container>
+          <p className="empty-state">جاري التحميل...</p>
+        </Container>
+      </div>
+    )
+  }
 
   if (!author) {
     return <Navigate to="/404" replace />
   }
-
-  const authorArticles = articles.filter((a) => a.author.slug === slug)
 
   return (
     <div className="page-section">

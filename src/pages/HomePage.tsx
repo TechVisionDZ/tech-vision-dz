@@ -1,13 +1,69 @@
-import { articles, categories } from '../data/mock'
+import { useEffect, useState } from 'react'
 import { ArticleCard } from '../components/ArticleCard'
 import { SectionHeading } from '../components/SectionHeading'
 import { Container } from '../components/Container'
 import { Button } from '../components/Button'
+import type { Article, Category } from '../types'
+import {
+  getPublishedArticles,
+  getPublishedCategories,
+} from '../lib/supabase/queries'
+import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
 
 export function HomePage() {
+  const [articles, setArticles] = useState<Article[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const [articleRows, categoryRows] = await Promise.all([
+          getPublishedArticles('ar'),
+          getPublishedCategories('ar'),
+        ])
+        if (!active) return
+        setArticles(articleRows.map(mapPublicArticle))
+        setCategories(categoryRows.map(mapPublicCategory))
+      } catch {
+        if (!active) return
+        setArticles([])
+        setCategories([])
+      } finally {
+        if (active) setReady(true)
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (!ready) {
+    return (
+      <section className="page-section">
+        <Container>
+          <p className="empty-state">جاري التحميل...</p>
+        </Container>
+      </section>
+    )
+  }
+
   const hero = articles.find((a) => a.hero) ?? articles[0]
   const featured = articles.filter((a) => a.featured)
   const trending = articles.filter((a) => a.trending)
+
+  if (!hero) {
+    return (
+      <section className="page-section">
+        <Container>
+          <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
+        </Container>
+      </section>
+    )
+  }
+
   const latest = articles.filter((a) => a.slug !== hero.slug)
 
   return (

@@ -17,6 +17,28 @@
   --color-accent: #7c3aed;
   --color-on-accent: #ffffff;
   --color-focus: #0b6ef3;
+  --color-primary-soft: rgba(11, 110, 243, 0.1);
+  --color-accent-soft: rgba(124, 58, 237, 0.12);
+  --color-primary-glow: rgba(11, 110, 243, 0.3);
+  --color-accent-glow: rgba(124, 58, 237, 0.24);
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-bg-strong: rgba(255, 255, 255, 0.74);
+  --glass-bg-soft: rgba(255, 255, 255, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.62);
+  --glass-border-strong: rgba(23, 41, 77, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.3);
+  --glass-ring: rgba(23, 41, 77, 0.08);
+  --glass-blur: 16px;
+  --glass-blur-strong: 28px;
+  --aurora-1: rgba(11, 110, 243, 0.16);
+  --aurora-2: rgba(124, 58, 237, 0.12);
+  --aurora-3: rgba(14, 165, 233, 0.13);
+  --glass-shadow-sm:
+    0 1px 2px rgba(23, 41, 77, 0.05), 0 6px 14px rgba(23, 41, 77, 0.06);
+  --glass-shadow-md:
+    0 2px 6px rgba(23, 41, 77, 0.07), 0 16px 36px rgba(23, 41, 77, 0.1);
+  --glass-shadow-lg:
+    0 6px 14px rgba(23, 41, 77, 0.08), 0 32px 72px rgba(23, 41, 77, 0.16);
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --shadow-md: 0 4px 16px rgba(16, 24, 40, 0.08);
   --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12);
@@ -57,6 +79,26 @@
   --color-accent: #a78bfa;
   --color-on-accent: #0f1115;
   --color-focus: #3b8bff;
+  --color-primary-soft: rgba(59, 139, 255, 0.16);
+  --color-accent-soft: rgba(167, 139, 250, 0.16);
+  --color-primary-glow: rgba(59, 139, 255, 0.34);
+  --color-accent-glow: rgba(167, 139, 250, 0.3);
+  --glass-bg: rgba(26, 31, 40, 0.56);
+  --glass-bg-strong: rgba(20, 24, 32, 0.78);
+  --glass-bg-soft: rgba(26, 31, 40, 0.38);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-border-strong: rgba(255, 255, 255, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --glass-ring: rgba(255, 255, 255, 0.08);
+  --aurora-1: rgba(37, 99, 235, 0.2);
+  --aurora-2: rgba(124, 58, 237, 0.18);
+  --aurora-3: rgba(14, 116, 233, 0.18);
+  --glass-shadow-sm:
+    0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 14px rgba(0, 0, 0, 0.28);
+  --glass-shadow-md:
+    0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.45);
+  --glass-shadow-lg:
+    0 6px 16px rgba(0, 0, 0, 0.4), 0 36px 80px rgba(0, 0, 0, 0.55);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
@@ -141,5 +183,26 @@ button {
 @media (min-width: 40rem) {
   :root {
     --container-pad: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .article-card:hover,
+  .article-card:hover .article-card__media img,
+  .category-card:hover,
+  .button:hover,
+  .button:active,
+  .footer__social-link:hover,
+  .article__tag:hover {
+    transform: none !important;
   }
 }

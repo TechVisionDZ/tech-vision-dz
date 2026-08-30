@@ -9,10 +9,19 @@ export function Footer() {
         <div className="footer__top">
           <div className="footer__brand">
             <Link to="/" className="brand" aria-label={site.name}>
-              <span className="brand__mark" aria-hidden="true">
-                T
-              </span>
-              <span className="brand__name">{site.name}</span>
+              <img
+                className="brand__logo brand__logo--light"
+                src="/images/logo.png"
+                alt="TECH VISION DZ"
+                width={1023}
+                height={522}
+              />
+              <img
+                className="brand__logo brand__logo--dark"
+                src="/images/logo-dark.png"
+                alt=""
+                aria-hidden="true"
+              />
             </Link>
             <p className="footer__tagline">{site.tagline}</p>
           </div>

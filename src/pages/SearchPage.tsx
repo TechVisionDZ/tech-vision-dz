@@ -1,14 +1,36 @@
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useState } from 'react'
-import { articles } from '../data/mock'
 import { ArticleCard } from '../components/ArticleCard'
 import { SectionHeading } from '../components/SectionHeading'
 import { Container } from '../components/Container'
 import { Button } from '../components/Button'
+import type { Article } from '../types'
+import { getPublishedArticles } from '../lib/supabase/queries'
+import { mapPublicArticle } from '../lib/supabase/mappers'
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
+  const [allArticles, setAllArticles] = useState<Article[]>([])
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const rows = await getPublishedArticles('ar')
+        if (active) setAllArticles(rows.map(mapPublicArticle))
+      } catch {
+        if (active) setAllArticles([])
+      } finally {
+        if (active) setReady(true)
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [])
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -23,7 +45,7 @@ export function SearchPage() {
     return articleValue.toLowerCase().includes(q)
   }
 
-  const results = articles.filter(
+  const results = allArticles.filter(
     (a) =>
       matches(a.title) ||
       matches(a.excerpt) ||
@@ -48,7 +70,9 @@ export function SearchPage() {
           <Button type="submit">بحث</Button>
         </form>
 
-        {currentQuery ? (
+        {!ready ? (
+          <p className="search-results-info">جاري التحميل...</p>
+        ) : currentQuery ? (
           <p className="search-results-info">
             {results.length
               ? `${results.length} نتيجة لـ "${currentQuery}"`
@@ -58,7 +82,9 @@ export function SearchPage() {
           <p className="search-results-info">أدخل كلمة للبحث في المقالات.</p>
         )}
 
-        {results.length > 0 ? (
+        {!ready ? (
+          <p className="empty-state">جاري التحميل...</p>
+        ) : results.length > 0 ? (
           <div className="grid grid--3">
             {results.map((article) => (
               <ArticleCard key={article.slug} article={article} />

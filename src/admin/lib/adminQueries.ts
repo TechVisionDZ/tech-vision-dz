@@ -1,0 +1,1660 @@
+import { supabase } from '../../lib/supabase/client'
+import { getActiveLanguages } from '../../lib/supabase/queries'
+import {
+  MEDIA_BUCKET,
+  removeMediaFile,
+  uploadMediaFile,
+} from '../../lib/supabase/storage'
+
+export type ArticleStatus = 'draft' | 'published' | 'archived'
+
+// ---- Composed admin view shapes --------------------------------------------
+
+export interface AdminStats {
+  articles: number
+  published: number
+  drafts: number
+  scheduled: number
+  categories: number
+  authors: number
+  tags: number
+  pendingComments: number
+}
+
+export interface AdminArticle {
+  id: string
+  status: 'draft' | 'published' | 'archived'
+  featured: boolean
+  published_at: string | null
+  scheduled_for: string | null
+  created_at: string
+  updated_at: string
+  title: string | null
+  slug: string | null
+  authorName: string | null
+  categoryName: string | null
+}
+
+export interface AdminCategory {
+  id: string
+  slug: string | null
+  parent_id: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+  name: string | null
+  local_slug: string | null
+  parentName: string | null
+  translations: AdminLanguageStatus[]
+}
+
+export interface AdminAuthor {
+  id: string
+  slug: string
+  profile_id: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+  name: string | null
+  profileEmail: string | null
+  translations: AdminLanguageStatus[]
+}
+
+export interface AdminTag {
+  id: string
+  slug: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+  label: string | null
+  local_slug: string | null
+  translations: AdminLanguageStatus[]
+}
+
+export interface AdminLanguageStatus {
+  language_code: string
+  complete: boolean
+}
+
+export interface AdminMedia {
+  id: string
+  type: 'image' | 'video' | 'file'
+  original_name: string | null
+  mime_type: string | null
+  extension: string | null
+  width: number | null
+  height: number | null
+  duration_seconds: number | null
+  size_bytes: number | null
+  bucket: string | null
+  storage_path: string | null
+  uploaded_by: string | null
+  created_at: string
+  uploaderEmail: string | null
+}
+
+export interface AdminComment {
+  id: string
+  article_id: string
+  status: 'pending' | 'approved' | 'rejected' | 'deleted'
+  body: string
+  created_at: string
+  moderated_at: string | null
+  moderated_by: string | null
+  articleTitle: string | null
+  authorEmail: string | null
+  moderatorEmail: string | null
+  isReply: boolean
+}
+
+export interface AdminAuditEntry {
+  id: string
+  action: string
+  table_name: string
+  row_id: string | null
+  old_value: Record<string, unknown> | null
+  new_value: Record<string, unknown> | null
+  created_at: string
+  actorEmail: string | null
+}
+
+// ---- Raw PostgREST join shapes (match the exact projected columns) ---------
+
+interface TranslationSlice {
+  language_code: string
+}
+
+interface AdminArticleRow {
+  id: string
+  status: 'draft' | 'published' | 'archived'
+  featured: boolean
+  published_at: string | null
+  scheduled_for: string | null
+  created_at: string
+  updated_at: string
+  article_translations: (TranslationSlice & { title: string; slug: string })[]
+  authors: {
+    id: string
+    author_translations: (TranslationSlice & { display_name: string })[]
+  } | null
+  categories: {
+    id: string
+    category_translations: (TranslationSlice & { name: string })[]
+  } | null
+}
+
+interface AdminCategoryRow {
+  id: string
+  slug: string | null
+  parent_id: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+  category_translations: (TranslationSlice & { name: string; slug: string })[]
+}
+
+interface AdminAuthorRow {
+  id: string
+  slug: string
+  profile_id: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+  author_translations: (TranslationSlice & {
+    display_name: string
+    slug: string
+  })[]
+  profiles: { id: string; email: string } | null
+}
+
+interface AdminTagRow {
+  id: string
+  slug: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+  tag_translations: (TranslationSlice & { label: string; slug: string })[]
+}
+
+interface AdminMediaRow {
+  id: string
+  type: 'image' | 'video' | 'file'
+  original_name: string | null
+  mime_type: string | null
+  extension: string | null
+  width: number | null
+  height: number | null
+  duration_seconds: number | null
+  size_bytes: number | null
+  bucket: string | null
+  storage_path: string | null
+  uploaded_by: string | null
+  created_at: string
+  profiles: { id: string; email: string } | null
+}
+
+interface AdminCommentRow {
+  id: string
+  article_id: string
+  parent_id: string | null
+  body: string
+  status: 'pending' | 'approved' | 'rejected' | 'deleted'
+  moderated_by: string | null
+  moderated_at: string | null
+  created_at: string
+  articles: {
+    id: string
+    article_translations: (TranslationSlice & { title: string })[]
+  } | null
+  author_profiles: { id: string; email: string } | null
+  moderated_profiles: { id: string; email: string } | null
+}
+
+interface AdminAuditRow {
+  id: string
+  action: string
+  table_name: string
+  row_id: string | null
+  old_value: Record<string, unknown> | null
+  new_value: Record<string, unknown> | null
+  created_at: string
+  actor_profiles: { id: string; email: string } | null
+}
+
+// ---- Stats ----------------------------------------------------------------
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const results = await Promise.all([
+    supabase.from('articles').select('id', { count: 'exact', head: true }),
+    supabase
+      .from('articles')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'published'),
+    supabase
+      .from('articles')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'draft'),
+    supabase
+      .from('articles')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'draft')
+      .not('scheduled_for', 'is', null),
+    supabase.from('categories').select('id', { count: 'exact', head: true }),
+    supabase.from('authors').select('id', { count: 'exact', head: true }),
+    supabase.from('tags').select('id', { count: 'exact', head: true }),
+    supabase
+      .from('comments')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending'),
+  ])
+
+  for (const result of results) {
+    if (result.error) {
+      throw result.error
+    }
+  }
+
+  const [
+    articles,
+    published,
+    drafts,
+    scheduled,
+    categories,
+    authors,
+    tags,
+    pendingComments,
+  ] = results
+
+  return {
+    articles: articles.count ?? 0,
+    published: published.count ?? 0,
+    drafts: drafts.count ?? 0,
+    scheduled: scheduled.count ?? 0,
+    categories: categories.count ?? 0,
+    authors: authors.count ?? 0,
+    tags: tags.count ?? 0,
+    pendingComments: pendingComments.count ?? 0,
+  }
+}
+
+// ---- Articles -------------------------------------------------------------
+
+const adminArticleSelect = `
+  id,
+  status,
+  featured,
+  published_at,
+  scheduled_for,
+  created_at,
+  updated_at,
+  article_translations (
+    language_code, title, slug
+  ),
+  authors (
+    id, author_translations ( language_code, display_name )
+  ),
+  categories (
+    id, category_translations ( language_code, name )
+  )
+`
+
+function mapAdminArticle(row: AdminArticleRow): AdminArticle {
+  const tr = row.article_translations.find((t) => t.language_code === 'ar')
+  return {
+    id: row.id,
+    status: row.status,
+    featured: row.featured,
+    published_at: row.published_at,
+    scheduled_for: row.scheduled_for,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    title: tr?.title ?? null,
+    slug: tr?.slug ?? null,
+    authorName:
+      row.authors?.author_translations.find((t) => t.language_code === 'ar')
+        ?.display_name ?? null,
+    categoryName:
+      row.categories?.category_translations.find((t) => t.language_code === 'ar')
+        ?.name ?? null,
+  }
+}
+
+export async function getAdminArticles(options: {
+  status?: AdminArticle['status']
+  featured?: boolean
+}): Promise<AdminArticle[]> {
+  let query = supabase
+    .from('articles')
+    .select(adminArticleSelect)
+    .order('updated_at', { ascending: false })
+    .order('created_at', { ascending: false })
+
+  if (options.status) {
+    query = query.eq('status', options.status)
+  }
+  if (typeof options.featured === 'boolean') {
+    query = query.eq('featured', options.featured)
+  }
+
+  const { data, error } = await query
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => mapAdminArticle(row as unknown as AdminArticleRow))
+}
+
+export async function getRecentArticles(limit = 5): Promise<AdminArticle[]> {
+  const { data, error } = await supabase
+    .from('articles')
+    .select(adminArticleSelect)
+    .order('updated_at', { ascending: false })
+    .limit(limit)
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => mapAdminArticle(row as unknown as AdminArticleRow))
+}
+
+// ---- Categories -----------------------------------------------------------
+
+const adminCategorySelect = `
+  id,
+  slug,
+  parent_id,
+  sort_order,
+  is_active,
+  created_at,
+  updated_at,
+  category_translations ( language_code, name, slug )
+`
+
+export async function getAdminCategories(): Promise<AdminCategory[]> {
+  const { data, error } = await supabase
+    .from('categories')
+    .select(adminCategorySelect)
+    .order('sort_order', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+  const rows = (data ?? []) as unknown as AdminCategoryRow[]
+
+  const nameByParent = new Map<string, string>()
+  for (const r of rows) {
+    const tr = r.category_translations.find((t) => t.language_code === 'ar')
+    if (tr) nameByParent.set(r.id, tr.name)
+  }
+
+  return rows.map((row) => {
+    const tr = row.category_translations.find((t) => t.language_code === 'ar')
+    return {
+      id: row.id,
+      slug: row.slug,
+      parent_id: row.parent_id,
+      is_active: row.is_active,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      name: tr?.name ?? null,
+      local_slug: tr?.slug ?? null,
+      parentName: row.parent_id ? (nameByParent.get(row.parent_id) ?? null) : null,
+      translations: languageStatus(row.category_translations),
+    }
+  })
+}
+
+function languageStatus(
+  translations: {
+    language_code: string
+    slug: string
+    display_name?: string
+    name?: string
+    label?: string
+  }[],
+): AdminLanguageStatus[] {
+  return translations.map((translation) => ({
+    language_code: translation.language_code,
+    complete:
+      String(
+        translation.display_name ??
+          translation.name ??
+          translation.label ??
+          '',
+      ).trim().length > 0 && String(translation.slug ?? '').trim().length > 0,
+  }))
+}
+
+// ---- Authors --------------------------------------------------------------
+
+const adminAuthorSelect = `
+  id,
+  slug,
+  profile_id,
+  is_active,
+  created_at,
+  updated_at,
+  author_translations ( language_code, display_name, slug ),
+  profiles ( id, email )
+`
+
+export async function getAdminAuthors(): Promise<AdminAuthor[]> {
+  const { data, error } = await supabase
+    .from('authors')
+    .select(adminAuthorSelect)
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+  const rows = (data ?? []) as unknown as AdminAuthorRow[]
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    profile_id: row.profile_id,
+    is_active: row.is_active,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    name:
+      row.author_translations.find((t) => t.language_code === 'ar')
+        ?.display_name ?? null,
+    profileEmail: row.profiles?.email ?? null,
+    translations: languageStatus(row.author_translations),
+  }))
+}
+
+// ---- Tags -----------------------------------------------------------------
+
+const adminTagSelect = `
+  id,
+  slug,
+  sort_order,
+  is_active,
+  created_at,
+  updated_at,
+  tag_translations ( language_code, label, slug )
+`
+
+export async function getAdminTags(): Promise<AdminTag[]> {
+  const { data, error } = await supabase
+    .from('tags')
+    .select(adminTagSelect)
+    .order('sort_order', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+  const rows = (data ?? []) as unknown as AdminTagRow[]
+  return rows.map((row) => {
+    const tr = row.tag_translations.find((t) => t.language_code === 'ar')
+    return {
+      id: row.id,
+      slug: row.slug,
+      is_active: row.is_active,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      label: tr?.label ?? null,
+      local_slug: tr?.slug ?? null,
+      translations: languageStatus(row.tag_translations),
+    }
+  })
+}
+
+// ---- Media ----------------------------------------------------------------
+
+const adminMediaSelect = `
+  id,
+  type,
+  original_name,
+  mime_type,
+  extension,
+  width,
+  height,
+  duration_seconds,
+  size_bytes,
+  bucket,
+  storage_path,
+  uploaded_by,
+  created_at,
+  profiles ( id, email )
+`
+
+function mapAdminMedia(row: AdminMediaRow): AdminMedia {
+  return {
+    id: row.id,
+    type: row.type,
+    original_name: row.original_name,
+    mime_type: row.mime_type,
+    extension: row.extension,
+    width: row.width,
+    height: row.height,
+    duration_seconds: row.duration_seconds,
+    size_bytes: row.size_bytes,
+    bucket: row.bucket,
+    storage_path: row.storage_path,
+    uploaded_by: row.uploaded_by,
+    created_at: row.created_at,
+    uploaderEmail: row.profiles?.email ?? null,
+  }
+}
+
+export async function getAdminMedia(): Promise<AdminMedia[]> {
+  const { data, error } = await supabase
+    .from('media')
+    .select(adminMediaSelect)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw error
+  }
+  const rows = (data ?? []) as unknown as AdminMediaRow[]
+  return rows.map(mapAdminMedia)
+}
+
+// ---- Media mutations (Phase E) ----------------------------------------------
+
+function mediaKindFromMime(mimeType: string): 'image' | 'video' | 'file' {
+  if (mimeType.startsWith('image/')) {
+    return 'image'
+  }
+  if (mimeType.startsWith('video/')) {
+    return 'video'
+  }
+  return 'file'
+}
+
+// Upload a file's bytes to Storage, then register the metadata row. Runs as
+// the signed-in admin: the storage objects policy and the media RLS policies
+// (0013/0022) accept admin writes; the public bucket URL is safely derived
+// client-side. No service-role key is used.
+export async function uploadAdminMedia(
+  file: File,
+  uploadedBy: string,
+): Promise<AdminMedia> {
+  const kind = mediaKindFromMime(file.type)
+  const { path } = await uploadMediaFile({ file, folder: `${kind}/${uploadedBy}` })
+
+  const { data, error } = await supabase
+    .from('media')
+    .insert({
+      type: kind,
+      original_name: file.name,
+      mime_type: file.type || null,
+      extension: file.name.split('.').pop()?.toLowerCase() || null,
+      size_bytes: file.size,
+      bucket: MEDIA_BUCKET,
+      storage_path: path,
+      uploaded_by: uploadedBy,
+    })
+    .select(adminMediaSelect)
+    .single()
+
+  if (error) {
+    // Rolling back a failed metadata insert: remove the orphan object.
+    await removeMediaFile(path)
+    throw error
+  }
+  return mapAdminMedia(data as unknown as AdminMediaRow)
+}
+
+export async function deleteAdminMedia(id: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('media')
+    .select('bucket, storage_path')
+    .eq('id', id)
+    .single()
+  if (error) {
+    throw error
+  }
+
+  // Best-effort object removal: a stale object should never block deleting the
+  // metadata row (referenced article_media rows cascade via FK).
+  if (data.storage_path) {
+    await removeMediaFile(data.storage_path)
+  }
+
+  const { error: deleteError } = await supabase.from('media').delete().eq('id', id)
+  if (deleteError) {
+    throw deleteError
+  }
+}
+
+// ---- Comments -------------------------------------------------------------
+
+const adminCommentSelect = `
+  id,
+  article_id,
+  parent_id,
+  body,
+  status,
+  moderated_by,
+  moderated_at,
+  created_at,
+  articles ( id, article_translations ( language_code, title ) ),
+  author_profiles:profiles!comments_author_id_fkey ( id, email ),
+  moderated_profiles:profiles!comments_moderated_by_fkey ( id, email )
+`
+
+export async function getAdminComments(options: {
+  status?: AdminComment['status']
+}): Promise<AdminComment[]> {
+  let query = supabase
+    .from('comments')
+    .select(adminCommentSelect)
+    .order('created_at', { ascending: false })
+  if (options.status) {
+    query = query.eq('status', options.status)
+  }
+
+  const { data, error } = await query
+  if (error) {
+    throw error
+  }
+  const rows = (data ?? []) as unknown as AdminCommentRow[]
+  return rows.map((row) => ({
+    id: row.id,
+    article_id: row.article_id,
+    status: row.status,
+    body: row.body,
+    created_at: row.created_at,
+    moderated_at: row.moderated_at,
+    moderated_by: row.moderated_by,
+    articleTitle:
+      row.articles?.article_translations.find((t) => t.language_code === 'ar')
+        ?.title ?? null,
+    authorEmail: row.author_profiles?.email ?? null,
+    moderatorEmail: row.moderated_profiles?.email ?? null,
+    isReply: row.parent_id != null,
+  }))
+}
+
+// ---- Audit log ------------------------------------------------------------
+
+const adminAuditSelect = `
+  id,
+  actor_id,
+  action,
+  table_name,
+  row_id,
+  old_value,
+  new_value,
+  created_at,
+  actor_profiles:profiles!admin_audit_log_actor_id_fkey ( id, email )
+`
+
+export async function getAdminAuditLog(): Promise<AdminAuditEntry[]> {
+  const { data, error } = await supabase
+    .from('admin_audit_log')
+    .select(adminAuditSelect)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw error
+  }
+  const rows = (data ?? []) as unknown as AdminAuditRow[]
+  return rows.map((row) => ({
+    id: row.id,
+    action: row.action,
+    table_name: row.table_name,
+    row_id: row.row_id,
+    old_value: row.old_value,
+    new_value: row.new_value,
+    created_at: row.created_at,
+    actorEmail: row.actor_profiles?.email ?? null,
+  }))
+}
+
+// ============================================================================
+// Article Editor (Phase D)
+// ============================================================================
+
+export interface EditorAuthorOption {
+  id: string
+  profile_id: string | null
+  names: Record<string, string>
+}
+
+export interface EditorCategoryOption {
+  id: string
+  names: Record<string, string>
+}
+
+export interface EditorTagOption {
+  id: string
+  names: Record<string, string>
+}
+
+export interface EditorMediaOption {
+  id: string
+  original_name: string | null
+  bucket: string | null
+  storage_path: string | null
+}
+
+function displayName(
+  names: Record<string, string>,
+  languageCode: string,
+): string {
+  return names[languageCode] ?? names['ar'] ?? ''
+}
+
+export { displayName }
+
+function toNamesMap(
+  rows: { language_code: string; label: string }[],
+): Record<string, string> {
+  const map: Record<string, string> = {}
+  for (const row of rows) {
+    map[row.language_code] = row.label
+  }
+  return map
+}
+
+export async function getEditorAuthors(): Promise<EditorAuthorOption[]> {
+  const { data, error } = await supabase
+    .from('authors')
+    .select(
+      'id, profile_id, is_active, author_translations ( language_code, display_name )',
+    )
+    .eq('is_active', true)
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    profile_id: row.profile_id,
+    names: toNamesMap(
+      row.author_translations.map(
+        (t: { language_code: string; display_name: string }) => ({
+          language_code: t.language_code,
+          label: t.display_name,
+        }),
+      ),
+    ),
+  }))
+}
+
+export async function getEditorCategories(): Promise<EditorCategoryOption[]> {
+  const { data, error } = await supabase
+    .from('categories')
+    .select('id, is_active, category_translations ( language_code, name )')
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    names: toNamesMap(
+      row.category_translations.map(
+        (t: { language_code: string; name: string }) => ({
+          language_code: t.language_code,
+          label: t.name,
+        }),
+      ),
+    ),
+  }))
+}
+
+export async function getEditorTags(): Promise<EditorTagOption[]> {
+  const { data, error } = await supabase
+    .from('tags')
+    .select('id, is_active, tag_translations ( language_code, label )')
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    names: toNamesMap(
+      row.tag_translations.map(
+        (t: { language_code: string; label: string }) => ({
+          language_code: t.language_code,
+          label: t.label,
+        }),
+      ),
+    ),
+  }))
+}
+
+// Image media available for picking an article cover (Phase E).
+export async function getEditorMedia(): Promise<EditorMediaOption[]> {
+  const { data, error } = await supabase
+    .from('media')
+    .select('id, original_name, bucket, storage_path')
+    .eq('type', 'image')
+    .order('created_at', { ascending: false })
+    .limit(100)
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    original_name: row.original_name,
+    bucket: row.bucket,
+    storage_path: row.storage_path,
+  }))
+}
+
+export interface ArticleTranslationInput {
+  language_code: string
+  title: string
+  slug: string
+  excerpt: string
+  body: string
+  seo_title: string
+  meta_description: string
+  keywords: string
+}
+
+export interface ArticleEditorDraftInput {
+  author_id: string | null
+  category_id: string | null
+  featured: boolean
+  reading_time_minutes: number | null
+  scheduled_for: string | null
+  translations: ArticleTranslationInput[]
+  tag_ids: string[]
+  cover_media_id: string | null
+}
+
+export interface ArticleForEdit {
+  id: string
+  status: ArticleStatus
+  author_id: string | null
+  category_id: string | null
+  featured: boolean
+  published_at: string | null
+  scheduled_for: string | null
+  reading_time_minutes: number | null
+  translations: ArticleTranslationInput[]
+  tag_ids: string[]
+  cover_media_id: string | null
+}
+
+function toTranslationInput(
+  t: {
+    language_code: string
+    title: string
+    slug: string
+    excerpt: string | null
+    body: string | null
+    seo_title: string | null
+    meta_description: string | null
+    keywords: string | null
+  },
+): ArticleTranslationInput {
+  return {
+    language_code: t.language_code,
+    title: t.title,
+    slug: t.slug,
+    excerpt: t.excerpt ?? '',
+    body: t.body ?? '',
+    seo_title: t.seo_title ?? '',
+    meta_description: t.meta_description ?? '',
+    keywords: t.keywords ?? '',
+  }
+}
+
+const articleEditSelect = `
+  id, status, author_id, category_id, featured, published_at, scheduled_for,
+  reading_time_minutes,
+  article_translations (
+    language_code, title, slug, excerpt, body, seo_title, meta_description, keywords
+  ),
+  article_tags ( tag_id ),
+  article_media ( role, media_id )
+`
+
+export async function getArticleForEdit(id: string): Promise<ArticleForEdit | null> {
+  const { data, error } = await supabase
+    .from('articles')
+    .select(articleEditSelect)
+    .eq('id', id)
+    .single()
+
+  if (error) {
+    throw error
+  }
+  if (!data) {
+    return null
+  }
+  return {
+    id: data.id,
+    status: data.status,
+    author_id: data.author_id,
+    category_id: data.category_id,
+    featured: data.featured,
+    published_at: data.published_at,
+    scheduled_for: data.scheduled_for,
+    reading_time_minutes: data.reading_time_minutes,
+    translations: (data.article_translations ?? []).map(toTranslationInput),
+    tag_ids: (data.article_tags ?? []).map(
+      (t: { tag_id: string }) => t.tag_id,
+    ),
+    cover_media_id:
+      (data.article_media ?? []).find(
+        (m: { role: string }) => m.role === 'cover',
+      )?.media_id ?? null,
+  }
+}
+
+async function saveTranslations(
+  articleId: string,
+  translations: ArticleTranslationInput[],
+): Promise<void> {
+  const codes = translations.map((t) => t.language_code)
+
+  if (codes.length === 0) {
+    const { error: delAll } = await supabase
+      .from('article_translations')
+      .delete()
+      .eq('article_id', articleId)
+    if (delAll) {
+      throw delAll
+    }
+  } else {
+    const { error: del } = await supabase
+      .from('article_translations')
+      .delete()
+      .eq('article_id', articleId)
+      .not('language_code', 'in', `(${codes.join(',')})`)
+    if (del) {
+      throw del
+    }
+  }
+
+  if (translations.length === 0) {
+    return
+  }
+
+  const rows = translations.map((t) => ({
+    article_id: articleId,
+    language_code: t.language_code,
+    title: t.title,
+    slug: t.slug,
+    excerpt: t.excerpt || null,
+    body: t.body || null,
+    seo_title: t.seo_title || null,
+    meta_description: t.meta_description || null,
+    keywords: t.keywords || null,
+  }))
+
+  const { error } = await supabase
+    .from('article_translations')
+    .upsert(rows, { onConflict: 'article_id,language_code' })
+  if (error) {
+    throw error
+  }
+}
+
+async function saveTags(articleId: string, tagIds: string[]): Promise<void> {
+  const { error: del } = await supabase
+    .from('article_tags')
+    .delete()
+    .eq('article_id', articleId)
+  if (del) {
+    throw del
+  }
+  if (tagIds.length === 0) {
+    return
+  }
+  const rows = tagIds.map((tagId) => ({ article_id: articleId, tag_id: tagId }))
+  const { error } = await supabase.from('article_tags').insert(rows)
+  if (error) {
+    throw error
+  }
+}
+
+// Replace the article's cover association (article_media with role 'cover').
+// The partial unique index guarantees at most one cover per article, so the
+// existing cover is removed first. Authorized by the 0013 policies (admin or
+// the author of the article) — no service-role key involved.
+export async function setArticleCover(
+  articleId: string,
+  mediaId: string | null,
+): Promise<void> {
+  const { error: del } = await supabase
+    .from('article_media')
+    .delete()
+    .eq('article_id', articleId)
+    .eq('role', 'cover')
+  if (del) {
+    throw del
+  }
+  if (!mediaId) {
+    return
+  }
+  const { error: ins } = await supabase.from('article_media').insert({
+    article_id: articleId,
+    media_id: mediaId,
+    role: 'cover',
+    sort_order: 0,
+  })
+  if (ins) {
+    throw ins
+  }
+}
+
+export async function createArticleDraft(
+  input: ArticleEditorDraftInput,
+): Promise<string> {
+  if (!input.author_id) {
+    throw new Error('must-select-author')
+  }
+  const { data, error } = await supabase
+    .from('articles')
+    .insert({
+      status: 'draft',
+      author_id: input.author_id,
+      category_id: input.category_id,
+      featured: input.featured,
+      reading_time_minutes: input.reading_time_minutes,
+      scheduled_for: input.scheduled_for,
+    })
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+
+  await saveTranslations(data.id, saveableTranslations(input.translations))
+  await saveTags(data.id, input.tag_ids)
+  await setArticleCover(data.id, input.cover_media_id)
+  return data.id
+}
+
+// Filter out translations that are not yet complete enough to persist
+// (a translation row requires a non-empty title and slug).
+export function saveableTranslations(
+  translations: ArticleTranslationInput[],
+): ArticleTranslationInput[] {
+  return translations.filter(
+    (t) => t.title.trim().length > 0 && t.slug.trim().length > 0,
+  )
+}
+
+export async function updateArticleDraft(
+  id: string,
+  input: ArticleEditorDraftInput,
+): Promise<void> {
+  const { error } = await supabase
+    .from('articles')
+    .update({
+      author_id: input.author_id,
+      category_id: input.category_id,
+      featured: input.featured,
+      reading_time_minutes: input.reading_time_minutes,
+      scheduled_for: input.scheduled_for,
+    })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+
+  await saveTranslations(id, saveableTranslations(input.translations))
+  await saveTags(id, input.tag_ids)
+  await setArticleCover(id, input.cover_media_id)
+}
+
+export async function publishArticle(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('articles')
+    .update({ status: 'published', scheduled_for: null })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function setArticleStatus(
+  id: string,
+  status: ArticleStatus,
+): Promise<void> {
+  const { error } = await supabase
+    .from('articles')
+    .update({ status })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteArticle(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('articles')
+    .delete()
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+// ---- Audit (best-effort, intentionally non-blocking) -----------------------
+
+export interface AuditInsert {
+  actor_id: string | null
+  action: string
+  table_name: string
+  row_id: string | null
+  old_value?: Record<string, unknown> | null
+  new_value?: Record<string, unknown> | null
+}
+
+export async function writeAdminAuditLog(entry: AuditInsert): Promise<void> {
+  const { error } = await supabase.from('admin_audit_log').insert({
+    actor_id: entry.actor_id,
+    action: entry.action,
+    table_name: entry.table_name,
+    row_id: entry.row_id,
+    old_value: entry.old_value ?? null,
+    new_value: entry.new_value ?? null,
+  })
+  if (error) {
+    // Best-effort: never let an audit failure block the core operation.
+    return
+  }
+}
+
+// ============================================================================
+// Taxonomy CRUD (Phase C) — Authors, Categories, Tags
+// ============================================================================
+
+export interface AdminLanguage {
+  code: string
+  native_name: string
+  is_primary: boolean
+  is_rtl: boolean
+}
+
+export interface AuthorTranslationInput {
+  language_code: string
+  display_name: string
+  slug: string
+  bio: string
+  seo_title: string
+  meta_description: string
+}
+
+export interface CategoryTranslationInput {
+  language_code: string
+  name: string
+  slug: string
+  description: string
+  seo_title: string
+  meta_description: string
+}
+
+export interface TagTranslationInput {
+  language_code: string
+  label: string
+  slug: string
+}
+
+export interface AuthorSaveInput {
+  slug: string
+  translations: AuthorTranslationInput[]
+}
+
+export interface CategorySaveInput {
+  slug: string
+  parent_id: string | null
+  sort_order: number
+  translations: CategoryTranslationInput[]
+}
+
+export interface TagSaveInput {
+  slug: string
+  sort_order: number
+  translations: TagTranslationInput[]
+}
+
+export interface AuthorForEdit {
+  id: string
+  slug: string
+  is_active: boolean
+  translations: AuthorTranslationInput[]
+}
+
+export interface CategoryForEdit {
+  id: string
+  slug: string | null
+  parent_id: string | null
+  sort_order: number
+  is_active: boolean
+  translations: CategoryTranslationInput[]
+}
+
+export interface TagForEdit {
+  id: string
+  slug: string
+  sort_order: number
+  is_active: boolean
+  translations: TagTranslationInput[]
+}
+
+export async function getAdminLanguages(): Promise<AdminLanguage[]> {
+  const rows = await getActiveLanguages()
+  return rows.map((language) => ({
+    code: language.code,
+    native_name: language.native_name,
+    is_primary: language.is_primary,
+    is_rtl: language.is_rtl,
+  }))
+}
+
+const authorEditSelect = `
+  id,
+  slug,
+  is_active,
+  author_translations (
+    language_code, display_name, slug, bio, seo_title, meta_description
+  )
+`
+
+export async function getAuthorForEdit(
+  id: string,
+): Promise<AuthorForEdit | null> {
+  const { data, error } = await supabase
+    .from('authors')
+    .select(authorEditSelect)
+    .eq('id', id)
+    .maybeSingle()
+  if (error) {
+    throw error
+  }
+  if (!data) {
+    return null
+  }
+  return {
+    id: data.id,
+    slug: data.slug,
+    is_active: data.is_active,
+    translations: (data.author_translations ?? []).map((t) => ({
+      language_code: t.language_code,
+      display_name: t.display_name,
+      slug: t.slug,
+      bio: t.bio ?? '',
+      seo_title: t.seo_title ?? '',
+      meta_description: t.meta_description ?? '',
+    })),
+  }
+}
+
+const categoryEditSelect = `
+  id,
+  slug,
+  parent_id,
+  sort_order,
+  is_active,
+  category_translations (
+    language_code, name, slug, description, seo_title, meta_description
+  )
+`
+
+export async function getCategoryForEdit(
+  id: string,
+): Promise<CategoryForEdit | null> {
+  const { data, error } = await supabase
+    .from('categories')
+    .select(categoryEditSelect)
+    .eq('id', id)
+    .maybeSingle()
+  if (error) {
+    throw error
+  }
+  if (!data) {
+    return null
+  }
+  return {
+    id: data.id,
+    slug: data.slug,
+    parent_id: data.parent_id,
+    sort_order: data.sort_order,
+    is_active: data.is_active,
+    translations: (data.category_translations ?? []).map((t) => ({
+      language_code: t.language_code,
+      name: t.name,
+      slug: t.slug,
+      description: t.description ?? '',
+      seo_title: t.seo_title ?? '',
+      meta_description: t.meta_description ?? '',
+    })),
+  }
+}
+
+const tagEditSelect = `
+  id,
+  slug,
+  sort_order,
+  is_active,
+  tag_translations ( language_code, label, slug )
+`
+
+export async function getTagForEdit(id: string): Promise<TagForEdit | null> {
+  const { data, error } = await supabase
+    .from('tags')
+    .select(tagEditSelect)
+    .eq('id', id)
+    .maybeSingle()
+  if (error) {
+    throw error
+  }
+  if (!data) {
+    return null
+  }
+  return {
+    id: data.id,
+    slug: data.slug,
+    sort_order: data.sort_order,
+    is_active: data.is_active,
+    translations: (data.tag_translations ?? []).map((t) => ({
+      language_code: t.language_code,
+      label: t.label,
+      slug: t.slug,
+    })),
+  }
+}
+
+// ---- Shared translation persistence ---------------------------------------
+//
+// Keeps the complete translations, drops the rest, and upserts them. The
+// `complete` predicate filters out rows that are not ready to persist (empty
+// name/label + slug), mirroring the Article Editor's saveableTranslations.
+// protectedCodes are excluded from the delete step — used to respect
+// protect_author_ar_translation for active authors (0008).
+
+interface TranslationRow {
+  language_code: string
+  slug: string
+  [field: string]: unknown
+}
+
+async function applyTranslationChanges(args: {
+  table: 'author_translations' | 'category_translations' | 'tag_translations'
+  ownerKey: string
+  ownerId: string
+  rows: TranslationRow[]
+  complete: (row: TranslationRow) => boolean
+  protectedCodes?: string[]
+}): Promise<void> {
+  const kept = args.rows.filter(args.complete)
+  const codes = kept.map((row) => row.language_code)
+
+  if (codes.length > 0) {
+    let deleteQuery = supabase
+      .from(args.table)
+      .delete()
+      .eq(args.ownerKey, args.ownerId)
+      .not('language_code', 'in', `(${codes.join(',')})`)
+    for (const code of args.protectedCodes ?? []) {
+      deleteQuery = deleteQuery.not('language_code', 'eq', code)
+    }
+    const { error } = await deleteQuery
+    if (error) {
+      throw error
+    }
+  } else {
+    const { error } = await supabase
+      .from(args.table)
+      .delete()
+      .eq(args.ownerKey, args.ownerId)
+    if (error) {
+      throw error
+    }
+  }
+
+  if (kept.length === 0) {
+    return
+  }
+
+  const upsertRows = kept.map((row) => ({
+    [args.ownerKey]: args.ownerId,
+    ...row,
+  }))
+  const { error } = await supabase
+    .from(args.table)
+    .upsert(upsertRows, { onConflict: `${args.ownerKey},language_code` })
+  if (error) {
+    throw error
+  }
+}
+
+const isAuthorComplete = (row: TranslationRow): boolean =>
+  String(row.display_name ?? '').trim().length > 0 &&
+  String(row.slug ?? '').trim().length > 0
+
+const isCategoryComplete = (row: TranslationRow): boolean =>
+  String(row.name ?? '').trim().length > 0 &&
+  String(row.slug ?? '').trim().length > 0
+
+const isTagComplete = (row: TranslationRow): boolean =>
+  String(row.label ?? '').trim().length > 0 &&
+  String(row.slug ?? '').trim().length > 0
+
+// ---- Authors --------------------------------------------------------------
+
+export async function saveAuthorTranslations(
+  authorId: string,
+  translations: AuthorTranslationInput[],
+  protectedCodes: string[] = [],
+): Promise<void> {
+  await applyTranslationChanges({
+    table: 'author_translations',
+    ownerKey: 'author_id',
+    ownerId: authorId,
+    rows: translations.map((t) => ({
+      language_code: t.language_code,
+      display_name: t.display_name,
+      slug: t.slug,
+      bio: t.bio.trim() === '' ? null : t.bio,
+      seo_title: t.seo_title.trim() === '' ? null : t.seo_title,
+      meta_description:
+        t.meta_description.trim() === '' ? null : t.meta_description,
+    })),
+    complete: isAuthorComplete,
+    protectedCodes,
+  })
+}
+
+export async function createAdminAuthor(input: AuthorSaveInput): Promise<string> {
+  const { data, error } = await supabase
+    .from('authors')
+    .insert({ slug: input.slug, is_active: false })
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+  await saveAuthorTranslations(data.id, input.translations)
+  return data.id
+}
+
+export async function updateAdminAuthor(
+  id: string,
+  input: AuthorSaveInput,
+): Promise<void> {
+  const { data: current, error: getError } = await supabase
+    .from('authors')
+    .select('is_active')
+    .eq('id', id)
+    .maybeSingle()
+  if (getError) {
+    throw getError
+  }
+  const isActive = current?.is_active ?? false
+
+  const { error } = await supabase.from('authors').update({ slug: input.slug }).eq('id', id)
+  if (error) {
+    throw error
+  }
+  await saveAuthorTranslations(id, input.translations, isActive ? ['ar'] : [])
+}
+
+export async function setAuthorActive(
+  id: string,
+  isActive: boolean,
+): Promise<void> {
+  const { error } = await supabase
+    .from('authors')
+    .update({ is_active: isActive })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteAdminAuthor(id: string): Promise<void> {
+  const { error } = await supabase.from('authors').delete().eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+// ---- Categories -----------------------------------------------------------
+
+export async function saveCategoryTranslations(
+  categoryId: string,
+  translations: CategoryTranslationInput[],
+): Promise<void> {
+  await applyTranslationChanges({
+    table: 'category_translations',
+    ownerKey: 'category_id',
+    ownerId: categoryId,
+    rows: translations.map((t) => ({
+      language_code: t.language_code,
+      name: t.name,
+      slug: t.slug,
+      description: t.description.trim() === '' ? null : t.description,
+      seo_title: t.seo_title.trim() === '' ? null : t.seo_title,
+      meta_description:
+        t.meta_description.trim() === '' ? null : t.meta_description,
+    })),
+    complete: isCategoryComplete,
+  })
+}
+
+export async function createAdminCategory(
+  input: CategorySaveInput,
+): Promise<string> {
+  const { data, error } = await supabase
+    .from('categories')
+    .insert({
+      slug: input.slug.trim() === '' ? null : input.slug,
+      parent_id: input.parent_id,
+      sort_order: input.sort_order,
+      is_active: false,
+    })
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+  await saveCategoryTranslations(data.id, input.translations)
+  return data.id
+}
+
+export async function updateAdminCategory(
+  id: string,
+  input: CategorySaveInput,
+): Promise<void> {
+  const { error } = await supabase
+    .from('categories')
+    .update({
+      slug: input.slug.trim() === '' ? null : input.slug,
+      parent_id: input.parent_id,
+      sort_order: input.sort_order,
+    })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+  await saveCategoryTranslations(id, input.translations)
+}
+
+export async function setCategoryActive(
+  id: string,
+  isActive: boolean,
+): Promise<void> {
+  const { error } = await supabase
+    .from('categories')
+    .update({ is_active: isActive })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteAdminCategory(id: string): Promise<void> {
+  const { error } = await supabase.from('categories').delete().eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+// ---- Tags -----------------------------------------------------------------
+
+export async function saveTagTranslations(
+  tagId: string,
+  translations: TagTranslationInput[],
+): Promise<void> {
+  await applyTranslationChanges({
+    table: 'tag_translations',
+    ownerKey: 'tag_id',
+    ownerId: tagId,
+    rows: translations.map((t) => ({
+      language_code: t.language_code,
+      label: t.label,
+      slug: t.slug,
+    })),
+    complete: isTagComplete,
+  })
+}
+
+export async function createAdminTag(input: TagSaveInput): Promise<string> {
+  const { data, error } = await supabase
+    .from('tags')
+    .insert({ slug: input.slug, sort_order: input.sort_order, is_active: false })
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+  await saveTagTranslations(data.id, input.translations)
+  return data.id
+}
+
+export async function updateAdminTag(
+  id: string,
+  input: TagSaveInput,
+): Promise<void> {
+  const { error } = await supabase
+    .from('tags')
+    .update({ slug: input.slug, sort_order: input.sort_order })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+  await saveTagTranslations(id, input.translations)
+}
+
+export async function setTagActive(id: string, isActive: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('tags')
+    .update({ is_active: isActive })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteAdminTag(id: string): Promise<void> {
+  const { error } = await supabase.from('tags').delete().eq('id', id)
+  if (error) {
+    throw error
+  }
+}

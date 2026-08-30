@@ -44,14 +44,28 @@ export function ArticleView({ article }: ArticleViewProps) {
         ))}
       </div>
 
-      {article.tags.length > 0 && (
+      {article.tagLinks && article.tagLinks.length > 0 ? (
         <div className="article__tags">
-          {article.tags.map((tag) => (
-            <span key={tag} className="article__tag">
-              #{tag}
-            </span>
+          {article.tagLinks.map((tag) => (
+            <a
+              key={tag.slug}
+              href={`/tag/${tag.slug}`}
+              className="article__tag"
+            >
+              #{tag.label}
+            </a>
           ))}
         </div>
+      ) : (
+        article.tags.length > 0 && (
+          <div className="article__tags">
+            {article.tags.map((tag) => (
+              <span key={tag} className="article__tag">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )
       )}
     </article>
   )

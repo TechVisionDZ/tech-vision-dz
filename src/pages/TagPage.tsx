@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react'
+import { Navigate, useParams } from 'react-router-dom'
+import { ArticleCard } from '../components/ArticleCard'
+import { SectionHeading } from '../components/SectionHeading'
+import { Container } from '../components/Container'
+import type { Article } from '../types'
+import type { PublicTag } from '../lib/supabase/types'
+import {
+  getPublishedArticlesByTag,
+  getPublishedTagBySlug,
+} from '../lib/supabase/queries'
+import { mapPublicArticle } from '../lib/supabase/mappers'
+
+export function TagPage() {
+  const { slug } = useParams<{ slug: string }>()
+  const [tag, setTag] = useState<PublicTag | null>(null)
+  const [tagArticles, setTagArticles] = useState<Article[]>([])
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const [tagRow, articleRows] = await Promise.all([
+          slug ? getPublishedTagBySlug(slug, 'ar') : Promise.resolve(null),
+          slug
+            ? getPublishedArticlesByTag(slug, 'ar')
+            : Promise.resolve([]),
+        ])
+        if (!active) return
+        setTag(tagRow)
+        setTagArticles(articleRows.map(mapPublicArticle))
+      } catch {
+        if (!active) return
+        setTag(null)
+        setTagArticles([])
+      } finally {
+        if (active) setReady(true)
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [slug])
+
+  if (!ready) {
+    return (
+      <div className="page-section">
+        <Container>
+          <p className="empty-state">جاري التحميل...</p>
+        </Container>
+      </div>
+    )
+  }
+
+  if (!tag) {
+    return <Navigate to="/404" replace />
+  }
+
+  return (
+    <div className="page-section">
+      <Container>
+        <SectionHeading title={tag.label} />
+        {tagArticles.length === 0 ? (
+          <p className="empty-state">لا توجد مقالات تحت هذا الوسم بعد.</p>
+        ) : (
+          <div className="grid grid--3">
+            {tagArticles.map((article) => (
+              <ArticleCard key={article.slug} article={article} />
+            ))}
+          </div>
+        )}
+      </Container>
+    </div>
+  )
+}

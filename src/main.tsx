@@ -4,6 +4,7 @@ import './index.css'
 import './components/design-system.css'
 import './components/components.css'
 import './pages/pages.css'
+import './admin/admin.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

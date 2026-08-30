@@ -1,0 +1,60 @@
+import { NavLink, Outlet, Link } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
+
+const adminNav = [
+  { label: 'لوحة التحكم', to: '/admin' },
+  { label: 'المقالات', to: '/admin/articles' },
+  { label: 'التصنيفات', to: '/admin/categories' },
+  { label: 'الكتّاب', to: '/admin/authors' },
+  { label: 'الوسوم', to: '/admin/tags' },
+  { label: 'الوسائط', to: '/admin/media' },
+  { label: 'التعليقات', to: '/admin/comments' },
+  { label: 'المستخدمون', to: '/admin/users' },
+  { label: 'سجل التدقيق', to: '/admin/audit-log' },
+]
+
+export function AdminLayout() {
+  const { session, signOut } = useAuth()
+
+  return (
+    <div className="admin-shell">
+      <aside className="admin-sidebar">
+        <Link to="/admin" className="admin-sidebar__brand">
+          TECH VISION DZ
+        </Link>
+        <nav className="admin-sidebar__nav" aria-label="إدارة لوحة التحكم">
+          {adminNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `admin-sidebar__link${isActive ? ' admin-sidebar__link--active' : ''}`
+              }
+              end={item.to === '/admin'}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="admin-main">
+        <header className="admin-topbar">
+          <span className="admin-topbar__user">
+            {session?.user?.email ?? 'مدير'}
+          </span>
+          <button
+            type="button"
+            className="admin-btn admin-btn--secondary admin-btn--sm"
+            onClick={() => void signOut()}
+          >
+            تسجيل الخروج
+          </button>
+        </header>
+        <main className="admin-content">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}

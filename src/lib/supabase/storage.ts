@@ -1,0 +1,44 @@
+import { supabase } from './client'
+
+export const MEDIA_BUCKET = 'media'
+
+export type MediaKind = 'image' | 'video' | 'file'
+
+// Build the public URL of an object in the media bucket. The bucket is public
+// (see migration 0022), so this requires no authentication and no signed URL.
+export function getPublicMediaUrl(
+  bucket: string | null,
+  storagePath: string | null,
+): string | null {
+  if (!bucket || !storagePath) {
+    return null
+  }
+  const { data } = supabase.storage.from(bucket).getPublicUrl(storagePath)
+  return data.publicUrl
+}
+
+// Store a file's bytes in the media bucket. The storage.objects INSERT policy
+// (0022) requires the running user to be the object owner or an admin, which
+// is exactly the admin session used by the admin client.
+export async function uploadMediaFile(options: {
+  file: File
+  folder: string
+}): Promise<{ path: string }> {
+  const { file, folder } = options
+  const name = file.name.split('.').pop()?.toLowerCase() ?? ''
+  const ext = /^[a-z0-9]{1,10}$/.test(name) ? `.${name}` : ''
+  const path = `${folder}/${crypto.randomUUID()}${ext}`
+
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
+    contentType: file.type || undefined,
+    upsert: false,
+  })
+  if (error) {
+    throw error
+  }
+  return { path }
+}
+
+export async function removeMediaFile(storagePath: string): Promise<void> {
+  await supabase.storage.from(MEDIA_BUCKET).remove([storagePath])
+}

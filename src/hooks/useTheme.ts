@@ -16,6 +16,10 @@ export function useTheme() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem('theme', theme)
+    const favicon = document.querySelector<HTMLLinkElement>('#site-favicon')
+    if (favicon) {
+      favicon.href = theme === 'dark' ? '/favicon-dark.png' : '/favicon.png'
+    }
   }, [theme])
 
   function toggleTheme() {

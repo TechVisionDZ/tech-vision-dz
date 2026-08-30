@@ -12,10 +12,19 @@ export function Header() {
     <header className="header">
       <div className="container header__inner">
         <Link to="/" className="brand" aria-label={siteConfig.name}>
-          <span className="brand__mark" aria-hidden="true">
-            T
-          </span>
-          <span className="brand__name">{siteConfig.name}</span>
+          <img
+            className="brand__logo brand__logo--light"
+            src="/images/logo.png"
+            alt="TECH VISION DZ"
+            width={1023}
+            height={522}
+          />
+          <img
+            className="brand__logo brand__logo--dark"
+            src="/images/logo-dark.png"
+            alt=""
+            aria-hidden="true"
+          />
         </Link>
 
         <nav className="header__nav" aria-label="التنقل الرئيسي">

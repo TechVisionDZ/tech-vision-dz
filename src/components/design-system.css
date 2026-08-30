@@ -10,40 +10,65 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  border: none;
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-4);
-  font-weight: 600;
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  padding: var(--space-2) var(--space-5);
+  font-weight: 700;
   font-size: 0.9375rem;
   line-height: 1.4;
   text-decoration: none;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.button:hover {
+  text-decoration: none;
+}
+
+.button:active {
+  transform: translateY(1px);
 }
 
 .button--primary {
   background-color: var(--color-primary);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 55%);
   color: var(--color-primary-contrast);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    0 10px 24px -10px var(--color-primary-glow);
 }
 
 .button--primary:hover {
   background-color: var(--color-primary-hover);
   color: var(--color-primary-contrast);
-  text-decoration: none;
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    0 14px 30px -12px var(--color-primary-glow);
 }
 
 .button--secondary {
-  background-color: transparent;
+  background-color: var(--glass-bg-strong);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
+  border-color: var(--glass-border-strong);
+  box-shadow:
+    0 1px 0 var(--glass-highlight) inset,
+    var(--glass-shadow-sm);
 }
 
 .button--secondary:hover {
   background-color: var(--color-surface-hover);
-  border-color: var(--color-text-muted);
-  text-decoration: none;
+  border-color: var(--glass-border);
+  color: var(--color-text);
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 var(--glass-highlight) inset,
+    var(--glass-shadow-md);
 }
 
 .button--ghost {
@@ -52,12 +77,13 @@
 }
 
 .button--ghost:hover {
-  background-color: var(--color-surface-hover);
-  text-decoration: none;
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+  transform: translateY(-1px);
 }
 
 .button--sm {
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-4);
   font-size: 0.875rem;
 }
 

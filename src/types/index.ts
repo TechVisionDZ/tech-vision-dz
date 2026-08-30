@@ -11,6 +11,11 @@ export interface Author {
   bio: string
 }
 
+export interface ArticleTagLink {
+  slug: string
+  label: string
+}
+
 export interface Article {
   slug: string
   title: string
@@ -20,6 +25,7 @@ export interface Article {
   author: Author
   publishedAt: string
   tags: string[]
+  tagLinks?: ArticleTagLink[]
   readingTimeMinutes: number
   featured?: boolean
   trending?: boolean
