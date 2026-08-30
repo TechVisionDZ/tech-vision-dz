@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { mainNav } from '../lib/nav'
+import { useAuth } from '../admin/lib/auth'
 
 interface MobileNavigationProps {
   open: boolean
@@ -7,6 +8,8 @@ interface MobileNavigationProps {
 }
 
 export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
+  const { loading, isAdmin } = useAuth()
+  const showDashboard = !loading && isAdmin
   return (
     <div id="mobile-nav" className={`mobile-nav${open ? ' is-open' : ''}`}>
       <nav className="mobile-nav__list" aria-label="قائمة الهاتف">
@@ -23,6 +26,15 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
             {item.label}
           </NavLink>
         ))}
+        {showDashboard && (
+          <NavLink
+            to="/admin"
+            className="mobile-nav__link"
+            onClick={onClose}
+          >
+            لوحة التحكم
+          </NavLink>
+        )}
       </nav>
     </div>
   )

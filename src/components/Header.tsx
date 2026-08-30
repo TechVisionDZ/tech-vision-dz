@@ -2,11 +2,14 @@ import { NavLink, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { mainNav } from '../lib/nav'
 import { site as siteConfig } from '../data/mock'
+import { useAuth } from '../admin/lib/auth'
 import { ThemeToggle } from './ThemeToggle'
 import { MobileNavigation } from './MobileNavigation'
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const { loading, isAdmin } = useAuth()
+  const showDashboard = !loading && isAdmin
 
   return (
     <header className="header">
@@ -40,6 +43,11 @@ export function Header() {
               {item.label}
             </NavLink>
           ))}
+          {showDashboard && (
+            <NavLink to="/admin" className="header__link">
+              لوحة التحكم
+            </NavLink>
+          )}
         </nav>
 
         <div className="header__actions">

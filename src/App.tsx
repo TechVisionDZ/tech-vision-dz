@@ -13,6 +13,7 @@ import { AdminTagsPage } from './admin/pages/AdminTagsPage'
 import { AdminMediaPage } from './admin/pages/AdminMediaPage'
 import { AdminCommentsPage } from './admin/pages/AdminCommentsPage'
 import { AdminAuditLogPage } from './admin/pages/AdminAuditLogPage'
+import { AdminUsersPage } from './admin/pages/AdminUsersPage'
 import { AdminComingSoonPage } from './admin/pages/AdminComingSoonPage'
 import { HomePage } from './pages/HomePage'
 import { NewsPage } from './pages/NewsPage'
@@ -60,7 +61,7 @@ function App() {
               <Route path="tags" element={<AdminTagsPage />} />
               <Route path="media" element={<AdminMediaPage />} />
               <Route path="comments" element={<AdminCommentsPage />} />
-              <Route path="users" element={<AdminComingSoonPage />} />
+              <Route path="users" element={<AdminUsersPage />} />
               <Route path="audit-log" element={<AdminAuditLogPage />} />
               <Route path="settings" element={<AdminComingSoonPage />} />
             </Route>

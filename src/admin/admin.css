@@ -973,3 +973,58 @@
   font-size: 0.8125rem;
   padding: var(--space-1) var(--space-2);
 }
+
+/* ============================================================
+   Phase F — Users & Roles
+   ============================================================ */
+
+.admin-badge--confirmed {
+  background-color: #e7f6ec;
+  color: #1a7f37;
+}
+
+.admin-badge--banned {
+  background-color: #fdeaea;
+  color: #b42318;
+}
+
+.admin-role-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.admin-role-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  background-color: var(--color-bg-alt);
+}
+
+.admin-role-chip--admin {
+  border-color: rgba(217, 45, 32, 0.4);
+  color: #b42318;
+  background-color: rgba(217, 45, 32, 0.08);
+}
+
+.admin-user-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.admin-user-roles .admin-checkbox {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-surface);
+}
+
+.admin-user-roles .admin-checkbox--checked {
+  border-color: var(--color-primary);
+}

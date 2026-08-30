@@ -1658,3 +1658,243 @@ export async function deleteAdminTag(id: string): Promise<void> {
     throw error
   }
 }
+
+// ============================================================================
+// Phase F — Users & Roles
+// ============================================================================
+
+export interface AdminRole {
+  id: string
+  name: string
+  description: string | null
+}
+
+export type UserAccountStatus = 'confirmed' | 'pending' | 'banned'
+
+export interface AdminUser {
+  id: string
+  display_name: string | null
+  email: string | null
+  avatar_url: string | null
+  preferred_language: string | null
+  created_at: string
+  last_sign_in_at: string | null
+  email_confirmed_at: string | null
+  banned_until: string | null
+  status: UserAccountStatus
+  roles: AdminRole[]
+  author: { id: string; slug: string; name: string | null } | null
+}
+
+export interface AdminAuthorLinkOption {
+  id: string
+  slug: string
+  profile_id: string | null
+  name: string | null
+}
+
+interface AdminUserRow {
+  id: string
+  display_name: string | null
+  email: string | null
+  avatar_url: string | null
+  preferred_language: string | null
+  created_at: string
+  last_sign_in_at: string | null
+  email_confirmed_at: string | null
+  banned_until: string | null
+  user_roles: {
+    role_id: string
+    roles: { id: string; name: string; description: string | null } | null
+  }[]
+  authors: {
+    id: string
+    slug: string
+    author_translations: { language_code: string; display_name: string }[]
+  }[]
+}
+
+export async function getAdminRoles(): Promise<AdminRole[]> {
+  const { data, error } = await supabase
+    .from('roles')
+    .select('id, name, description')
+    .order('name', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+
+  return (data ?? []) as AdminRole[]
+}
+
+function deriveUserStatus(input: {
+  email_confirmed_at: string | null
+  banned_until: string | null
+}): UserAccountStatus {
+  if (
+    input.banned_until != null &&
+    new Date(input.banned_until).getTime() > Date.now()
+  ) {
+    return 'banned'
+  }
+  if (input.email_confirmed_at == null) {
+    return 'pending'
+  }
+  return 'confirmed'
+}
+
+const adminUserSelect = `
+  id,
+  display_name,
+  email,
+  avatar_url,
+  preferred_language,
+  created_at,
+  last_sign_in_at,
+  email_confirmed_at,
+  banned_until,
+  user_roles!user_roles_user_id_fkey (
+    role_id,
+    roles ( id, name, description )
+  ),
+  authors ( id, slug, author_translations ( language_code, display_name ) )
+`
+
+function mapAdminUser(row: AdminUserRow): AdminUser {
+  const authorRow = row.authors?.[0] ?? null
+  return {
+    id: row.id,
+    display_name: row.display_name,
+    email: row.email,
+    avatar_url: row.avatar_url,
+    preferred_language: row.preferred_language,
+    created_at: row.created_at,
+    last_sign_in_at: row.last_sign_in_at,
+    email_confirmed_at: row.email_confirmed_at,
+    banned_until: row.banned_until,
+    status: deriveUserStatus(row),
+    roles: (row.user_roles ?? [])
+      .map((assignment) => assignment.roles)
+      .filter((role): role is AdminRole => role != null),
+    author: authorRow
+      ? {
+          id: authorRow.id,
+          slug: authorRow.slug,
+          name:
+            authorRow.author_translations.find(
+              (t) => t.language_code === 'ar',
+            )?.display_name ?? null,
+        }
+      : null,
+  }
+}
+
+export async function getAdminUsers(): Promise<AdminUser[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select(adminUserSelect)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw error
+  }
+
+  return ((data ?? []) as unknown as AdminUserRow[]).map(mapAdminUser)
+}
+
+export async function updateProfileFields(
+  userId: string,
+  fields: {
+    display_name: string | null
+    avatar_url: string | null
+    preferred_language: string | null
+  },
+): Promise<void> {
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      display_name: fields.display_name,
+      avatar_url: fields.avatar_url,
+      preferred_language: fields.preferred_language,
+    })
+    .eq('id', userId)
+  if (error) {
+    throw error
+  }
+}
+
+export async function assignRole(
+  userId: string,
+  roleId: string,
+  grantedBy: string | null,
+): Promise<void> {
+  const { error } = await supabase.from('user_roles').insert({
+    user_id: userId,
+    role_id: roleId,
+    granted_by: grantedBy,
+  })
+  if (error) {
+    throw error
+  }
+}
+
+export async function removeRole(
+  userId: string,
+  roleId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('user_roles')
+    .delete()
+    .eq('user_id', userId)
+    .eq('role_id', roleId)
+  if (error) {
+    throw error
+  }
+}
+
+export async function getAdminAuthorLinkOptions(): Promise<AdminAuthorLinkOption[]> {
+  const { data, error } = await supabase
+    .from('authors')
+    .select('id, slug, profile_id, author_translations ( language_code, display_name )')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw error
+  }
+  return ((data ?? []) as {
+    id: string
+    slug: string
+    profile_id: string | null
+    author_translations: { language_code: string; display_name: string }[]
+  }[]).map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    profile_id: row.profile_id,
+    name:
+      row.author_translations.find((t) => t.language_code === 'ar')
+        ?.display_name ?? null,
+  }))
+}
+
+export async function linkAuthor(
+  authorId: string,
+  profileId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('authors')
+    .update({ profile_id: profileId })
+    .eq('id', authorId)
+  if (error) {
+    throw error
+  }
+}
+
+export async function unlinkAuthor(authorId: string): Promise<void> {
+  const { error } = await supabase
+    .from('authors')
+    .update({ profile_id: null })
+    .eq('id', authorId)
+  if (error) {
+    throw error
+  }
+}
