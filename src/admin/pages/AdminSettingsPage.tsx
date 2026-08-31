@@ -41,6 +41,8 @@ interface SettingsFormState {
   tagline: string
   description: string
   default_language: string
+  about_content: string
+  contact_content: string
 }
 
 interface SocialFormState {
@@ -490,6 +492,8 @@ function settingsFormFrom(settings: AdminSiteSettings): SettingsFormState {
     tagline: settings.tagline ?? '',
     description: settings.description ?? '',
     default_language: settings.default_language,
+    about_content: settings.about_content ?? '',
+    contact_content: settings.contact_content ?? '',
   }
 }
 
@@ -528,6 +532,8 @@ function SiteSettingsForm({
         tagline: form.tagline.trim(),
         description: form.description.trim(),
         default_language: form.default_language,
+        about_content: form.about_content,
+        contact_content: form.contact_content,
       }
       await saveSiteSettings(input)
       void writeAdminAuditLog({
@@ -592,6 +598,36 @@ function SiteSettingsForm({
         />
         <span className="admin-field__hint">
           يُستخدم كوصف افتراضي لمحركات البحث عندما لا يُحدَّد وصف خاص.
+        </span>
+      </label>
+
+      <label className="admin-field admin-field--full">
+        <span className="admin-field__label">محتوى صفحة «حول»</span>
+        <textarea
+          className="admin-field__control admin-field__control--textarea"
+          rows={6}
+          value={form.about_content}
+          onChange={(e) => setForm({ ...form, about_content: e.target.value })}
+        />
+        <span className="admin-field__hint">
+          يُعرض في صفحة «حول» العامة (عند الحفظ تظهر محتوىً بدلاً من النص
+          الافتراضي).
+        </span>
+      </label>
+
+      <label className="admin-field admin-field--full">
+        <span className="admin-field__label">محتوى صفحة «اتصل بنا»</span>
+        <textarea
+          className="admin-field__control admin-field__control--textarea"
+          rows={6}
+          value={form.contact_content}
+          onChange={(e) =>
+            setForm({ ...form, contact_content: e.target.value })
+          }
+        />
+        <span className="admin-field__hint">
+          يُعرض في صفحة «اتصل بنا» العامة (عند الحفظ تظهر محتوىً بدلاً من
+          النص الافتراضي).
         </span>
       </label>
 

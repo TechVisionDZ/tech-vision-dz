@@ -1,6 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { getActiveSocialLinks, getSiteSettings } from './supabase/queries'
-import type { PublicSocialLink, PublicSiteSettings } from './supabase/types'
+import {
+  getActiveSocialLinks,
+  getPublishedCategories,
+  getSiteSettings,
+} from './supabase/queries'
+import type {
+  PublicCategory,
+  PublicSocialLink,
+  PublicSiteSettings,
+} from './supabase/types'
 import {
   applyDocumentMetadata,
   FALLBACK_SETTINGS,
@@ -11,15 +19,18 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] =
     useState<PublicSiteSettings>(FALLBACK_SETTINGS)
   const [socialLinks, setSocialLinks] = useState<PublicSocialLink[]>([])
+  const [categories, setCategories] = useState<PublicCategory[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
     async function load() {
       try {
-        const [site, links] = await Promise.all([
+        const lang = FALLBACK_SETTINGS.default_language
+        const [site, links, cats] = await Promise.all([
           getSiteSettings(),
           getActiveSocialLinks(),
+          getPublishedCategories(lang),
         ])
         if (active) {
           if (site) {
@@ -27,6 +38,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
             applyDocumentMetadata(site)
           }
           setSocialLinks(links)
+          setCategories(cats)
         }
       } catch {
         // Keep fallback defaults on any failure.
@@ -43,7 +55,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <SiteContext.Provider value={{ settings, socialLinks, loading }}>
+    <SiteContext.Provider value={{ settings, socialLinks, categories, loading }}>
       {children}
     </SiteContext.Provider>
   )

@@ -271,6 +271,33 @@
   box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.45);
 }
 
+.newsletter__message {
+  position: relative;
+  max-inline-size: 30rem;
+  margin-inline: auto;
+  margin-block-start: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  text-align: start;
+}
+
+.newsletter__message--success {
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.newsletter__message--info {
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.newsletter__message--error {
+  background-color: var(--color-danger);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
 /* Search form */
 .search-form {
   display: flex;

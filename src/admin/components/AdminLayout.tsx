@@ -9,6 +9,7 @@ const adminNav = [
   { label: 'الوسوم', to: '/admin/tags' },
   { label: 'الوسائط', to: '/admin/media' },
   { label: 'التعليقات', to: '/admin/comments' },
+  { label: 'المشتركون', to: '/admin/newsletter' },
   { label: 'المستخدمون', to: '/admin/users' },
   { label: 'سجل التدقيق', to: '/admin/audit-log' },
   { label: 'الإعدادات', to: '/admin/settings' },

@@ -238,6 +238,8 @@ export interface SiteSettingsRow {
   default_language: string
   logo_path: string
   logo_dark_path: string
+  about_content: string | null
+  contact_content: string | null
 }
 
 export interface SocialLinkRow {
@@ -250,6 +252,15 @@ export interface SocialLinkRow {
   updated_at: string
 }
 
+export interface NewsletterSubscriberRow {
+  id: string
+  email: string
+  is_active: boolean
+  subscribed_at: string
+  updated_at: string
+  unsubscribed_at: string | null
+}
+
 // Public (read) composed shapes returned by the query layer.
 export interface PublicSiteSettings {
   site_name: string
@@ -258,6 +269,8 @@ export interface PublicSiteSettings {
   default_language: string
   logo_path: string
   logo_dark_path: string
+  about_content: string | null
+  contact_content: string | null
 }
 
 export interface PublicSocialLink {

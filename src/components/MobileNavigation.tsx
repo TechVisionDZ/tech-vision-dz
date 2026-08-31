@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { NavLink } from 'react-router-dom'
 import { mainNav } from '../lib/nav'
+import { useSite } from '../lib/site'
 import { useAuth } from '../admin/lib/auth'
 
 interface MobileNavigationProps {
@@ -10,6 +11,7 @@ interface MobileNavigationProps {
 
 export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
   const { loading, isAdmin } = useAuth()
+  const { categories } = useSite()
   const showDashboard = !loading && isAdmin
 
   useEffect(() => {
@@ -52,6 +54,18 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
               }
             >
               {item.label}
+            </NavLink>
+          ))}
+          {categories.map((category) => (
+            <NavLink
+              key={category.id}
+              to={`/category/${category.slug}`}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `mobile-nav__link${isActive ? ' mobile-nav__link--active' : ''}`
+              }
+            >
+              {category.name}
             </NavLink>
           ))}
           {showDashboard && (

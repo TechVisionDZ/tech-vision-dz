@@ -62,6 +62,9 @@ const AdminUsersPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import('./admin/pages/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })),
 )
+const AdminNewsletterPage = lazy(() =>
+  import('./admin/pages/AdminNewsletterPage').then((m) => ({ default: m.AdminNewsletterPage })),
+)
 
 function PageFallback() {
   return <div className="route-fallback">...</div>
@@ -103,6 +106,7 @@ function App() {
                 <Route path="comments" element={<AdminCommentsPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="audit-log" element={<AdminAuditLogPage />} />
+                <Route path="newsletter" element={<AdminNewsletterPage />} />
                 <Route path="settings" element={<AdminSettingsPage />} />
               </Route>
             </Route>

@@ -642,6 +642,10 @@
   margin-block-end: var(--space-4);
 }
 
+.admin-editor__grid .admin-field--full {
+  grid-column: 1 / -1;
+}
+
 .admin-field {
   display: flex;
   flex-direction: column;

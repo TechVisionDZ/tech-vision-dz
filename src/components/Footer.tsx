@@ -5,7 +5,7 @@ import { SocialIcon } from './SocialIcon'
 import { BrandLogo } from './BrandLogo'
 
 export function Footer() {
-  const { settings, socialLinks } = useSite()
+  const { settings, socialLinks, categories } = useSite()
 
   return (
     <footer className="footer">
@@ -28,6 +28,15 @@ export function Footer() {
             {footerNav.map((item) => (
               <Link key={item.to} to={item.to} className="footer__link">
                 {item.label}
+              </Link>
+            ))}
+            {categories.map((category) => (
+              <Link
+                key={category.id}
+                to={`/category/${category.slug}`}
+                className="footer__link"
+              >
+                {category.name}
               </Link>
             ))}
           </nav>

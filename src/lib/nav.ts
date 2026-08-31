@@ -6,8 +6,6 @@ export interface NavItem {
 export const mainNav: NavItem[] = [
   { label: 'الرئيسية', to: '/' },
   { label: 'الأخبار', to: '/news' },
-  { label: 'الذكاء الاصطناعي', to: '/category/ai' },
-  { label: 'الشركات الناشئة', to: '/category/startups' },
   { label: 'حول', to: '/about' },
   { label: 'اتصل بنا', to: '/contact' },
 ]

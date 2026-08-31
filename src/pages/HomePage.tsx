@@ -7,6 +7,8 @@ import type { Article, Category } from '../types'
 import {
   getPublishedArticles,
   getPublishedCategories,
+  isValidEmail,
+  subscribeNewsletter,
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -15,6 +17,49 @@ export function HomePage() {
   const [articles, setArticles] = useState<Article[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [ready, setReady] = useState(false)
+  const [newsletterEmail, setNewsletterEmail] = useState('')
+  const [newsletterBusy, setNewsletterBusy] = useState(false)
+  const [newsletterMessage, setNewsletterMessage] = useState<{
+    type: 'success' | 'info' | 'error'
+    text: string
+  } | null>(null)
+
+  const handleNewsletterSubmit = async () => {
+    if (newsletterBusy) {
+      return
+    }
+    if (!isValidEmail(newsletterEmail)) {
+      setNewsletterMessage({
+        type: 'error',
+        text: 'يرجى إدخال بريد إلكتروني صحيح.',
+      })
+      return
+    }
+    setNewsletterBusy(true)
+    setNewsletterMessage(null)
+    try {
+      const result = await subscribeNewsletter(newsletterEmail)
+      if (result === 'already') {
+        setNewsletterMessage({
+          type: 'info',
+          text: 'هذا البريد الإلكتروني مشترك في نشرتنا بالفعل.',
+        })
+      } else {
+        setNewsletterMessage({
+          type: 'success',
+          text: 'تم تسجيل اشتراكك بنجاح! شكراً لانضمامك إلى نشرتنا.',
+        })
+        setNewsletterEmail('')
+      }
+    } catch {
+      setNewsletterMessage({
+        type: 'error',
+        text: 'تعذر تسجيل الاشتراك حالياً. يرجى المحاولة لاحقاً.',
+      })
+    } finally {
+      setNewsletterBusy(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -154,17 +199,32 @@ export function HomePage() {
             </p>
             <form
               className="newsletter__form"
-              onSubmit={(e) => e.preventDefault()}
+              onSubmit={(e) => {
+                e.preventDefault()
+                void handleNewsletterSubmit()
+              }}
             >
               <input
                 type="email"
-                required
-                placeholder="بريدك الإلكتروني"
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
                 aria-label="البريد الإلكتروني"
+                placeholder="بريدك الإلكتروني"
                 className="newsletter__input"
+                dir="ltr"
               />
-              <Button type="submit">اشتراك</Button>
+              <Button type="submit" disabled={newsletterBusy}>
+                {newsletterBusy ? 'جاري الاشتراك...' : 'اشتراك'}
+              </Button>
             </form>
+            {newsletterMessage && (
+              <p
+                className={`newsletter__message newsletter__message--${newsletterMessage.type}`}
+                role={newsletterMessage.type === 'error' ? 'alert' : 'status'}
+              >
+                {newsletterMessage.text}
+              </p>
+            )}
           </div>
         </Container>
       </section>

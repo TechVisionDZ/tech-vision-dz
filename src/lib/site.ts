@@ -1,10 +1,15 @@
 import { createContext, useContext } from 'react'
-import type { PublicSocialLink, PublicSiteSettings } from './supabase/types'
+import type {
+  PublicCategory,
+  PublicSocialLink,
+  PublicSiteSettings,
+} from './supabase/types'
 import { site as fallbackSite } from '../data/mock'
 
 export interface SiteContextValue {
   settings: PublicSiteSettings
   socialLinks: PublicSocialLink[]
+  categories: PublicCategory[]
   loading: boolean
 }
 
@@ -15,11 +20,14 @@ export const FALLBACK_SETTINGS: PublicSiteSettings = {
   default_language: fallbackSite.locale.split('-')[0],
   logo_path: 'images/logo.png',
   logo_dark_path: 'images/logo-dark.png',
+  about_content: null,
+  contact_content: null,
 }
 
 export const SiteContext = createContext<SiteContextValue>({
   settings: FALLBACK_SETTINGS,
   socialLinks: [],
+  categories: [],
   loading: true,
 })
 

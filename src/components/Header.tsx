@@ -10,7 +10,7 @@ import { BrandLogo } from './BrandLogo'
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { loading, isAdmin } = useAuth()
-  const { settings } = useSite()
+  const { settings, categories } = useSite()
   const showDashboard = !loading && isAdmin
 
   return (
@@ -35,6 +35,17 @@ export function Header() {
               end={item.to === '/'}
             >
               {item.label}
+            </NavLink>
+          ))}
+          {categories.map((category) => (
+            <NavLink
+              key={category.id}
+              to={`/category/${category.slug}`}
+              className={({ isActive }) =>
+                `header__link${isActive ? ' header__link--active' : ''}`
+              }
+            >
+              {category.name}
             </NavLink>
           ))}
           {showDashboard && (

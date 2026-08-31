@@ -23,6 +23,8 @@ export interface AdminStats {
   authors: number
   tags: number
   pendingComments: number
+  newsletterSubscribers: number
+  newsletterActive: number
 }
 
 export interface AdminArticle {
@@ -252,6 +254,13 @@ export async function getAdminStats(): Promise<AdminStats> {
       .from('comments')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'pending'),
+    supabase
+      .from('newsletter_subscribers')
+      .select('id', { count: 'exact', head: true }),
+    supabase
+      .from('newsletter_subscribers')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_active', true),
   ])
 
   for (const result of results) {
@@ -269,6 +278,8 @@ export async function getAdminStats(): Promise<AdminStats> {
     authors,
     tags,
     pendingComments,
+    newsletterSubscribers,
+    newsletterActive,
   ] = results
 
   return {
@@ -280,6 +291,8 @@ export async function getAdminStats(): Promise<AdminStats> {
     authors: authors.count ?? 0,
     tags: tags.count ?? 0,
     pendingComments: pendingComments.count ?? 0,
+    newsletterSubscribers: newsletterSubscribers.count ?? 0,
+    newsletterActive: newsletterActive.count ?? 0,
   }
 }
 
@@ -1951,6 +1964,8 @@ export interface SiteSettingsSaveInput {
   tagline: string
   description: string
   default_language: string
+  about_content: string
+  contact_content: string
 }
 
 export type AdminSiteSettings = PublicSiteSettings
@@ -1966,7 +1981,7 @@ export interface AdminSocialLink {
 }
 
 const settingsReadSelect =
-  'site_name, tagline, description, default_language, logo_path, logo_dark_path'
+  'site_name, tagline, description, default_language, logo_path, logo_dark_path, about_content, contact_content'
 
 export async function getAdminSiteSettings(): Promise<AdminSiteSettings | null> {
   const { data, error } = await supabase
@@ -1994,6 +2009,10 @@ export async function saveSiteSettings(
       description:
         input.description.trim() === '' ? null : input.description.trim(),
       default_language: input.default_language.trim(),
+      about_content:
+        input.about_content.trim() === '' ? null : input.about_content.trim(),
+      contact_content:
+        input.contact_content.trim() === '' ? null : input.contact_content.trim(),
     })
     .eq('id', true)
   if (error) {
@@ -2114,3 +2133,67 @@ export const SOCIAL_PLATFORMS: { value: SocialPlatform; label: string }[] = [
   { value: '1tik', label: '1Tik' },
   { value: 'wesh', label: 'WESH' },
 ]
+
+// ============================================================================
+// Newsletter subscribers (admin)
+// ============================================================================
+
+export type AdminNewsletterSubscriber = {
+  id: string
+  email: string
+  is_active: boolean
+  subscribed_at: string
+  updated_at: string
+  unsubscribed_at: string | null
+}
+
+const newsletterSubscriberSelect =
+  'id, email, is_active, subscribed_at, updated_at, unsubscribed_at'
+
+export async function getAdminNewsletterSubscribers(
+  search?: string,
+): Promise<AdminNewsletterSubscriber[]> {
+  const query = search && search.trim() !== ''
+    ? supabase
+        .from('newsletter_subscribers')
+        .select(newsletterSubscriberSelect)
+        .ilike('email', `%${search.trim()}%`)
+        .order('subscribed_at', { ascending: false })
+    : supabase
+        .from('newsletter_subscribers')
+        .select(newsletterSubscriberSelect)
+        .order('subscribed_at', { ascending: false })
+
+  const { data, error } = await query
+  if (error) {
+    throw error
+  }
+  return (data ?? []) as AdminNewsletterSubscriber[]
+}
+
+export async function setNewsletterSubscriberActive(
+  id: string,
+  isActive: boolean,
+): Promise<void> {
+  const { error } = await supabase
+    .from('newsletter_subscribers')
+    .update({
+      is_active: isActive,
+      unsubscribed_at: isActive ? null : new Date().toISOString(),
+    })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteNewsletterSubscriber(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('newsletter_subscribers')
+    .delete()
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
