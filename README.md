@@ -1,75 +1,289 @@
-# React + TypeScript + Vite
+# TECH VISION DZ
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+منصة جزائرية متخصصة في الأخبار والتقنية، تقدم محتوى حول أحدث أخبار التكنولوجيا، الهواتف، الألعاب، البرمجيات، التطبيقات والابتكارات الرقمية.
 
-Currently, two official plugins are available:
+## 🚀 نبذة عن المشروع
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**TECH VISION DZ** هو موقع أخبار تقنية مبني بواجهة حديثة وسريعة، مع نظام إدارة محتوى متكامل يسمح بإدارة المقالات، التصنيفات، الكتّاب، الوسائط، التعليقات وإعدادات الموقع.
 
-## React Compiler
+يدعم المشروع اللغة العربية بشكل أساسي، مع بنية قابلة للتوسع ودعم لغات إضافية مستقبلًا.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## ✨ المميزات
 
-## Expanding the ESLint configuration
+### 🌐 الموقع العام
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+* الصفحة الرئيسية
+* صفحة الأخبار
+* صفحات المقالات
+* صفحات التصنيفات
+* صفحات الوسوم
+* صفحات الكتّاب
+* البحث
+* صفحة حول الموقع
+* صفحة اتصل بنا
+* سياسة الخصوصية
+* الشروط والأحكام
+* صفحة 404
+* الوضع الداكن والفاتح
+* تصميم متجاوب مع الهواتف والأجهزة المختلفة
+* دعم RTL و LTR
+* مشاركة المقالات على منصات التواصل الاجتماعي
+* عداد مشاهدات للمقالات
+* نظام تعليقات للزوار
+* نظام الاشتراك في النشرة البريدية
+* SEO وبيانات Open Graph
+* `robots.txt`
+* `sitemap.xml`
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### ⚙️ لوحة التحكم
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+توفر لوحة التحكم إدارة شاملة للموقع:
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+* إدارة المقالات
 
+  * إنشاء المقالات
+  * حفظ المسودات
+  * النشر وإلغاء النشر
+  * الأرشفة والاستعادة
+  * حذف المقالات
+  * إدارة الترجمات
+  * إعدادات SEO للمقالات
+
+* إدارة الكتّاب
+
+  * إضافة كاتب
+  * تعديل الكاتب
+  * تفعيل وتعطيل
+  * حذف الكاتب
+
+* إدارة التصنيفات والوسوم
+
+  * إنشاء وتعديل وحذف
+  * تفعيل وتعطيل
+  * دعم الترجمات والروابط
+
+* إدارة الوسائط
+
+  * رفع الصور والملفات
+  * معاينة الوسائط
+  * حماية الملفات المرتبطة بالمقالات من الحذف غير المقصود
+
+* إدارة التعليقات
+
+  * قبول التعليقات
+  * رفض التعليقات
+  * الحذف الناعم للتعليقات
+
+* إدارة إعدادات الموقع
+
+  * معلومات الموقع
+  * صفحة حول الموقع
+  * معلومات الاتصال
+  * روابط التواصل الاجتماعي
+
+* إدارة المستخدمين والصلاحيات
+
+  * إدارة الأدوار
+  * حماية حساب المدير الأخير
+  * نظام صلاحيات آمن
+
+* إدارة النشرة البريدية
+
+  * عرض المشتركين
+  * البحث
+  * إدارة حالة الاشتراك
+  * إلغاء التفعيل أو إعادة التفعيل
+  * حذف المشتركين
+
+* سجل العمليات الإدارية
+
+## 🔐 الأمان
+
+يعتمد المشروع على مجموعة من آليات الحماية، منها:
+
+* Supabase Authentication
+* Row Level Security (RLS)
+* نظام صلاحيات مبني على الأدوار
+* `is_admin()` للتحقق من صلاحيات الإدارة
+* حماية بيانات المشتركين في النشرة البريدية
+* عدم استخدام مفاتيح Service Role في الواجهة الأمامية
+* حماية بيانات الإدارة والمحتوى غير المنشور
+* سجل عمليات إداري
+* حماية سجل العمليات من التعديل
+* حماية حساب المدير الأخير
+
+## 🛠️ التقنيات المستخدمة
+
+### Frontend
+
+* React
+* TypeScript
+* Vite
+* React Router
+* TanStack React Router
+* TanStack React Query
+
+### Backend & Database
+
+* Supabase
+* PostgreSQL
+* Supabase Authentication
+* Supabase Storage
+* Row Level Security (RLS)
+
+### أدوات التطوير
+
+* VS Code
+* Git
+* GitHub
+* ESLint
+* Prettier
+
+## 📁 بنية المشروع
+
+```text
+tech-vision-dz/
+│
+├── public/
+│   ├── robots.txt
+│   └── sitemap.xml
+│
+├── src/
+│   ├── admin/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   └── lib/
+│   │
+│   ├── components/
+│   ├── pages/
+│   ├── lib/
+│   │   └── supabase/
+│   │
+│   ├── integrations/
+│   ├── types/
+│   ├── App.tsx
+│   └── main.tsx
+│
+├── supabase/
+│   └── migrations/
+│
+├── package.json
+└── README.md
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## ⚡ تشغيل المشروع محليًا
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### المتطلبات
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+تأكد من تثبيت:
 
+* Node.js
+* npm
+* Git
+
+### التثبيت
+
+انسخ المشروع:
+
+```bash
+git clone <repository-url>
 ```
+
+ادخل إلى مجلد المشروع:
+
+```bash
+cd tech-vision-dz
+```
+
+ثبت الحزم:
+
+```bash
+npm install
+```
+
+شغّل المشروع:
+
+```bash
+npm run dev
+```
+
+## 🧪 التحقق من المشروع
+
+تشغيل Build:
+
+```bash
+npm run build
+```
+
+تشغيل Lint:
+
+```bash
+npm run lint
+```
+
+## 🗄️ قاعدة البيانات
+
+يستخدم المشروع Supabase لإدارة:
+
+* قاعدة البيانات
+* المستخدمين والمصادقة
+* الصلاحيات
+* الوسائط والتخزين
+* سياسات RLS
+
+توجد جميع تعديلات قاعدة البيانات داخل:
+
+```text
+supabase/migrations/
+```
+
+## 🔄 سير العمل
+
+يعتمد المشروع على المسار التالي:
+
+```text
+VS Code
+   ↓
+GitHub
+   ↓
+Supabase
+```
+
+يتم تطوير المشروع محليًا باستخدام VS Code، ثم حفظ التعديلات في GitHub، مع استخدام Supabase كخدمة للمصادقة، قاعدة البيانات والتخزين.
+
+## 📱 التصميم
+
+الموقع مصمم ليكون:
+
+* سريعًا
+* متجاوبًا
+* مناسبًا للهواتف
+* داعمًا للغة العربية
+* داعمًا لاتجاه RTL
+* قابلًا للتوسع مستقبلًا
+
+## 📰 حالة المشروع
+
+المشروع يحتوي على:
+
+* موقع عام
+* لوحة تحكم
+* نظام مقالات
+* نظام تصنيفات ووسوم
+* نظام كتّاب
+* إدارة الوسائط
+* نظام تعليقات
+* نظام صلاحيات
+* إعدادات الموقع
+* روابط التواصل الاجتماعي
+* النشرة البريدية
+* SEO
+* نظام المشاهدات
+
+## 📌 ملاحظات
+
+يتم الاعتماد على **Supabase** كمصدر أساسي للبيانات، مع تطبيق سياسات الأمان والصلاحيات على مستوى قاعدة البيانات.
+
+## ©️ TECH VISION DZ
+
+جميع الحقوق محفوظة لـ **TECH VISION DZ**.
