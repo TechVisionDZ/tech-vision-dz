@@ -1,29 +1,34 @@
 import { Link } from 'react-router-dom'
-import { footerNav, socialLinks } from '../lib/nav'
-import { site } from '../data/mock'
+import { footerNav } from '../lib/nav'
+import { useSite } from '../lib/site'
+import { SocialIcon } from './SocialIcon'
 
 export function Footer() {
+  const { settings, socialLinks } = useSite()
+
   return (
     <footer className="footer">
       <div className="container">
         <div className="footer__top">
           <div className="footer__brand">
-            <Link to="/" className="brand" aria-label={site.name}>
+            <Link to="/" className="brand" aria-label={settings.site_name}>
               <img
                 className="brand__logo brand__logo--light"
-                src="/images/logo.png"
-                alt="TECH VISION DZ"
+                src={`/${settings.logo_path.replace(/^\//, '')}`}
+                alt={settings.site_name}
                 width={1023}
                 height={522}
               />
               <img
                 className="brand__logo brand__logo--dark"
-                src="/images/logo-dark.png"
+                src={`/${settings.logo_dark_path.replace(/^\//, '')}`}
                 alt=""
                 aria-hidden="true"
               />
             </Link>
-            <p className="footer__tagline">{site.tagline}</p>
+            {settings.tagline && (
+              <p className="footer__tagline">{settings.tagline}</p>
+            )}
           </div>
 
           <nav className="footer__nav" aria-label="روابط الصفحة">
@@ -36,25 +41,31 @@ export function Footer() {
 
           <div className="footer__social">
             <span className="footer__label">تابعنا</span>
-            <div className="footer__social-links">
-              {socialLinks.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.to}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="footer__social-link"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </div>
+            {socialLinks.length > 0 ? (
+              <div className="footer__social-links">
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="footer__social-link"
+                    aria-label={link.platform}
+                    title={link.platform}
+                  >
+                    <SocialIcon platform={link.platform} size={18} />
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p className="footer__tagline">لا توجد روابط تواصل بعد</p>
+            )}
           </div>
         </div>
 
         <div className="footer__bottom">
           <p>
-            © {new Date().getFullYear()} {site.name}. جميع الحقوق محفوظة.
+            © {new Date().getFullYear()} {settings.site_name}. جميع الحقوق محفوظة.
           </p>
         </div>
       </div>

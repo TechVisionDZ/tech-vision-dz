@@ -5,6 +5,10 @@ import {
   removeMediaFile,
   uploadMediaFile,
 } from '../../lib/supabase/storage'
+import type {
+  PublicSiteSettings,
+  SocialPlatform,
+} from '../../lib/supabase/types'
 
 export type ArticleStatus = 'draft' | 'published' | 'archived'
 
@@ -1898,3 +1902,173 @@ export async function unlinkAuthor(authorId: string): Promise<void> {
     throw error
   }
 }
+
+// ============================================================================
+// Phase G — Settings & Social Management
+// ============================================================================
+
+export interface SiteSettingsSaveInput {
+  site_name: string
+  tagline: string
+  description: string
+  default_language: string
+}
+
+export type AdminSiteSettings = PublicSiteSettings
+
+export interface AdminSocialLink {
+  id: string
+  platform: SocialPlatform
+  url: string
+  is_active: boolean
+  sort_order: number
+  created_at: string
+  updated_at: string
+}
+
+const settingsReadSelect =
+  'site_name, tagline, description, default_language, logo_path, logo_dark_path'
+
+export async function getAdminSiteSettings(): Promise<AdminSiteSettings | null> {
+  const { data, error } = await supabase
+    .from('site_settings')
+    .select(settingsReadSelect)
+    .single()
+
+  if (error) {
+    if (error.code === 'PGRST116') {
+      return null
+    }
+    throw error
+  }
+  return data as AdminSiteSettings
+}
+
+export async function saveSiteSettings(
+  input: SiteSettingsSaveInput,
+): Promise<void> {
+  const { error } = await supabase
+    .from('site_settings')
+    .update({
+      site_name: input.site_name.trim(),
+      tagline: input.tagline.trim() === '' ? null : input.tagline.trim(),
+      description:
+        input.description.trim() === '' ? null : input.description.trim(),
+      default_language: input.default_language.trim(),
+    })
+    .eq('id', true)
+  if (error) {
+    throw error
+  }
+}
+
+const socialLinkSelect = `
+  id,
+  platform,
+  url,
+  is_active,
+  sort_order,
+  created_at,
+  updated_at
+`
+
+export async function getAdminSocialLinks(): Promise<AdminSocialLink[]> {
+  const { data, error } = await supabase
+    .from('social_links')
+    .select(socialLinkSelect)
+    .order('sort_order', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []) as AdminSocialLink[]
+}
+
+export interface SocialLinkSaveInput {
+  platform: SocialPlatform
+  url: string
+  sort_order: number
+  is_active: boolean
+}
+
+export async function createAdminSocialLink(
+  input: SocialLinkSaveInput,
+): Promise<string> {
+  const { data, error } = await supabase
+    .from('social_links')
+    .insert({
+      platform: input.platform,
+      url: input.url,
+      sort_order: input.sort_order,
+      is_active: input.is_active,
+    })
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+  return data.id
+}
+
+export async function updateAdminSocialLink(
+  id: string,
+  input: SocialLinkSaveInput,
+): Promise<void> {
+  const { error } = await supabase
+    .from('social_links')
+    .update({
+      platform: input.platform,
+      url: input.url,
+      sort_order: input.sort_order,
+      is_active: input.is_active,
+    })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function setSocialLinkActive(
+  id: string,
+  isActive: boolean,
+): Promise<void> {
+  const { error } = await supabase
+    .from('social_links')
+    .update({ is_active: isActive })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteAdminSocialLink(id: string): Promise<void> {
+  const { error } = await supabase.from('social_links').delete().eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+// Safe web URL validation: only http/https allowed, which blocks unsafe
+// schemes such as javascript: or data:.
+export function isValidWebUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+export const SOCIAL_PLATFORMS: { value: SocialPlatform; label: string }[] = [
+  { value: 'facebook', label: 'فيسبوك' },
+  { value: 'instagram', label: 'انستغرام' },
+  { value: 'tiktok', label: 'تيك توك' },
+  { value: 'youtube', label: 'يوتيوب' },
+  { value: 'telegram', label: 'تيليغرام' },
+  { value: 'threads', label: 'ثريدز' },
+  { value: 'x', label: 'إكس (X)' },
+  { value: 'whatsapp', label: 'واتساب' },
+  { value: 'discord', label: 'ديسكورد' },
+  { value: 'github', label: 'غيت هاب' },
+  { value: 'linkedin', label: 'لينكد إن' },
+]

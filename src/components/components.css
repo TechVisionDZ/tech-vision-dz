@@ -307,7 +307,12 @@
 }
 
 .footer__social-link {
-  padding: var(--space-2) var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: var(--space-2);
   border: 1px solid var(--glass-border-strong);
   border-radius: var(--radius-full);
   color: var(--color-text);

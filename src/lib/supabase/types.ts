@@ -211,3 +211,53 @@ export interface AuditLogRow {
 export interface TagRowWithRelations extends TagRow {
   tag_translations: TagTranslationRow[]
 }
+
+export type SocialPlatform =
+  | 'facebook'
+  | 'instagram'
+  | 'tiktok'
+  | 'youtube'
+  | 'telegram'
+  | 'threads'
+  | 'x'
+  | 'whatsapp'
+  | 'discord'
+  | 'github'
+  | 'linkedin'
+
+export interface SiteSettingsRow {
+  id: boolean
+  site_name: string
+  tagline: string | null
+  description: string | null
+  default_language: string
+  logo_path: string
+  logo_dark_path: string
+}
+
+export interface SocialLinkRow {
+  id: string
+  platform: SocialPlatform
+  url: string
+  is_active: boolean
+  sort_order: number
+  created_at: string
+  updated_at: string
+}
+
+// Public (read) composed shapes returned by the query layer.
+export interface PublicSiteSettings {
+  site_name: string
+  tagline: string | null
+  description: string | null
+  default_language: string
+  logo_path: string
+  logo_dark_path: string
+}
+
+export interface PublicSocialLink {
+  id: string
+  platform: SocialPlatform
+  url: string
+  sort_order: number
+}

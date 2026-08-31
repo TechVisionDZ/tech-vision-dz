@@ -20,10 +20,3 @@ export const footerNav: NavItem[] = [
   { label: 'سياسة الخصوصية', to: '/privacy' },
   { label: 'شروط الاستخدام', to: '/terms' },
 ]
-
-export const socialLinks: { label: string; to: string }[] = [
-  { label: 'فيسبوك', to: 'https://facebook.com' },
-  { label: 'تويتر', to: 'https://x.com' },
-  { label: 'لينكد إن', to: 'https://linkedin.com' },
-  { label: 'يوتيوب', to: 'https://youtube.com' },
-]

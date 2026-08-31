@@ -11,6 +11,7 @@ const adminNav = [
   { label: 'التعليقات', to: '/admin/comments' },
   { label: 'المستخدمون', to: '/admin/users' },
   { label: 'سجل التدقيق', to: '/admin/audit-log' },
+  { label: 'الإعدادات', to: '/admin/settings' },
 ]
 
 export function AdminLayout() {

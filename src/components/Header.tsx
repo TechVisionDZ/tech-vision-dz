@@ -1,7 +1,7 @@
 import { NavLink, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { mainNav } from '../lib/nav'
-import { site as siteConfig } from '../data/mock'
+import { useSite } from '../lib/site'
 import { useAuth } from '../admin/lib/auth'
 import { ThemeToggle } from './ThemeToggle'
 import { MobileNavigation } from './MobileNavigation'
@@ -9,22 +9,23 @@ import { MobileNavigation } from './MobileNavigation'
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { loading, isAdmin } = useAuth()
+  const { settings } = useSite()
   const showDashboard = !loading && isAdmin
 
   return (
     <header className="header">
       <div className="container header__inner">
-        <Link to="/" className="brand" aria-label={siteConfig.name}>
+        <Link to="/" className="brand" aria-label={settings.site_name}>
           <img
             className="brand__logo brand__logo--light"
-            src="/images/logo.png"
-            alt="TECH VISION DZ"
+            src={`/${settings.logo_path.replace(/^\//, '')}`}
+            alt={settings.site_name}
             width={1023}
             height={522}
           />
           <img
             className="brand__logo brand__logo--dark"
-            src="/images/logo-dark.png"
+            src={`/${settings.logo_dark_path.replace(/^\//, '')}`}
             alt=""
             aria-hidden="true"
           />
