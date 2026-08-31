@@ -9,6 +9,26 @@ import {
   getPublishedArticlesByAuthor,
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicAuthor } from '../lib/supabase/mappers'
+import { usePageMeta } from '../lib/usePageMeta'
+
+function AuthorAvatar({ author }: { author: Author }) {
+  const [failed, setFailed] = useState(false)
+  if (author.avatarUrl && !failed) {
+    return (
+      <img
+        className="author-profile__avatar"
+        src={author.avatarUrl}
+        alt={author.name}
+        onError={() => setFailed(true)}
+      />
+    )
+  }
+  return (
+    <span className="author-profile__avatar author-profile__avatar--placeholder">
+      {author.name.slice(0, 1)}
+    </span>
+  )
+}
 
 export function AuthorPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -43,6 +63,16 @@ export function AuthorPage() {
     }
   }, [slug])
 
+  usePageMeta(
+    author
+      ? {
+          title: author.name,
+          description: author.bio || undefined,
+          canonicalPath: `/author/${author.slug}`,
+        }
+      : {},
+  )
+
   if (!ready) {
     return (
       <div className="page-section">
@@ -61,10 +91,13 @@ export function AuthorPage() {
     <div className="page-section">
       <Container>
         <section className="author-profile card">
+          <AuthorAvatar author={author} />
           <div className="author-profile__info">
             <h1 className="author-profile__name">{author.name}</h1>
-            <p className="author-profile__role">{author.role}</p>
-            <p className="author-profile__bio">{author.bio}</p>
+            {author.role && (
+              <p className="author-profile__role">{author.role}</p>
+            )}
+            {author.bio && <p className="author-profile__bio">{author.bio}</p>}
           </div>
         </section>
 

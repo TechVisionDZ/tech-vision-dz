@@ -13,6 +13,7 @@ const articleSelect = `
   featured,
   published_at,
   reading_time_minutes,
+  views_count,
   author_id,
   category_id,
   article_translations (
@@ -74,10 +75,19 @@ const articleSelect = `
   )
 `
 
-function toPublicCategory(row: ArticleRowWithRelations): PublicCategory | null {
+function toPublicCategory(
+  row: ArticleRowWithRelations,
+  languageCode: string,
+): PublicCategory | null {
   const category = row.categories
-  const translation = category?.category_translations[0] ?? null
-  if (!category || !translation) {
+  if (!category) {
+    return null
+  }
+  const translation =
+    category.category_translations.find((t) => t.language_code === languageCode) ??
+    category.category_translations[0] ??
+    null
+  if (!translation) {
     return null
   }
   return {
@@ -88,10 +98,19 @@ function toPublicCategory(row: ArticleRowWithRelations): PublicCategory | null {
   }
 }
 
-function toPublicAuthor(row: ArticleRowWithRelations): PublicAuthor | null {
+function toPublicAuthor(
+  row: ArticleRowWithRelations,
+  languageCode: string,
+): PublicAuthor | null {
   const author = row.authors
-  const translation = author?.author_translations[0] ?? null
-  if (!author || !translation) {
+  if (!author) {
+    return null
+  }
+  const translation =
+    author.author_translations.find((t) => t.language_code === languageCode) ??
+    author.author_translations[0] ??
+    null
+  if (!translation) {
     return null
   }
   return {
@@ -129,7 +148,14 @@ function toPublicArticle(
   row: ArticleRowWithRelations,
   languageCode: string,
 ): PublicArticle | null {
-  const translation = row.article_translations[0]
+  // The embedded article_translations array is NOT automatically filtered by
+  // the parent `.eq('article_translations.language_code', ...)` filter, so it
+  // can contain every locale. Always match the requested language first,
+  // falling back to the first translation, so the title/body/slug rendered on
+  // the public site never accidentally come from the wrong locale.
+  const translation =
+    row.article_translations.find((t) => t.language_code === languageCode) ??
+    row.article_translations[0]
   if (!translation) {
     return null
   }
@@ -143,8 +169,9 @@ function toPublicArticle(
     publishedAt: row.published_at ?? '',
     featured: row.featured,
     readingTimeMinutes: row.reading_time_minutes,
-    category: toPublicCategory(row),
-    author: toPublicAuthor(row),
+    viewsCount: row.views_count ?? 0,
+    category: toPublicCategory(row, languageCode),
+    author: toPublicAuthor(row, languageCode),
     tags: toPublicTags(row, languageCode),
     cover: coverLink?.media
       ? {
@@ -241,4 +268,13 @@ export async function getPublishedArticlesByTag(
   return articles.filter((article) =>
     article.tags.some((tag) => tag.slug === tagSlug),
   )
+}
+
+export async function incrementArticleViews(articleId: string): Promise<void> {
+  const { error } = await supabase.rpc('increment_article_views', {
+    p_article_id: articleId,
+  })
+  if (error) {
+    throw error
+  }
 }

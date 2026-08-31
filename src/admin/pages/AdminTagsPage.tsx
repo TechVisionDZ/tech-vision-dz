@@ -119,6 +119,7 @@ export function AdminTagsPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [confirmToggleId, setConfirmToggleId] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -128,7 +129,11 @@ export function AdminTagsPage() {
           setLanguages(rows)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) {
+          setMessage({ type: 'error', text: 'تعذر تحميل اللغات.' })
+        }
+      })
     return () => {
       active = false
     }
@@ -283,6 +288,11 @@ export function AdminTagsPage() {
       })
       return
     }
+    if (confirmToggleId !== tag.id) {
+      setConfirmToggleId(tag.id)
+      return
+    }
+    setConfirmToggleId(null)
     setBusy(`toggle:${tag.id}`)
     setMessage(null)
     try {
@@ -429,14 +439,42 @@ export function AdminTagsPage() {
                         >
                           تعديل
                         </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn--secondary admin-btn--sm"
-                          onClick={() => void handleToggleActive(tag)}
-                          disabled={busy != null}
-                        >
-                          {tag.is_active ? 'تعطيل' : 'تفعيل'}
-                        </button>
+                        {confirmToggleId === tag.id ? (
+                          <div className="admin-confirm">
+                            <p className="admin-confirm__text">
+                              {tag.is_active
+                                ? `هل أنت متأكد من تعطيل «${tag.label ?? tag.slug}»؟`
+                                : `هل أنت متأكد من تفعيل «${tag.label ?? tag.slug}»؟`}
+                            </p>
+                            <div className="admin-confirm__actions">
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn--secondary admin-btn--sm"
+                                onClick={() => void handleToggleActive(tag)}
+                                disabled={busy != null}
+                              >
+                                تأكيد
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn--secondary admin-btn--sm"
+                                onClick={() => setConfirmToggleId(null)}
+                                disabled={busy != null}
+                              >
+                                إلغاء
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--secondary admin-btn--sm"
+                            onClick={() => void handleToggleActive(tag)}
+                            disabled={busy != null}
+                          >
+                            {tag.is_active ? 'تعطيل' : 'تفعيل'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="admin-btn admin-btn--danger admin-btn--sm"
@@ -472,7 +510,7 @@ export function AdminTagsPage() {
                 dir="ltr"
                 placeholder="tag-machine-slug"
                 value={form.slug}
-                onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                onChange={(e) => setForm((prev) => (prev ? { ...prev, slug: e.target.value } : prev))}
               />
             </label>
 

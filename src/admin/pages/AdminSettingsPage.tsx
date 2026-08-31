@@ -80,7 +80,11 @@ export function AdminSettingsPage() {
           setLanguages(rows)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) {
+          setMessage({ type: 'error', text: 'تعذر تحميل اللغات.' })
+        }
+      })
     return () => {
       active = false
     }

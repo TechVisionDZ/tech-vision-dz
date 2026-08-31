@@ -180,6 +180,13 @@ button {
   min-height: 100svh;
 }
 
+.route-fallback {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  color: var(--color-text-muted);
+}
+
 @media (min-width: 40rem) {
   :root {
     --container-pad: 2rem;

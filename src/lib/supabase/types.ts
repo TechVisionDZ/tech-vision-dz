@@ -22,6 +22,7 @@ export interface ArticleRow {
   published_at: string | null
   scheduled_for: string | null
   reading_time_minutes: number | null
+  views_count: number
 }
 
 export interface ArticleTranslationRow {
@@ -142,6 +143,7 @@ export interface PublicArticle {
   publishedAt: string
   featured: boolean
   readingTimeMinutes: number | null
+  viewsCount: number
   category: PublicCategory | null
   author: PublicAuthor | null
   tags: PublicTag[]
@@ -224,6 +226,9 @@ export type SocialPlatform =
   | 'discord'
   | 'github'
   | 'linkedin'
+  | 'viber'
+  | '1tik'
+  | 'wesh'
 
 export interface SiteSettingsRow {
   id: boolean

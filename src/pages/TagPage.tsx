@@ -10,6 +10,7 @@ import {
   getPublishedTagBySlug,
 } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function TagPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -43,6 +44,15 @@ export function TagPage() {
       active = false
     }
   }, [slug])
+
+  usePageMeta(
+    tag
+      ? {
+          title: tag.label,
+          canonicalPath: `/tag/${tag.slug}`,
+        }
+      : {},
+  )
 
   if (!ready) {
     return (

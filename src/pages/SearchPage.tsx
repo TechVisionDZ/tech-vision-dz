@@ -7,6 +7,7 @@ import { Button } from '../components/Button'
 import type { Article } from '../types'
 import { getPublishedArticles } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -52,6 +53,14 @@ export function SearchPage() {
       matches(a.category.name) ||
       a.tags.some((t) => matches(t)),
   )
+
+  usePageMeta({
+    title: currentQuery ? `نتائج البحث: ${currentQuery}` : 'البحث',
+    description: currentQuery
+      ? `نتائج البحث عن "${currentQuery}" في المقالات والأخبار`
+      : 'ابحث في المقالات والأخبار',
+    canonicalPath: `/search${currentQuery ? `?q=${encodeURIComponent(currentQuery)}` : ''}`,
+  })
 
   return (
     <div className="page-section">

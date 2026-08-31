@@ -125,6 +125,7 @@ export function AdminCategoriesPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [confirmToggleId, setConfirmToggleId] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -134,7 +135,11 @@ export function AdminCategoriesPage() {
           setLanguages(rows)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) {
+          setMessage({ type: 'error', text: 'تعذر تحميل اللغات.' })
+        }
+      })
     return () => {
       active = false
     }
@@ -313,6 +318,11 @@ export function AdminCategoriesPage() {
       return
     }
     const next = !category.is_active
+    if (confirmToggleId !== category.id) {
+      setConfirmToggleId(category.id)
+      return
+    }
+    setConfirmToggleId(null)
     setBusy(`toggle:${category.id}`)
     setMessage(null)
     try {
@@ -461,14 +471,42 @@ export function AdminCategoriesPage() {
                         >
                           تعديل
                         </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn--secondary admin-btn--sm"
-                          onClick={() => void handleToggleActive(category)}
-                          disabled={busy != null}
-                        >
-                          {category.is_active ? 'تعطيل' : 'تفعيل'}
-                        </button>
+                        {confirmToggleId === category.id ? (
+                          <div className="admin-confirm">
+                            <p className="admin-confirm__text">
+                              {category.is_active
+                                ? `هل أنت متأكد من تعطيل «${category.name ?? category.slug ?? 'هذا التصنيف'}»؟`
+                                : `هل أنت متأكد من تفعيل «${category.name ?? category.slug ?? 'هذا التصنيف'}»؟`}
+                            </p>
+                            <div className="admin-confirm__actions">
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn--secondary admin-btn--sm"
+                                onClick={() => void handleToggleActive(category)}
+                                disabled={busy != null}
+                              >
+                                تأكيد
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn--secondary admin-btn--sm"
+                                onClick={() => setConfirmToggleId(null)}
+                                disabled={busy != null}
+                              >
+                                إلغاء
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--secondary admin-btn--sm"
+                            onClick={() => void handleToggleActive(category)}
+                            disabled={busy != null}
+                          >
+                            {category.is_active ? 'تعطيل' : 'تفعيل'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="admin-btn admin-btn--danger admin-btn--sm"
@@ -504,7 +542,7 @@ export function AdminCategoriesPage() {
                 dir="ltr"
                 placeholder="machine-slug"
                 value={form.slug}
-                onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                onChange={(e) => setForm((prev) => (prev ? { ...prev, slug: e.target.value } : prev))}
               />
               <span className="admin-field__hint">
                 رابط تقني مستقل عن روابط الترجمات.

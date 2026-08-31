@@ -1,8 +1,14 @@
 import { Link } from 'react-router-dom'
 import { Container } from '../components/Container'
 import { Button } from '../components/Button'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function NotFoundPage() {
+  usePageMeta({
+    title: 'الصفحة غير موجودة',
+    description: 'عذراً، لم نتمكن من العثور على الصفحة التي تبحث عنها.',
+  })
+
   return (
     <div className="page-section">
       <Container>

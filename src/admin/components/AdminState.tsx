@@ -55,9 +55,21 @@ export function AdminPageHeader({
   )
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  draft: 'مسودة',
+  published: 'منشور',
+  archived: 'مؤرشف',
+  pending: 'قيد الانتظار',
+  approved: 'مقبول',
+  rejected: 'مرفوض',
+  deleted: 'محذوف',
+}
+
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`admin-badge admin-badge--${status}`}>{status}</span>
+    <span className={`admin-badge admin-badge--${status}`}>
+      {STATUS_LABELS[status] ?? status}
+    </span>
   )
 }
 

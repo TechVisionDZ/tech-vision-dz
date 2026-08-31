@@ -9,6 +9,7 @@ import {
   getPublishedCategoryBySlug,
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function CategoryPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -42,6 +43,16 @@ export function CategoryPage() {
       active = false
     }
   }, [slug])
+
+  usePageMeta(
+    category
+      ? {
+          title: category.name,
+          description: category.description || undefined,
+          canonicalPath: `/category/${category.slug}`,
+        }
+      : {},
+  )
 
   if (!ready) {
     return (

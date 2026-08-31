@@ -122,9 +122,11 @@ export function AdminAuthorsPage() {
   const [form, setForm] = useState<AuthorFormState | null>(null)
   const [selectedLanguage, setSelectedLanguage] = useState('ar')
   const [slugTouched, setSlugTouched] = useState<Record<string, boolean>>({})
+  const [topSlugTouched, setTopSlugTouched] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [confirmToggleId, setConfirmToggleId] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -134,7 +136,11 @@ export function AdminAuthorsPage() {
           setLanguages(rows)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) {
+          setMessage({ type: 'error', text: 'تعذر تحميل اللغات.' })
+        }
+      })
     return () => {
       active = false
     }
@@ -148,6 +154,9 @@ export function AdminAuthorsPage() {
     setForm(null)
   }
 
+  const primaryLang =
+    languages.find((l) => l.is_primary)?.code ?? languages[0]?.code ?? 'ar'
+
   const openCreate = () => {
     if (busy) {
       return
@@ -155,6 +164,7 @@ export function AdminAuthorsPage() {
     setMessage(null)
     setConfirmDeleteId(null)
     setSlugTouched({})
+    setTopSlugTouched(false)
     setForm(emptyForm(languages))
     setSelectedLanguage(
       languages.find((l) => l.is_primary)?.code ?? languages[0]?.code ?? 'ar',
@@ -180,6 +190,7 @@ export function AdminAuthorsPage() {
         touched[t.language_code] = true
       })
       setSlugTouched(touched)
+      setTopSlugTouched(true)
       setForm(formFromAuthor(author, languages))
       setSelectedLanguage(
         author.translations.some((t) => t.language_code === 'ar')
@@ -195,10 +206,13 @@ export function AdminAuthorsPage() {
   }
 
   const onNameChange = (langCode: string, name: string) => {
+    const isPrimary = langCode === primaryLang
     setForm((prev) =>
       prev
         ? {
             ...prev,
+            slug:
+              isPrimary && (!topSlugTouched || !prev.slug) ? slugify(name) : prev.slug,
             translations: prev.translations.map((t) =>
               t.language_code === langCode
                 ? {
@@ -305,6 +319,11 @@ export function AdminAuthorsPage() {
       })
       return
     }
+    if (confirmToggleId !== author.id) {
+      setConfirmToggleId(author.id)
+      return
+    }
+    setConfirmToggleId(null)
     setBusy(`toggle:${author.id}`)
     setMessage(null)
     try {
@@ -451,14 +470,42 @@ export function AdminAuthorsPage() {
                         >
                           تعديل
                         </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn--secondary admin-btn--sm"
-                          onClick={() => void handleToggleActive(author)}
-                          disabled={busy != null}
-                        >
-                          {author.is_active ? 'تعطيل' : 'تفعيل'}
-                        </button>
+                        {confirmToggleId === author.id ? (
+                          <div className="admin-confirm">
+                            <p className="admin-confirm__text">
+                              {author.is_active
+                                ? `هل أنت متأكد من تعطيل «${author.name ?? author.slug}»؟`
+                                : `هل أنت متأكد من تفعيل «${author.name ?? author.slug}»؟`}
+                            </p>
+                            <div className="admin-confirm__actions">
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn--secondary admin-btn--sm"
+                                onClick={() => void handleToggleActive(author)}
+                                disabled={busy != null}
+                              >
+                                تأكيد
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn--secondary admin-btn--sm"
+                                onClick={() => setConfirmToggleId(null)}
+                                disabled={busy != null}
+                              >
+                                إلغاء
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--secondary admin-btn--sm"
+                            onClick={() => void handleToggleActive(author)}
+                            disabled={busy != null}
+                          >
+                            {author.is_active ? 'تعطيل' : 'تفعيل'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="admin-btn admin-btn--danger admin-btn--sm"
@@ -494,10 +541,15 @@ export function AdminAuthorsPage() {
               dir="ltr"
               placeholder="author-machine-slug"
               value={form.slug}
-              onChange={(e) => setForm({ ...form, slug: e.target.value })}
+              onChange={(e) => {
+                const value = e.target.value
+                setTopSlugTouched(value.trim().length > 0)
+                setForm((prev) => (prev ? { ...prev, slug: value } : prev))
+              }}
             />
             <span className="admin-field__hint">
-              رابط تقني فريد للكاتب يظهر في العنوان مباشرة (/author/...).
+              رابط تقني فريد للكاتب يظهر في العنوان مباشرة (/author/...). يُملأ
+              تلقائياً من الاسم العربي ويمكن تعديله يدوياً.
             </span>
           </label>
 

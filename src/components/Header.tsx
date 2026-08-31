@@ -5,6 +5,7 @@ import { useSite } from '../lib/site'
 import { useAuth } from '../admin/lib/auth'
 import { ThemeToggle } from './ThemeToggle'
 import { MobileNavigation } from './MobileNavigation'
+import { BrandLogo } from './BrandLogo'
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -16,18 +17,10 @@ export function Header() {
     <header className="header">
       <div className="container header__inner">
         <Link to="/" className="brand" aria-label={settings.site_name}>
-          <img
-            className="brand__logo brand__logo--light"
-            src={`/${settings.logo_path.replace(/^\//, '')}`}
-            alt={settings.site_name}
-            width={1023}
-            height={522}
-          />
-          <img
-            className="brand__logo brand__logo--dark"
-            src={`/${settings.logo_dark_path.replace(/^\//, '')}`}
-            alt=""
-            aria-hidden="true"
+          <BrandLogo
+            siteName={settings.site_name}
+            logoPath={settings.logo_path}
+            logoDarkPath={settings.logo_dark_path}
           />
         </Link>
 

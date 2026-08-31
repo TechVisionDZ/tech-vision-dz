@@ -1,6 +1,13 @@
 import { StaticPage } from '../components/StaticPage'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function PrivacyPage() {
+  usePageMeta({
+    title: 'سياسة الخصوصية',
+    description: 'سياسة الخصوصية الخاصة بموقع TECH VISION DZ.',
+    canonicalPath: '/privacy',
+  })
+
   return (
     <StaticPage title="سياسة الخصوصية">
       <p>

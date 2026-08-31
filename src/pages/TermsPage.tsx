@@ -1,6 +1,13 @@
 import { StaticPage } from '../components/StaticPage'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function TermsPage() {
+  usePageMeta({
+    title: 'شروط الاستخدام',
+    description: 'شروط استخدام موقع TECH VISION DZ.',
+    canonicalPath: '/terms',
+  })
+
   return (
     <StaticPage title="شروط الاستخدام">
       <p>

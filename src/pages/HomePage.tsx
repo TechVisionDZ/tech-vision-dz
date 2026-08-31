@@ -9,6 +9,7 @@ import {
   getPublishedCategories,
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function HomePage() {
   const [articles, setArticles] = useState<Article[]>([])
@@ -39,6 +40,12 @@ export function HomePage() {
       active = false
     }
   }, [])
+
+  usePageMeta({
+    title: 'الرئيسية',
+    description: 'أحدث أخبار التكنولوجيا والرقمية في الجزائر والعالم العربي',
+    canonicalPath: '/',
+  })
 
   if (!ready) {
     return (
@@ -102,15 +109,19 @@ export function HomePage() {
             title="الأكثر رواجاً"
             description="المقالات الأكثر قراءة هذا الأسبوع"
           />
-          <div className="trending-list">
-            {trending.map((article) => (
-              <ArticleCard
-                key={article.slug}
-                article={article}
-                variant="horizontal"
-              />
-            ))}
-          </div>
+          {trending.length > 0 ? (
+            <div className="trending-list">
+              {trending.map((article) => (
+                <ArticleCard
+                  key={article.slug}
+                  article={article}
+                  variant="horizontal"
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="empty-state">لا توجد مقالات ضمن الأكثر رواجاً حالياً.</p>
+          )}
         </Container>
       </section>
 

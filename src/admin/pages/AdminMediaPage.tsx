@@ -3,6 +3,7 @@ import {
   deleteAdminMedia,
   getAdminMedia,
   uploadAdminMedia,
+  writeAdminAuditLog,
   type AdminMedia,
 } from '../lib/adminQueries'
 import { useAsyncData } from '../lib/useAsyncData'
@@ -16,6 +17,11 @@ import {
 import { formatDateTime, formatBytes } from '../lib/format'
 import { getPublicMediaUrl } from '../../lib/supabase/storage'
 
+interface Message {
+  type: 'success' | 'error'
+  text: string
+}
+
 function dimensions(width: number | null, height: number | null): string {
   if (width == null || height == null) {
     return '—'
@@ -24,18 +30,21 @@ function dimensions(width: number | null, height: number | null): string {
 }
 
 function MediaThumb({ media }: { media: AdminMedia }) {
-  if (media.type === 'image' && media.bucket && media.storage_path) {
-    const url = getPublicMediaUrl(media.bucket, media.storage_path)
-    if (url) {
-      return (
-        <img
-          className="admin-media-thumb"
-          src={url}
-          alt={media.original_name ?? ''}
-          loading="lazy"
-        />
-      )
-    }
+  const [failed, setFailed] = useState(false)
+  const url =
+    media.type === 'image' && media.bucket && media.storage_path
+      ? getPublicMediaUrl(media.bucket, media.storage_path)
+      : null
+  if (url && !failed) {
+    return (
+      <img
+        className="admin-media-thumb"
+        src={url}
+        alt={media.original_name ?? ''}
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    )
   }
   return (
     <span className="admin-media-thumb admin-media-thumb--placeholder">
@@ -44,9 +53,13 @@ function MediaThumb({ media }: { media: AdminMedia }) {
   )
 }
 
-function toErrorMessage(error: unknown): string {
+function toMessage(error: unknown): string {
   if (error && typeof error === 'object' && 'message' in error) {
-    return (error as { message: string }).message
+    const message = (error as { message: string }).message
+    if (message === 'media-in-use') {
+      return 'لا يمكن حذف هذه الوسيلة لأنها مستخدمة في مقال — أزل الملف من المقال أولاً.'
+    }
+    return message
   }
   return 'حدث خطأ غير متوقع'
 }
@@ -56,23 +69,37 @@ export function AdminMediaPage() {
   const list = useAsyncData(getAdminMedia)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
-  const [uploadError, setUploadError] = useState<string | null>(null)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [message, setMessage] = useState<Message | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   async function handleUpload(files: FileList | null) {
     if (!files || files.length === 0 || !session?.user?.id || uploading) {
       return
     }
     setUploading(true)
-    setUploadError(null)
+    setMessage(null)
     try {
+      const uploaded: AdminMedia[] = []
       for (const file of Array.from(files)) {
-        await uploadAdminMedia(file, session.user.id)
+        uploaded.push(await uploadAdminMedia(file, session.user.id))
       }
+      for (const media of uploaded) {
+        void writeAdminAuditLog({
+          actor_id: session.user.id,
+          action: 'upload_media',
+          table_name: 'media',
+          row_id: media.id,
+          new_value: { name: media.original_name ?? null, type: media.type },
+        })
+      }
+      setMessage({
+        type: 'success',
+        text: uploaded.length > 1 ? 'تم رفع الوسائط بنجاح' : 'تم رفع الوسيلة بنجاح',
+      })
       list.reload()
     } catch (error) {
-      setUploadError(toErrorMessage(error))
+      setMessage({ type: 'error', text: toMessage(error) })
     } finally {
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
@@ -82,18 +109,27 @@ export function AdminMediaPage() {
   }
 
   async function handleDelete(id: string) {
-    if (deletingId) {
+    if (busy || !session?.user?.id) {
       return
     }
-    setDeletingId(id)
-    setDeleteError(null)
+    setBusy(`delete:${id}`)
+    setMessage(null)
     try {
-      await deleteAdminMedia(id)
+      const deleted = await deleteAdminMedia(id)
+      void writeAdminAuditLog({
+        actor_id: session.user.id,
+        action: 'delete_media',
+        table_name: 'media',
+        row_id: id,
+        new_value: { name: deleted?.original_name ?? null, type: deleted?.type ?? null },
+      })
+      setConfirmDeleteId(null)
+      setMessage({ type: 'success', text: 'تم حذف الوسيلة' })
       list.reload()
     } catch (error) {
-      setDeleteError(toErrorMessage(error))
+      setMessage({ type: 'error', text: toMessage(error) })
     } finally {
-      setDeletingId(null)
+      setBusy(null)
     }
   }
 
@@ -116,13 +152,17 @@ export function AdminMediaPage() {
           >
             {uploading ? 'جاري الرفع...' : 'رفع وسائط'}
           </button>
-          {uploadError && (
-            <span className="admin-media-upload__error" role="alert">
-              {uploadError}
-            </span>
-          )}
         </div>
       </AdminPageHeader>
+
+      {message && (
+        <div
+          className={`admin-editor__message admin-editor__message--${message.type}`}
+          role={message.type === 'error' ? 'alert' : 'status'}
+        >
+          {message.text}
+        </div>
+      )}
 
       {list.loading ? (
         <AdminLoading />
@@ -132,11 +172,6 @@ export function AdminMediaPage() {
         <AdminEmpty message="لا توجد وسائط حالياً — ارفع أول ملف" />
       ) : (
         <div className="admin-table-wrap">
-          {deleteError && (
-            <div className="admin-state admin-state--error" role="alert">
-              <p className="admin-state__title">{deleteError}</p>
-            </div>
-          )}
           <table className="admin-table">
             <thead>
               <tr>
@@ -173,16 +208,38 @@ export function AdminMediaPage() {
                   <td>{media.uploaderEmail ?? '—'}</td>
                   <td>{formatDateTime(media.created_at)}</td>
                   <td>
-                    {deletingId === media.id ? (
-                      <span className="admin-media-upload__error">
-                        جاري الحذف...
-                      </span>
+                    {confirmDeleteId === media.id ? (
+                      <div className="admin-confirm">
+                        <p className="admin-confirm__text">
+                          هل أنت متأكد من حذف «{media.original_name ?? media.id}»؟
+                        </p>
+                        <div className="admin-confirm__actions">
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--danger admin-btn--sm"
+                            onClick={() => void handleDelete(media.id)}
+                            disabled={busy != null}
+                          >
+                            {busy === `delete:${media.id}`
+                              ? 'جاري الحذف...'
+                              : 'تأكيد الحذف'}
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--secondary admin-btn--sm"
+                            onClick={() => setConfirmDeleteId(null)}
+                            disabled={busy != null}
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      </div>
                     ) : (
                       <button
                         type="button"
                         className="admin-btn admin-btn--danger admin-btn--sm"
-                        onClick={() => void handleDelete(media.id)}
-                        disabled={deletingId != null}
+                        onClick={() => setConfirmDeleteId(media.id)}
+                        disabled={busy != null}
                       >
                         حذف
                       </button>

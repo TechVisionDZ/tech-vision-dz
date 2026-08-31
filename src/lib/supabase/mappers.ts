@@ -1,8 +1,7 @@
 import type { Article, Author, Category } from '../../types'
 import type { PublicArticle, PublicAuthor, PublicCategory } from './types'
 import { getPublicMediaUrl } from './storage'
-
-const COVER_IMAGE_FALLBACK = 'https://picsum.photos/seed'
+import { coverPlaceholderUrl } from '../coverPlaceholder'
 
 export function mapPublicCategory(category: PublicCategory): Category {
   return {
@@ -18,6 +17,7 @@ export function mapPublicAuthor(author: PublicAuthor): Author {
     name: author.name,
     role: '',
     bio: author.bio ?? '',
+    avatarUrl: author.avatarUrl ?? undefined,
   }
 }
 
@@ -29,7 +29,7 @@ export function mapPublicArticle(article: PublicArticle): Article {
     article.cover?.bucket && article.cover.storagePath
       ? getPublicMediaUrl(article.cover.bucket, article.cover.storagePath)
       : null
-  const placeholder = `${COVER_IMAGE_FALLBACK}/${article.id}/1200/800`
+  const placeholder = coverPlaceholderUrl(article.slug || article.id)
   return {
     slug: article.slug,
     title: article.title,
@@ -45,6 +45,7 @@ export function mapPublicArticle(article: PublicArticle): Article {
     tags: article.tags.map((tag) => tag.label),
     tagLinks: article.tags.map((tag) => ({ slug: tag.slug, label: tag.label })),
     readingTimeMinutes: article.readingTimeMinutes ?? 0,
+    viewsCount: article.viewsCount ?? 0,
     featured: article.featured,
     trending: false,
     hero: false,

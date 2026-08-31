@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { footerNav } from '../lib/nav'
 import { useSite } from '../lib/site'
 import { SocialIcon } from './SocialIcon'
+import { BrandLogo } from './BrandLogo'
 
 export function Footer() {
   const { settings, socialLinks } = useSite()
@@ -12,18 +13,10 @@ export function Footer() {
         <div className="footer__top">
           <div className="footer__brand">
             <Link to="/" className="brand" aria-label={settings.site_name}>
-              <img
-                className="brand__logo brand__logo--light"
-                src={`/${settings.logo_path.replace(/^\//, '')}`}
-                alt={settings.site_name}
-                width={1023}
-                height={522}
-              />
-              <img
-                className="brand__logo brand__logo--dark"
-                src={`/${settings.logo_dark_path.replace(/^\//, '')}`}
-                alt=""
-                aria-hidden="true"
+              <BrandLogo
+                siteName={settings.site_name}
+                logoPath={settings.logo_path}
+                logoDarkPath={settings.logo_dark_path}
               />
             </Link>
             {settings.tagline && (

@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { ArticleView } from '../components/ArticleView'
+import { CommentsSection } from '../components/CommentsSection'
 import { Container } from '../components/Container'
 import type { Article } from '../types'
-import { getPublishedArticleBySlug } from '../lib/supabase/queries'
+import type { PublicArticle } from '../lib/supabase/types'
+import {
+  getPublishedArticleBySlug,
+  incrementArticleViews,
+} from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function ArticlePage() {
   const { slug } = useParams<{ slug: string }>()
+  const [rawArticle, setRawArticle] = useState<PublicArticle | null>(null)
   const [article, setArticle] = useState<Article | null>(null)
   const [ready, setReady] = useState(false)
 
@@ -18,9 +25,17 @@ export function ArticlePage() {
         const row = slug
           ? await getPublishedArticleBySlug(slug, 'ar')
           : null
-        if (active) setArticle(row ? mapPublicArticle(row) : null)
+        if (!active) return
+        setRawArticle(row)
+        setArticle(row ? mapPublicArticle(row) : null)
+        if (row?.id) {
+          void incrementArticleViews(row.id).catch(() => {})
+        }
       } catch {
-        if (active) setArticle(null)
+        if (active) {
+          setRawArticle(null)
+          setArticle(null)
+        }
       } finally {
         if (active) setReady(true)
       }
@@ -30,6 +45,16 @@ export function ArticlePage() {
       active = false
     }
   }, [slug])
+
+  usePageMeta(
+    article
+      ? {
+          title: article.title,
+          description: article.excerpt || undefined,
+          canonicalPath: `/article/${article.slug}`,
+        }
+      : {},
+  )
 
   if (!ready) {
     return (
@@ -41,7 +66,7 @@ export function ArticlePage() {
     )
   }
 
-  if (!article) {
+  if (!article || !rawArticle) {
     return <Navigate to="/404" replace />
   }
 
@@ -51,6 +76,7 @@ export function ArticlePage() {
         <div className="article-layout">
           <ArticleView article={article} />
         </div>
+        <CommentsSection articleId={rawArticle.id} />
       </Container>
     </div>
   )

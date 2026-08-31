@@ -1,11 +1,15 @@
 import type { Article } from '../types'
 import { formatDate } from '../lib/format'
+import { onCoverImageError } from '../lib/coverPlaceholder'
+import { ShareButtons } from './ShareButtons'
 
 interface ArticleViewProps {
   article: Article
 }
 
 export function ArticleView({ article }: ArticleViewProps) {
+  const articleUrl = `${window.location.origin}/article/${article.slug}`
+
   return (
     <article className="article">
       <header className="article__header">
@@ -29,6 +33,12 @@ export function ArticleView({ article }: ArticleViewProps) {
           </time>
           <span aria-hidden="true">·</span>
           <span>{article.readingTimeMinutes} دقائق قراءة</span>
+          {article.viewsCount != null && article.viewsCount > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{article.viewsCount} مشاهدة</span>
+            </>
+          )}
         </div>
       </header>
 
@@ -36,6 +46,7 @@ export function ArticleView({ article }: ArticleViewProps) {
         className="article__cover"
         src={article.coverImage}
         alt={article.title}
+        onError={(e) => onCoverImageError(e, article.slug)}
       />
 
       <div className="article__content">
@@ -67,6 +78,8 @@ export function ArticleView({ article }: ArticleViewProps) {
           </div>
         )
       )}
+
+      <ShareButtons url={articleUrl} title={article.title} />
     </article>
   )
 }

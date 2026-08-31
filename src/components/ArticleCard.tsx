@@ -1,5 +1,6 @@
 import type { Article } from '../types'
 import { formatDate } from '../lib/format'
+import { onCoverImageError } from '../lib/coverPlaceholder'
 
 interface ArticleCardProps {
   article: Article
@@ -19,6 +20,7 @@ export function ArticleCard({
               src={article.coverImage}
               alt={article.title}
               loading="lazy"
+              onError={(e) => onCoverImageError(e, article.slug)}
               className="article-card__image"
             />
           </a>
@@ -40,6 +42,7 @@ export function ArticleCard({
               src={article.coverImage}
               alt={article.title}
               loading="lazy"
+              onError={(e) => onCoverImageError(e, article.slug)}
               className="article-card__image"
             />
           </a>

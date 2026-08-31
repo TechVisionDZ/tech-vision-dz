@@ -33,6 +33,7 @@ export interface AdminArticle {
   scheduled_for: string | null
   created_at: string
   updated_at: string
+  views_count: number
   title: string | null
   slug: string | null
   authorName: string | null
@@ -136,6 +137,7 @@ interface AdminArticleRow {
   scheduled_for: string | null
   created_at: string
   updated_at: string
+  views_count: number
   article_translations: (TranslationSlice & { title: string; slug: string })[]
   authors: {
     id: string
@@ -291,6 +293,7 @@ const adminArticleSelect = `
   scheduled_for,
   created_at,
   updated_at,
+  views_count,
   article_translations (
     language_code, title, slug
   ),
@@ -312,6 +315,7 @@ function mapAdminArticle(row: AdminArticleRow): AdminArticle {
     scheduled_for: row.scheduled_for,
     created_at: row.created_at,
     updated_at: row.updated_at,
+    views_count: row.views_count ?? 0,
     title: tr?.title ?? null,
     slug: tr?.slug ?? null,
     authorName:
@@ -599,18 +603,34 @@ export async function uploadAdminMedia(
   return mapAdminMedia(data as unknown as AdminMediaRow)
 }
 
-export async function deleteAdminMedia(id: string): Promise<void> {
+export async function deleteAdminMedia(
+  id: string,
+): Promise<{ original_name: string | null; type: string | null } | null> {
   const { data, error } = await supabase
     .from('media')
-    .select('bucket, storage_path')
+    .select('bucket, storage_path, original_name, type')
     .eq('id', id)
     .single()
   if (error) {
     throw error
   }
 
+  const { count: refCount, error: refError } = await supabase
+    .from('article_media')
+    .select('media_id', { count: 'exact', head: true })
+    .eq('media_id', id)
+  if (refError) {
+    throw refError
+  }
+  if ((refCount ?? 0) > 0) {
+    throw new Error(
+      'media-in-use',
+    )
+  }
+
   // Best-effort object removal: a stale object should never block deleting the
-  // metadata row (referenced article_media rows cascade via FK).
+  // metadata row. Referenced media is blocked above, so linked article_media
+  // rows are guaranteed absent here.
   if (data.storage_path) {
     await removeMediaFile(data.storage_path)
   }
@@ -619,6 +639,7 @@ export async function deleteAdminMedia(id: string): Promise<void> {
   if (deleteError) {
     throw deleteError
   }
+  return { original_name: data.original_name, type: data.type }
 }
 
 // ---- Comments -------------------------------------------------------------
@@ -668,6 +689,24 @@ export async function getAdminComments(options: {
     moderatorEmail: row.moderated_profiles?.email ?? null,
     isReply: row.parent_id != null,
   }))
+}
+
+export async function moderateComment(
+  id: string,
+  status: AdminComment['status'],
+  moderatorId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('comments')
+    .update({
+      status,
+      moderated_by: moderatorId,
+      moderated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
 }
 
 // ---- Audit log ------------------------------------------------------------
@@ -2071,4 +2110,7 @@ export const SOCIAL_PLATFORMS: { value: SocialPlatform; label: string }[] = [
   { value: 'discord', label: 'ديسكورد' },
   { value: 'github', label: 'غيت هاب' },
   { value: 'linkedin', label: 'لينكد إن' },
+  { value: 'viber', label: 'فايبر' },
+  { value: '1tik', label: '1Tik' },
+  { value: 'wesh', label: 'WESH' },
 ]

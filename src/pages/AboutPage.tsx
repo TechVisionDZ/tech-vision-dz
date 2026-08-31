@@ -1,6 +1,14 @@
 import { StaticPage } from '../components/StaticPage'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function AboutPage() {
+  usePageMeta({
+    title: 'حول',
+    description:
+      'تعرف على TECH VISION DZ، منصة إخبارية تقنية جزائرية تغطي التكنولوجيا والذكاء الاصطناعي والشركات الناشئة.',
+    canonicalPath: '/about',
+  })
+
   return (
     <StaticPage title="حول TECH VISION DZ">
       <p>

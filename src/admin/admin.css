@@ -394,6 +394,22 @@
   gap: var(--space-2);
 }
 
+.admin-filters__field--wide {
+  flex: 1 1 16rem;
+}
+
+.admin-filters__field--wide .admin-filters__control {
+  width: 100%;
+}
+
+.admin-empty-hint {
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-muted);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
 .admin-filters__label {
   font-weight: 600;
   font-size: 0.875rem;
@@ -778,6 +794,13 @@
 
 .admin-confirm__actions {
   display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.admin-actions {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
 }

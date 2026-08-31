@@ -5,6 +5,7 @@ import { Container } from '../components/Container'
 import type { Article } from '../types'
 import { getPublishedArticles } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function NewsPage() {
   const [articles, setArticles] = useState<Article[]>([])
@@ -27,6 +28,12 @@ export function NewsPage() {
       active = false
     }
   }, [])
+
+  usePageMeta({
+    title: 'جميع الأخبار',
+    description: 'آخر المستجدات التقنية في الجزائر والعالم',
+    canonicalPath: '/news',
+  })
 
   return (
     <div className="page-section">

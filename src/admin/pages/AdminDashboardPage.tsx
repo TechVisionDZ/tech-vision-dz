@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { getAdminStats, getRecentArticles } from '../lib/adminQueries'
 import { useAsyncData } from '../lib/useAsyncData'
-import { AdminLoading, AdminError, AdminEmpty } from '../components/AdminState'
+import { AdminLoading, AdminError, AdminEmpty, StatusBadge } from '../components/AdminState'
 import { formatDateTime } from '../lib/format'
 
 const STAT_CARDS: { key: keyof NonNullable<Awaited<ReturnType<typeof getAdminStats>>>; label: string; to: string }[] = [
@@ -71,9 +71,7 @@ export function AdminDashboardPage() {
                   <tr key={article.id}>
                     <td>{article.title ?? '—'}</td>
                     <td>
-                      <span className={`admin-badge admin-badge--${article.status}`}>
-                        {article.status}
-                      </span>
+                      <StatusBadge status={article.status} />
                     </td>
                     <td>{article.authorName ?? '—'}</td>
                     <td>{article.categoryName ?? '—'}</td>

@@ -181,7 +181,32 @@
 }
 
 /* Mobile navigation — glass panel */
+.mobile-nav__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: none;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease;
+}
+
+.mobile-nav__backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
 .mobile-nav {
+  position: relative;
+  z-index: 41;
   display: none;
   border-top: 1px solid var(--glass-border-strong);
   background-color: var(--glass-bg-strong);
@@ -229,7 +254,8 @@
 }
 
 @media (min-width: 52rem) {
-  .mobile-nav {
+  .mobile-nav,
+  .mobile-nav__backdrop {
     display: none !important;
   }
 }

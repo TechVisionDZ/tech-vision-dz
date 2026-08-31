@@ -9,6 +9,7 @@ export interface Author {
   name: string
   role: string
   bio: string
+  avatarUrl?: string
 }
 
 export interface ArticleTagLink {
@@ -27,6 +28,7 @@ export interface Article {
   tags: string[]
   tagLinks?: ArticleTagLink[]
   readingTimeMinutes: number
+  viewsCount?: number
   featured?: boolean
   trending?: boolean
   content: string[]

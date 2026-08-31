@@ -81,7 +81,11 @@ export function AdminUsersPage() {
           setAuthorOptions(authorRows)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) {
+          setMessage({ type: 'error', text: 'تعذر تحميل بيانات المستخدمين.' })
+        }
+      })
     return () => {
       active = false
     }

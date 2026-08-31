@@ -1,72 +1,113 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { PublicLayout } from './layouts/PublicLayout'
 import { AuthProvider } from './admin/lib/AuthProvider'
 import { RequireAdmin } from './admin/components/RequireAdmin'
 import { AdminLayout } from './admin/components/AdminLayout'
-import { AdminLoginPage } from './admin/pages/AdminLoginPage'
-import { AdminDashboardPage } from './admin/pages/AdminDashboardPage'
-import { AdminArticlesPage } from './admin/pages/AdminArticlesPage'
-import { AdminArticleEditorPage } from './admin/pages/AdminArticleEditorPage'
-import { AdminCategoriesPage } from './admin/pages/AdminCategoriesPage'
-import { AdminAuthorsPage } from './admin/pages/AdminAuthorsPage'
-import { AdminTagsPage } from './admin/pages/AdminTagsPage'
-import { AdminMediaPage } from './admin/pages/AdminMediaPage'
-import { AdminCommentsPage } from './admin/pages/AdminCommentsPage'
-import { AdminAuditLogPage } from './admin/pages/AdminAuditLogPage'
-import { AdminUsersPage } from './admin/pages/AdminUsersPage'
-import { AdminSettingsPage } from './admin/pages/AdminSettingsPage'
-import { HomePage } from './pages/HomePage'
-import { NewsPage } from './pages/NewsPage'
-import { ArticlePage } from './pages/ArticlePage'
-import { CategoryPage } from './pages/CategoryPage'
-import { AuthorPage } from './pages/AuthorPage'
-import { TagPage } from './pages/TagPage'
-import { AboutPage } from './pages/AboutPage'
-import { ContactPage } from './pages/ContactPage'
-import { PrivacyPage } from './pages/PrivacyPage'
-import { TermsPage } from './pages/TermsPage'
-import { SearchPage } from './pages/SearchPage'
-import { NotFoundPage } from './pages/NotFoundPage'
+
+const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
+const NewsPage = lazy(() => import('./pages/NewsPage').then((m) => ({ default: m.NewsPage })))
+const ArticlePage = lazy(() => import('./pages/ArticlePage').then((m) => ({ default: m.ArticlePage })))
+const CategoryPage = lazy(() =>
+  import('./pages/CategoryPage').then((m) => ({ default: m.CategoryPage })),
+)
+const AuthorPage = lazy(() => import('./pages/AuthorPage').then((m) => ({ default: m.AuthorPage })))
+const TagPage = lazy(() => import('./pages/TagPage').then((m) => ({ default: m.TagPage })))
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })))
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
+)
+const PrivacyPage = lazy(() =>
+  import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
+)
+const TermsPage = lazy(() => import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })))
+const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+)
+
+const AdminLoginPage = lazy(() =>
+  import('./admin/pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })),
+)
+const AdminDashboardPage = lazy(() =>
+  import('./admin/pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
+)
+const AdminArticlesPage = lazy(() =>
+  import('./admin/pages/AdminArticlesPage').then((m) => ({ default: m.AdminArticlesPage })),
+)
+const AdminArticleEditorPage = lazy(() =>
+  import('./admin/pages/AdminArticleEditorPage').then((m) => ({ default: m.AdminArticleEditorPage })),
+)
+const AdminCategoriesPage = lazy(() =>
+  import('./admin/pages/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage })),
+)
+const AdminAuthorsPage = lazy(() =>
+  import('./admin/pages/AdminAuthorsPage').then((m) => ({ default: m.AdminAuthorsPage })),
+)
+const AdminTagsPage = lazy(() =>
+  import('./admin/pages/AdminTagsPage').then((m) => ({ default: m.AdminTagsPage })),
+)
+const AdminMediaPage = lazy(() =>
+  import('./admin/pages/AdminMediaPage').then((m) => ({ default: m.AdminMediaPage })),
+)
+const AdminCommentsPage = lazy(() =>
+  import('./admin/pages/AdminCommentsPage').then((m) => ({ default: m.AdminCommentsPage })),
+)
+const AdminAuditLogPage = lazy(() =>
+  import('./admin/pages/AdminAuditLogPage').then((m) => ({ default: m.AdminAuditLogPage })),
+)
+const AdminUsersPage = lazy(() =>
+  import('./admin/pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })),
+)
+const AdminSettingsPage = lazy(() =>
+  import('./admin/pages/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })),
+)
+
+function PageFallback() {
+  return <div className="route-fallback">...</div>
+}
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route element={<PublicLayout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/news" element={<NewsPage />} />
-            <Route path="/article/:slug" element={<ArticlePage />} />
-            <Route path="/category/:slug" element={<CategoryPage />} />
-            <Route path="/author/:slug" element={<AuthorPage />} />
-            <Route path="/tag/:slug" element={<TagPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="/search" element={<SearchPage />} />
-            <Route path="/404" element={<NotFoundPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-
-          <Route path="/admin/login" element={<AdminLoginPage />} />
-          <Route path="/admin" element={<RequireAdmin />}>
-            <Route element={<AdminLayout />}>
-              <Route index element={<AdminDashboardPage />} />
-              <Route path="articles" element={<AdminArticlesPage />} />
-              <Route path="articles/new" element={<AdminArticleEditorPage />} />
-              <Route path="articles/:id" element={<AdminArticleEditorPage />} />
-              <Route path="categories" element={<AdminCategoriesPage />} />
-              <Route path="authors" element={<AdminAuthorsPage />} />
-              <Route path="tags" element={<AdminTagsPage />} />
-              <Route path="media" element={<AdminMediaPage />} />
-              <Route path="comments" element={<AdminCommentsPage />} />
-              <Route path="users" element={<AdminUsersPage />} />
-              <Route path="audit-log" element={<AdminAuditLogPage />} />
-              <Route path="settings" element={<AdminSettingsPage />} />
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/news" element={<NewsPage />} />
+              <Route path="/article/:slug" element={<ArticlePage />} />
+              <Route path="/category/:slug" element={<CategoryPage />} />
+              <Route path="/author/:slug" element={<AuthorPage />} />
+              <Route path="/tag/:slug" element={<TagPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/404" element={<NotFoundPage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
-          </Route>
-        </Routes>
+
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin" element={<RequireAdmin />}>
+              <Route element={<AdminLayout />}>
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="articles" element={<AdminArticlesPage />} />
+                <Route path="articles/new" element={<AdminArticleEditorPage />} />
+                <Route path="articles/:id" element={<AdminArticleEditorPage />} />
+                <Route path="categories" element={<AdminCategoriesPage />} />
+                <Route path="authors" element={<AdminAuthorsPage />} />
+                <Route path="tags" element={<AdminTagsPage />} />
+                <Route path="media" element={<AdminMediaPage />} />
+                <Route path="comments" element={<AdminCommentsPage />} />
+                <Route path="users" element={<AdminUsersPage />} />
+                <Route path="audit-log" element={<AdminAuditLogPage />} />
+                <Route path="settings" element={<AdminSettingsPage />} />
+              </Route>
+            </Route>
+          </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   )
