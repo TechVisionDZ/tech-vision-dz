@@ -4,6 +4,7 @@ import { PublicLayout } from './layouts/PublicLayout'
 import { AuthProvider } from './admin/lib/AuthProvider'
 import { RequireAdmin } from './admin/components/RequireAdmin'
 import { AdminLayout } from './admin/components/AdminLayout'
+import { isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from './lib/supabase/client'
 
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
 const NewsPage = lazy(() => import('./pages/NewsPage').then((m) => ({ default: m.NewsPage })))
@@ -71,6 +72,24 @@ function PageFallback() {
 }
 
 function App() {
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="page-section">
+        <div className="container">
+          <div className="card" style={{ padding: '2rem', maxWidth: '48rem', margin: '4rem auto' }}>
+            <h1>تكوين التطبيق غير مكتمل</h1>
+            <p>{SUPABASE_CONFIG_ERROR}</p>
+            <p>أضف المتغيرات التالية في ملف .env.local أو .env:</p>
+            <ul>
+              <li>VITE_SUPABASE_URL</li>
+              <li>VITE_SUPABASE_PUBLISHABLE_KEY</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <BrowserRouter>
       <AuthProvider>

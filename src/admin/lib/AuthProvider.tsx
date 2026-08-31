@@ -1,5 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { supabase } from '../../lib/supabase/client'
+import {
+  isSupabaseConfigured,
+  SUPABASE_CONFIG_ERROR,
+  supabase,
+} from '../../lib/supabase/client'
 import { AuthContext, type AuthState } from './auth'
 
 async function fetchIsAdmin(): Promise<boolean> {
@@ -19,6 +23,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true
 
     async function bootstrap() {
+      if (!isSupabaseConfigured) {
+        if (!active) return
+        setSession(null)
+        setIsAdmin(false)
+        setLoading(false)
+        return
+      }
+
       const { data } = await supabase.auth.getSession()
       if (!active) return
       setSession(data.session)
@@ -31,6 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     bootstrap()
+
+    if (!isSupabaseConfigured) {
+      return () => {
+        active = false
+      }
+    }
 
     const {
       data: { subscription },
@@ -53,11 +71,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function signIn(email: string, password: string) {
+    if (!isSupabaseConfigured) {
+      return { error: SUPABASE_CONFIG_ERROR }
+    }
+
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error: error ? error.message : null }
   }
 
   async function signOut() {
+    if (!isSupabaseConfigured) {
+      setSession(null)
+      setIsAdmin(false)
+      return
+    }
+
     await supabase.auth.signOut()
     setSession(null)
     setIsAdmin(false)

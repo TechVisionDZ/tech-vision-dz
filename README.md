@@ -1,245 +1,134 @@
 # TECH VISION DZ
 
-منصة جزائرية متخصصة في الأخبار والتقنية، تقدم محتوى حول أحدث أخبار التكنولوجيا، الهواتف، الألعاب، البرمجيات، التطبيقات والابتكارات الرقمية.
+Arabic-first technology news platform for Algeria and the wider Arab market, built with React + TypeScript + Vite and backed by Supabase.
 
-## 🚀 نبذة عن المشروع
+## Overview
 
-**TECH VISION DZ** هو موقع أخبار تقنية مبني بواجهة حديثة وسريعة، مع نظام إدارة محتوى متكامل يسمح بإدارة المقالات، التصنيفات، الكتّاب، الوسائط، التعليقات وإعدادات الموقع.
+This project is a news and content platform with:
 
-يدعم المشروع اللغة العربية بشكل أساسي، مع بنية قابلة للتوسع ودعم لغات إضافية مستقبلًا.
+- public-facing pages for articles, categories, authors, tags, search, and static content
+- Arabic-first RTL layout and language-aware content rendering
+- a protected admin dashboard for content and settings management
+- Supabase authentication, PostgreSQL data, RLS policies, and storage
+- SEO metadata and public site configuration powered by database settings
 
-## ✨ المميزات
-
-### 🌐 الموقع العام
-
-* الصفحة الرئيسية
-* صفحة الأخبار
-* صفحات المقالات
-* صفحات التصنيفات
-* صفحات الوسوم
-* صفحات الكتّاب
-* البحث
-* صفحة حول الموقع
-* صفحة اتصل بنا
-* سياسة الخصوصية
-* الشروط والأحكام
-* صفحة 404
-* الوضع الداكن والفاتح
-* تصميم متجاوب مع الهواتف والأجهزة المختلفة
-* دعم RTL و LTR
-* مشاركة المقالات على منصات التواصل الاجتماعي
-* عداد مشاهدات للمقالات
-* نظام تعليقات للزوار
-* نظام الاشتراك في النشرة البريدية
-* SEO وبيانات Open Graph
-* `robots.txt`
-* `sitemap.xml`
-
-### ⚙️ لوحة التحكم
-
-توفر لوحة التحكم إدارة شاملة للموقع:
-
-* إدارة المقالات
-
-  * إنشاء المقالات
-  * حفظ المسودات
-  * النشر وإلغاء النشر
-  * الأرشفة والاستعادة
-  * حذف المقالات
-  * إدارة الترجمات
-  * إعدادات SEO للمقالات
-
-* إدارة الكتّاب
-
-  * إضافة كاتب
-  * تعديل الكاتب
-  * تفعيل وتعطيل
-  * حذف الكاتب
-
-* إدارة التصنيفات والوسوم
-
-  * إنشاء وتعديل وحذف
-  * تفعيل وتعطيل
-  * دعم الترجمات والروابط
-
-* إدارة الوسائط
-
-  * رفع الصور والملفات
-  * معاينة الوسائط
-  * حماية الملفات المرتبطة بالمقالات من الحذف غير المقصود
-
-* إدارة التعليقات
-
-  * قبول التعليقات
-  * رفض التعليقات
-  * الحذف الناعم للتعليقات
-
-* إدارة إعدادات الموقع
-
-  * معلومات الموقع
-  * صفحة حول الموقع
-  * معلومات الاتصال
-  * روابط التواصل الاجتماعي
-
-* إدارة المستخدمين والصلاحيات
-
-  * إدارة الأدوار
-  * حماية حساب المدير الأخير
-  * نظام صلاحيات آمن
-
-* إدارة النشرة البريدية
-
-  * عرض المشتركين
-  * البحث
-  * إدارة حالة الاشتراك
-  * إلغاء التفعيل أو إعادة التفعيل
-  * حذف المشتركين
-
-* سجل العمليات الإدارية
-
-## 🔐 الأمان
-
-يعتمد المشروع على مجموعة من آليات الحماية، منها:
-
-* Supabase Authentication
-* Row Level Security (RLS)
-* نظام صلاحيات مبني على الأدوار
-* `is_admin()` للتحقق من صلاحيات الإدارة
-* حماية بيانات المشتركين في النشرة البريدية
-* عدم استخدام مفاتيح Service Role في الواجهة الأمامية
-* حماية بيانات الإدارة والمحتوى غير المنشور
-* سجل عمليات إداري
-* حماية سجل العمليات من التعديل
-* حماية حساب المدير الأخير
-
-## 🛠️ التقنيات المستخدمة
+## Stack
 
 ### Frontend
+- React 19
+- TypeScript
+- Vite
+- React Router
+- CSS and shared design-system styles
 
-* React
-* TypeScript
-* Vite
-* React Router
-* TanStack React Router
-* TanStack React Query
+### Backend and data
+- Supabase
+- PostgreSQL
+- Supabase Auth
+- Supabase Storage
+- Row Level Security (RLS)
 
-### Backend & Database
+### Tooling
+- ESLint
+- Vitest
+- GitHub
+- VS Code
 
-* Supabase
-* PostgreSQL
-* Supabase Authentication
-* Supabase Storage
-* Row Level Security (RLS)
-
-### أدوات التطوير
-
-* VS Code
-* Git
-* GitHub
-* ESLint
-* Prettier
-
-## 📁 بنية المشروع
+## Project structure
 
 ```text
 tech-vision-dz/
-│
 ├── public/
 │   ├── robots.txt
 │   └── sitemap.xml
-│
 ├── src/
 │   ├── admin/
 │   │   ├── components/
-│   │   ├── pages/
-│   │   └── lib/
-│   │
+│   │   ├── lib/
+│   │   └── pages/
 │   ├── components/
-│   ├── pages/
+│   ├── data/
+│   ├── hooks/
+│   ├── layouts/
 │   ├── lib/
 │   │   └── supabase/
-│   │
-│   ├── integrations/
+│   ├── pages/
 │   ├── types/
 │   ├── App.tsx
-│   └── main.tsx
-│
+│   ├── main.tsx
+│   ├── index.css
+│   └── ...
 ├── supabase/
 │   └── migrations/
-│
+├── .env.example
+├── .gitignore
+├── eslint.config.js
+├── index.html
 ├── package.json
-└── README.md
+├── README.md
+├── tsconfig.json
+├── tsconfig.app.json
+├── tsconfig.node.json
+├── vite.config.ts
+└── .env.local (local-only, not committed)
 ```
 
-## ⚡ تشغيل المشروع محليًا
+## Local setup
 
-### المتطلبات
+### Prerequisites
 
-تأكد من تثبيت:
+- Node.js 20+
+- npm
+- Git
+- A Supabase project configured for this app
 
-* Node.js
-* npm
-* Git
-
-### التثبيت
-
-انسخ المشروع:
-
-```bash
-git clone <repository-url>
-```
-
-ادخل إلى مجلد المشروع:
-
-```bash
-cd tech-vision-dz
-```
-
-ثبت الحزم:
+### Install dependencies
 
 ```bash
 npm install
 ```
 
-شغّل المشروع:
+### Required environment variables
+
+Create a local `.env.local` file with the following variables:
+
+```bash
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your-anon-key
+```
+
+These values are client-safe, but they must match your Supabase project configuration.
+
+### Run the app
 
 ```bash
 npm run dev
 ```
 
-## 🧪 التحقق من المشروع
-
-تشغيل Build:
+## Build and validation
 
 ```bash
 npm run build
-```
-
-تشغيل Lint:
-
-```bash
 npm run lint
+npm test
 ```
 
-## 🗄️ قاعدة البيانات
+## Security and deployment notes
 
-يستخدم المشروع Supabase لإدارة:
+- Never commit `.env` files or secrets.
+- Do not use service-role credentials in the frontend.
+- Admin access is controlled by Supabase Auth + RLS + PostgreSQL security definer helpers.
+- The frontend should never be treated as the only authorization boundary.
 
-* قاعدة البيانات
-* المستخدمين والمصادقة
-* الصلاحيات
-* الوسائط والتخزين
-* سياسات RLS
+## Supabase notes
 
-توجد جميع تعديلات قاعدة البيانات داخل:
+- The project expects a configured Supabase project with the schema migrations in `supabase/migrations`.
+- Storage bucket names and RLS policies must match the application expectations.
+- Do not change production data or schema without review.
 
-```text
-supabase/migrations/
-```
+## Workflow
 
-## 🔄 سير العمل
-
-يعتمد المشروع على المسار التالي:
+This project follows the repository flow:
 
 ```text
 VS Code
@@ -249,41 +138,15 @@ GitHub
 Supabase
 ```
 
-يتم تطوير المشروع محليًا باستخدام VS Code، ثم حفظ التعديلات في GitHub، مع استخدام Supabase كخدمة للمصادقة، قاعدة البيانات والتخزين.
+Local development is done in VS Code, source control is managed in GitHub, and Supabase provides auth, database, and storage services.
 
-## 📱 التصميم
+## Production readiness checklist
 
-الموقع مصمم ليكون:
+Before deployment, verify:
 
-* سريعًا
-* متجاوبًا
-* مناسبًا للهواتف
-* داعمًا للغة العربية
-* داعمًا لاتجاه RTL
-* قابلًا للتوسع مستقبلًا
-
-## 📰 حالة المشروع
-
-المشروع يحتوي على:
-
-* موقع عام
-* لوحة تحكم
-* نظام مقالات
-* نظام تصنيفات ووسوم
-* نظام كتّاب
-* إدارة الوسائط
-* نظام تعليقات
-* نظام صلاحيات
-* إعدادات الموقع
-* روابط التواصل الاجتماعي
-* النشرة البريدية
-* SEO
-* نظام المشاهدات
-
-## 📌 ملاحظات
-
-يتم الاعتماد على **Supabase** كمصدر أساسي للبيانات، مع تطبيق سياسات الأمان والصلاحيات على مستوى قاعدة البيانات.
-
-## ©️ TECH VISION DZ
-
-جميع الحقوق محفوظة لـ **TECH VISION DZ**.
+- required env vars are present in the target environment
+- Supabase Auth is configured for admin users
+- database RLS policies allow only intended access
+- storage bucket and policies are valid
+- admin routes are protected by backend rules
+- site metadata and SEO configuration are valid
