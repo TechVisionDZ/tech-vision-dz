@@ -1,14 +1,14 @@
-import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useMemo, useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../lib/auth-context'
+import { resolveLoginDestination, resolveRedirectDestination } from '../../lib/auth-aal'
 import { loginUser } from '../../lib/user-auth'
 import { validateLogin } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
 
 export function LoginPage() {
   usePageMeta({ title: 'تسجيل الدخول', canonicalPath: '/auth/login' })
-  const { loading, session } = useAuth()
-  const navigate = useNavigate()
+  const { loading, session, isAdmin, aal, nextAal } = useAuth()
   const location = useLocation()
 
   const [email, setEmail] = useState('')
@@ -16,9 +16,17 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const from = (location.state as { from?: string } | null)?.from ?? '/account'
+  const from = useMemo(
+    () =>
+      resolveRedirectDestination(
+        location.state,
+        new URLSearchParams(location.search),
+        resolveLoginDestination(isAdmin),
+      ),
+    [location.state, location.search, isAdmin],
+  )
 
-  if (!loading && session) {
+  if (!loading && session && aal !== null && nextAal !== null) {
     return <Navigate to={from} replace />
   }
 
@@ -37,7 +45,10 @@ export function LoginPage() {
         setError(result.error ?? 'تعذر تسجيل الدخول.')
         return
       }
-      navigate(from, { replace: true })
+      // No explicit navigation here: once the session, isAdmin and AAL settle
+      // in the auth context, the <Navigate> above routes the user to /admin
+      // (admins), /account (regular users), through /auth/mfa when MFA is
+      // enrolled, or back to the requested safe `from` destination.
     } finally {
       setSubmitting(false)
     }

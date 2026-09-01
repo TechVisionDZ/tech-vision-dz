@@ -181,4 +181,69 @@ export async function unenrollMfa(factorId: string): Promise<{
   return error ? { ok: false, error: error.message } : { ok: true, error: null }
 }
 
+/**
+ * Verify a TOTP code for the active session using the Supabase MFA API. This is
+ * the login-time (step-up) flow: it issues a challenge against an existing
+ * verified TOTP factor and verifies the supplied code. On success the session
+ * is promoted to AAL2 by Supabase Auth.
+ *
+ * Returns ok=false (and a human-readable error) for: invalid code, an expired
+ * challenge, network errors, or when there is no verified factor to challenge.
+ */
+export async function verifyLoginMfaCode(code: string): Promise<{
+  ok: boolean
+  error: string | null
+}> {
+  const user = await supabase.auth.getUser()
+  const userId = user.data.user?.id
+  if (!userId) {
+    return { ok: false, error: 'لم يتم التعرف على المستخدم.' }
+  }
+
+  // Pick a verified TOTP factor to challenge. We never surface the secret or
+  // the raw factor id; only the code is sent to Supabase.
+  const { data: factors, error: factorsError } =
+    await supabase.auth.mfa.listFactors()
+  if (factorsError || !factors) {
+    return { ok: false, error: 'تعذر تحميل عوامل المصادقة.' }
+  }
+  const factor = (factors.all ?? []).find(
+    (f) => f.factor_type === 'totp' && f.status === 'verified',
+  )
+  if (!factor) {
+    return { ok: false, error: 'لا يوجد عامل مصادقة مُفعّل للتحقق.' }
+  }
+
+  // A challenge may expire; surface the error so the user can retry.
+  const { data: challenge, error: challengeError } =
+    await supabase.auth.mfa.challenge({ factorId: factor.id })
+  if (challengeError || !challenge) {
+    return { ok: false, error: challengeError?.message ?? 'تعذر بدء التحقق.' }
+  }
+
+  const { error: verifyError } = await supabase.auth.mfa.verify({
+    factorId: factor.id,
+    challengeId: challenge.id,
+    code,
+  })
+  if (verifyError) {
+    return { ok: false, error: verifyError.message }
+  }
+
+  // Confirm that the session actually reached AAL2 before reporting success.
+  // This is the authoritative check that the code satisfied MFA. A failed AAL
+  // read (e.g. transient network error) is treated as "not yet confirmed" so
+  // the caller never reports success it could not verify.
+  try {
+    const { data: aal } =
+      await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (aal?.currentLevel !== 'aal2') {
+      return { ok: false, error: 'تعذر رفع مستوى الأمان. حاول مرة أخرى.' }
+    }
+  } catch {
+    return { ok: false, error: 'تعذر تأكيد مستوى الأمان. حاول مرة أخرى.' }
+  }
+  return { ok: true, error: null }
+}
+
 export type { User }

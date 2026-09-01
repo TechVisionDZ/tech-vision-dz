@@ -41,6 +41,9 @@ const ForgotPage = lazy(() =>
 const RecoverPage = lazy(() =>
   import('./pages/auth/RecoverPage').then((m) => ({ default: m.RecoverPage })),
 )
+const MfaChallengePage = lazy(() =>
+  import('./pages/auth/MfaChallengePage').then((m) => ({ default: m.MfaChallengePage })),
+)
 const AccountLayout = lazy(() =>
   import('./pages/account/AccountLayout').then((m) => ({ default: m.AccountLayout })),
 )
@@ -146,6 +149,7 @@ function App() {
             <Route path="/auth/login" element={<LoginPage />} />
             <Route path="/auth/register" element={<RegisterPage />} />
             <Route path="/auth/forgot" element={<ForgotPage />} />
+            <Route path="/auth/mfa" element={<MfaChallengePage />} />
             <Route path="/account/recover" element={<RecoverPage />} />
             <Route path="/account" element={<AccountLayout />}>
               <Route index element={<AccountOverviewPage />} />
