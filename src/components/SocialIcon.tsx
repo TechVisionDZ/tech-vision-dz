@@ -1,11 +1,37 @@
 import type { SocialPlatform } from '../lib/supabase/types'
+import oneTikIcon from '../assets/icons/1Tik.svg'
+import threadsIcon from '../assets/icons/Threads.svg'
+import viberIcon from '../assets/icons/Viber.svg'
+import weshIcon from '../assets/icons/Wesh.svg'
 
 interface SocialIconProps {
   platform: SocialPlatform
   size?: number
 }
 
+// Mark IDs mapped to their dedicated brand SVG assets (kept verbatim).
+const BRAND_ICON_URLS: Partial<Record<SocialPlatform, string>> = {
+  '1tik': oneTikIcon,
+  threads: threadsIcon,
+  viber: viberIcon,
+  wesh: weshIcon,
+}
+
 export function SocialIcon({ platform, size = 18 }: SocialIconProps) {
+  const brandUrl = BRAND_ICON_URLS[platform]
+
+  if (brandUrl) {
+    return (
+      <img
+        src={brandUrl}
+        width={size}
+        height={size}
+        alt=""
+        className="social-icon__brand"
+      />
+    )
+  }
+
   const path = ICON_PATHS[platform] ?? FALLBACK_ICON_PATH
   return (
     <svg
