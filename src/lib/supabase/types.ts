@@ -134,6 +134,26 @@ export interface PublicTag {
   label: string
 }
 
+export interface PublicArticleVideoEmbed {
+  kind: 'embed'
+  url: string
+}
+
+export interface PublicArticleVideoUpload {
+  kind: 'upload'
+  storagePath: string
+  bucket: string
+}
+
+export type PublicArticleVideo = PublicArticleVideoEmbed | PublicArticleVideoUpload
+
+export interface PublicArticleSoftware {
+  name: string
+  version: string | null
+  downloadUrl: string | null
+  downloadFile: { storagePath: string; bucket: string } | null
+}
+
 export interface PublicArticle {
   id: string
   slug: string
@@ -152,11 +172,17 @@ export interface PublicArticle {
     bucket: string | null
     alt: string | null
   } | null
+  video?: PublicArticleVideo | null
+  software?: PublicArticleSoftware | null
 }
 
 // Raw PostgREST nested join shapes (transient, used only to map to the public
 // shapes above).
 export interface ArticleRowWithRelations extends ArticleRow {
+  video_url: string | null
+  software_name: string | null
+  software_version: string | null
+  download_url: string | null
   article_translations: ArticleTranslationRow[]
   authors: (AuthorRow & { author_translations: AuthorTranslationRow[] }) | null
   categories:

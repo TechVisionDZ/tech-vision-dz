@@ -2,6 +2,8 @@ import { supabase } from '../client'
 import type {
   ArticleRowWithRelations,
   PublicArticle,
+  PublicArticleSoftware,
+  PublicArticleVideo,
   PublicAuthor,
   PublicCategory,
   PublicTag,
@@ -16,6 +18,10 @@ const articleSelect = `
   views_count,
   author_id,
   category_id,
+  video_url,
+  software_name,
+  software_version,
+  download_url,
   article_translations (
     language_code,
     title,
@@ -144,6 +150,41 @@ function toPublicTags(
   return tags
 }
 
+function toPublicVideo(
+  row: ArticleRowWithRelations,
+  videoLink: { media: ArticleRowWithRelations['article_media'][number]['media'] } | undefined,
+): PublicArticleVideo | null {
+  const url = row.video_url?.trim()
+  if (url) {
+    return { kind: 'embed', url }
+  }
+  const media = videoLink?.media
+  if (media?.bucket && media.storage_path) {
+    return { kind: 'upload', storagePath: media.storage_path, bucket: media.bucket }
+  }
+  return null
+}
+
+function toPublicSoftware(
+  row: ArticleRowWithRelations,
+  downloadLink: { media: ArticleRowWithRelations['article_media'][number]['media'] } | undefined,
+): PublicArticleSoftware | null {
+  const name = row.software_name?.trim()
+  if (!name) {
+    return null
+  }
+  const media = downloadLink?.media
+  return {
+    name,
+    version: row.software_version ?? null,
+    downloadUrl: row.download_url?.trim() || null,
+    downloadFile:
+      media?.bucket && media.storage_path
+        ? { storagePath: media.storage_path, bucket: media.bucket }
+        : null,
+  }
+}
+
 function toPublicArticle(
   row: ArticleRowWithRelations,
   languageCode: string,
@@ -160,6 +201,8 @@ function toPublicArticle(
     return null
   }
   const coverLink = (row.article_media ?? []).find((m) => m.role === 'cover')
+  const videoLink = (row.article_media ?? []).find((m) => m.role === 'video')
+  const downloadLink = (row.article_media ?? []).find((m) => m.role === 'download')
   return {
     id: row.id,
     slug: translation.slug,
@@ -180,6 +223,8 @@ function toPublicArticle(
           alt: coverLink.media.alt_text,
         }
       : null,
+    video: toPublicVideo(row, videoLink),
+    software: toPublicSoftware(row, downloadLink),
   }
 }
 
@@ -256,6 +301,20 @@ function mapRpcArticle(
       bucket: string | null
       alt: string | null
     } | null
+    video:
+      | { kind: 'embed'; url: string }
+      | { kind: 'upload'; storage_path: string | null; bucket: string | null }
+      | null
+    software: {
+      name: string
+      version: string | null
+      download_url: string | null
+    } | null
+    download: {
+      storage_path: string | null
+      bucket: string | null
+      original_name: string | null
+    } | null
   },
   languageCode: string,
 ): PublicArticle | null {
@@ -291,6 +350,29 @@ function mapRpcArticle(
           storagePath: doc.cover.storage_path,
           bucket: doc.cover.bucket,
           alt: doc.cover.alt,
+        }
+      : null,
+    video: doc.video
+      ? doc.video.kind === 'embed'
+        ? { kind: 'embed', url: doc.video.url }
+        : {
+            kind: 'upload',
+            storagePath: doc.video.storage_path ?? '',
+            bucket: doc.video.bucket ?? '',
+          }
+      : null,
+    software: doc.software
+      ? {
+          name: doc.software.name,
+          version: doc.software.version ?? null,
+          downloadUrl: doc.software.download_url ?? null,
+          downloadFile:
+            doc.download?.bucket && doc.download.storage_path
+              ? {
+                  storagePath: doc.download.storage_path,
+                  bucket: doc.download.bucket,
+                }
+              : null,
         }
       : null,
   }

@@ -25,4 +25,10 @@ export interface EditorFormState {
   translations: EditorTranslation[]
   tagIds: string[]
   coverMediaId: string
+  videoUrl: string
+  videoMediaId: string
+  softwareName: string
+  softwareVersion: string
+  downloadUrl: string
+  downloadMediaId: string
 }

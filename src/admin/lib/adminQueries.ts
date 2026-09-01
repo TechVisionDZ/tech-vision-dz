@@ -9,6 +9,7 @@ import type {
   PublicSiteSettings,
   SocialPlatform,
 } from '../../lib/supabase/types'
+import { slugify } from '../components/ArticleEditor/slug'
 
 export type ArticleStatus = 'draft' | 'published' | 'archived'
 
@@ -25,6 +26,8 @@ export interface AdminStats {
   pendingComments: number
   newsletterSubscribers: number
   newsletterActive: number
+  contactMessages: number
+  contactMessagesNew: number
 }
 
 export interface AdminArticle {
@@ -261,6 +264,13 @@ export async function getAdminStats(): Promise<AdminStats> {
       .from('newsletter_subscribers')
       .select('id', { count: 'exact', head: true })
       .eq('is_active', true),
+    supabase
+      .from('contact_messages')
+      .select('id', { count: 'exact', head: true }),
+    supabase
+      .from('contact_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'new'),
   ])
 
   for (const result of results) {
@@ -280,6 +290,8 @@ export async function getAdminStats(): Promise<AdminStats> {
     pendingComments,
     newsletterSubscribers,
     newsletterActive,
+    contactMessages,
+    contactMessagesNew,
   ] = results
 
   return {
@@ -293,6 +305,8 @@ export async function getAdminStats(): Promise<AdminStats> {
     pendingComments: pendingComments.count ?? 0,
     newsletterSubscribers: newsletterSubscribers.count ?? 0,
     newsletterActive: newsletterActive.count ?? 0,
+    contactMessages: contactMessages.count ?? 0,
+    contactMessagesNew: contactMessagesNew.count ?? 0,
   }
 }
 
@@ -759,6 +773,64 @@ export async function getAdminAuditLog(): Promise<AdminAuditEntry[]> {
 }
 
 // ============================================================================
+// Contact messages (inbox)
+// ============================================================================
+
+export type ContactMessageStatus = 'new' | 'read' | 'archived'
+
+export interface AdminContactMessage {
+  id: string
+  name: string
+  email: string
+  subject: string
+  message: string
+  status: ContactMessageStatus
+  created_at: string
+  updated_at: string
+}
+
+const contactMessageSelect = `
+  id, name, email, subject, message, status, created_at, updated_at
+`
+
+export async function getContactMessages(options?: {
+  status?: ContactMessageStatus
+}): Promise<AdminContactMessage[]> {
+  let query = supabase.from('contact_messages').select(contactMessageSelect)
+  if (options?.status) {
+    query = query.eq('status', options.status)
+  }
+  const { data, error } = await query.order('created_at', { ascending: false })
+  if (error) {
+    throw error
+  }
+  return (data ?? []) as unknown as AdminContactMessage[]
+}
+
+export async function setContactMessageStatus(
+  id: string,
+  status: ContactMessageStatus,
+): Promise<void> {
+  const { error } = await supabase
+    .from('contact_messages')
+    .update({ status })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteContactMessage(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('contact_messages')
+    .delete()
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+// ============================================================================
 // Article Editor (Phase D)
 // ============================================================================
 
@@ -780,6 +852,7 @@ export interface EditorTagOption {
 
 export interface EditorMediaOption {
   id: string
+  type: 'image' | 'video' | 'file'
   original_name: string | null
   bucket: string | null
   storage_path: string | null
@@ -876,12 +949,11 @@ export async function getEditorTags(): Promise<EditorTagOption[]> {
   }))
 }
 
-// Image media available for picking an article cover (Phase E).
+// Media available for picking an article cover / video / download (Phase D/E).
 export async function getEditorMedia(): Promise<EditorMediaOption[]> {
   const { data, error } = await supabase
     .from('media')
-    .select('id, original_name, bucket, storage_path')
-    .eq('type', 'image')
+    .select('id, type, original_name, bucket, storage_path')
     .order('created_at', { ascending: false })
     .limit(100)
 
@@ -890,6 +962,7 @@ export async function getEditorMedia(): Promise<EditorMediaOption[]> {
   }
   return (data ?? []).map((row) => ({
     id: row.id,
+    type: row.type,
     original_name: row.original_name,
     bucket: row.bucket,
     storage_path: row.storage_path,
@@ -916,6 +989,12 @@ export interface ArticleEditorDraftInput {
   translations: ArticleTranslationInput[]
   tag_ids: string[]
   cover_media_id: string | null
+  video_url: string | null
+  video_media_id: string | null
+  software_name: string | null
+  software_version: string | null
+  download_url: string | null
+  download_media_id: string | null
 }
 
 export interface ArticleForEdit {
@@ -930,6 +1009,12 @@ export interface ArticleForEdit {
   translations: ArticleTranslationInput[]
   tag_ids: string[]
   cover_media_id: string | null
+  video_url: string | null
+  video_media_id: string | null
+  software_name: string | null
+  software_version: string | null
+  download_url: string | null
+  download_media_id: string | null
 }
 
 function toTranslationInput(
@@ -958,7 +1043,7 @@ function toTranslationInput(
 
 const articleEditSelect = `
   id, status, author_id, category_id, featured, published_at, scheduled_for,
-  reading_time_minutes,
+  reading_time_minutes, video_url, software_name, software_version, download_url,
   article_translations (
     language_code, title, slug, excerpt, body, seo_title, meta_description, keywords
   ),
@@ -979,6 +1064,10 @@ export async function getArticleForEdit(id: string): Promise<ArticleForEdit | nu
   if (!data) {
     return null
   }
+  const mediaByRole = new Map(
+    ((data.article_media as { role: string; media_id: string }[] | undefined) ??
+      []).map((m) => [m.role, m.media_id]),
+  )
   return {
     id: data.id,
     status: data.status,
@@ -988,14 +1077,17 @@ export async function getArticleForEdit(id: string): Promise<ArticleForEdit | nu
     published_at: data.published_at,
     scheduled_for: data.scheduled_for,
     reading_time_minutes: data.reading_time_minutes,
+    video_url: data.video_url ?? null,
+    software_name: data.software_name ?? null,
+    software_version: data.software_version ?? null,
+    download_url: data.download_url ?? null,
     translations: (data.article_translations ?? []).map(toTranslationInput),
     tag_ids: (data.article_tags ?? []).map(
       (t: { tag_id: string }) => t.tag_id,
     ),
-    cover_media_id:
-      (data.article_media ?? []).find(
-        (m: { role: string }) => m.role === 'cover',
-      )?.media_id ?? null,
+    cover_media_id: mediaByRole.get('cover') ?? null,
+    video_media_id: mediaByRole.get('video') ?? null,
+    download_media_id: mediaByRole.get('download') ?? null,
   }
 }
 
@@ -1077,19 +1169,21 @@ async function saveTags(articleId: string, tagIds: string[]): Promise<void> {
   }
 }
 
-// Replace the article's cover association (article_media with role 'cover').
-// The partial unique index guarantees at most one cover per article, so the
-// existing cover is removed first. Authorized by the 0013 policies (admin or
-// the author of the article) — no service-role key involved.
-export async function setArticleCover(
+// Replace a single-role media association (article_media). Used for covers and
+// the single video/download attachments. The partial unique index guarantees at
+// most one cover per article, so the existing association is removed first.
+// Authorized by the 0013 policies (admin or the author of the article) — no
+// service-role key involved.
+export async function setArticleMediaRole(
   articleId: string,
+  role: 'cover' | 'video' | 'download',
   mediaId: string | null,
 ): Promise<void> {
   const { error: del } = await supabase
     .from('article_media')
     .delete()
     .eq('article_id', articleId)
-    .eq('role', 'cover')
+    .eq('role', role)
   if (del) {
     throw del
   }
@@ -1099,12 +1193,19 @@ export async function setArticleCover(
   const { error: ins } = await supabase.from('article_media').insert({
     article_id: articleId,
     media_id: mediaId,
-    role: 'cover',
+    role,
     sort_order: 0,
   })
   if (ins) {
     throw ins
   }
+}
+
+export async function setArticleCover(
+  articleId: string,
+  mediaId: string | null,
+): Promise<void> {
+  await setArticleMediaRole(articleId, 'cover', mediaId)
 }
 
 export async function createArticleDraft(
@@ -1122,6 +1223,10 @@ export async function createArticleDraft(
       featured: input.featured,
       reading_time_minutes: input.reading_time_minutes,
       scheduled_for: input.scheduled_for,
+      video_url: input.video_url,
+      software_name: input.software_name,
+      software_version: input.software_version,
+      download_url: input.download_url,
     })
     .select('id')
     .single()
@@ -1132,6 +1237,8 @@ export async function createArticleDraft(
   await saveTranslations(data.id, saveableTranslations(input.translations))
   await saveTags(data.id, input.tag_ids)
   await setArticleCover(data.id, input.cover_media_id)
+  await setArticleMediaRole(data.id, 'video', input.video_media_id)
+  await setArticleMediaRole(data.id, 'download', input.download_media_id)
   return data.id
 }
 
@@ -1157,6 +1264,10 @@ export async function updateArticleDraft(
       featured: input.featured,
       reading_time_minutes: input.reading_time_minutes,
       scheduled_for: input.scheduled_for,
+      video_url: input.video_url,
+      software_name: input.software_name,
+      software_version: input.software_version,
+      download_url: input.download_url,
     })
     .eq('id', id)
   if (error) {
@@ -1166,6 +1277,8 @@ export async function updateArticleDraft(
   await saveTranslations(id, saveableTranslations(input.translations))
   await saveTags(id, input.tag_ids)
   await setArticleCover(id, input.cover_media_id)
+  await setArticleMediaRole(id, 'video', input.video_media_id)
+  await setArticleMediaRole(id, 'download', input.download_media_id)
 }
 
 export async function publishArticle(id: string): Promise<void> {
@@ -1738,6 +1851,50 @@ export async function deleteAdminTag(id: string): Promise<void> {
   if (error) {
     throw error
   }
+}
+
+// Quick-create a tag straight from the article editor. Unlike createAdminTag
+// (which forces an explicit activation step), this creates the tag ACTIVE so a
+// just-created tag can be attached to a draft and shown publicly once the
+// article publishes. The label/slug (slugified) are written for the language
+// the editor is currently working in; other languages can be added later in
+// Admin > Tags. Slugs are kept unique with a numeric suffix on collision.
+export async function createEditorTag(
+  label: string,
+  languageCode: string,
+): Promise<string> {
+  const cleanLabel = label.trim()
+  const base = slugify(cleanLabel) || 'tag'
+
+  const { data: existing } = await supabase
+    .from('tag_translations')
+    .select('slug')
+  const used = new Set(
+    ((existing ?? []) as Array<{ slug: string }>).map((row) => row.slug),
+  )
+  let slug = base
+  let counter = 2
+  while (used.has(slug) && counter < 100) {
+    slug = `${base}-${counter}`
+    counter += 1
+  }
+
+  const { data, error } = await supabase
+    .from('tags')
+    .insert({ slug, sort_order: 0, is_active: true })
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+
+  const { error: trError } = await supabase
+    .from('tag_translations')
+    .insert({ tag_id: data.id, language_code: languageCode, label: cleanLabel, slug })
+  if (trError) {
+    throw trError
+  }
+  return data.id
 }
 
 // ============================================================================

@@ -1,4 +1,4 @@
-import type { Article } from '../../../types'
+import type { Article, ArticleSoftware } from '../../../types'
 import type { EditorFormState, EditorTranslation, LanguageOption } from './types'
 
 const COVER_IMAGE_BASE = 'https://picsum.photos/seed'
@@ -33,6 +33,8 @@ export interface PreviewContext {
   publishedAt?: string
   readingTimeMinutes: number
   coverUrl?: string
+  video?: Article['video']
+  software?: ArticleSoftware | null
 }
 
 export function buildPreviewArticle(
@@ -80,5 +82,7 @@ export function buildPreviewArticle(
     trending: false,
     hero: false,
     content,
+    video: context.video ?? null,
+    software: context.software ?? null,
   }
 }

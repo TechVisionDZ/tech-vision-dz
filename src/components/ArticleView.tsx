@@ -3,10 +3,98 @@ import type { Article } from '../types'
 import { formatDate } from '../lib/format'
 import { onCoverImageError } from '../lib/coverPlaceholder'
 import { articleUrl } from '../lib/origin'
+import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { ShareButtons } from './ShareButtons'
 
 interface ArticleViewProps {
   article: Article
+}
+
+function youtubeEmbedUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname === 'youtu.be') {
+      const id = parsed.pathname.slice(1).split('/')[0]
+      return id ? `https://www.youtube.com/embed/${id}` : null
+    }
+    if (parsed.hostname === 'youtube.com' || parsed.hostname.endsWith('.youtube.com')) {
+      const id = parsed.searchParams.get('v')
+      return id ? `https://www.youtube.com/embed/${id}` : null
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+function ArticleVideo({ video }: { video: NonNullable<Article['video']> }) {
+  if (video.kind === 'upload') {
+    const src = getPublicMediaUrl(video.bucket, video.storagePath)
+    if (!src) {
+      return null
+    }
+    return (
+      <div className="article__video">
+        <video controls preload="metadata" src={src}>
+          <p>متصفحك لا يدعم تشغيل الفيديو.</p>
+        </video>
+      </div>
+    )
+  }
+  const embed = youtubeEmbedUrl(video.url)
+  if (embed) {
+    return (
+      <div className="article__video">
+        <iframe
+          src={embed}
+          title="فيديو المقال"
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+        />
+      </div>
+    )
+  }
+  return (
+    <div className="article__video">
+      <video controls preload="metadata" src={video.url}>
+        <p>متصفحك لا يدعم تشغيل الفيديو.</p>
+      </video>
+    </div>
+  )
+}
+
+function ArticleSoftware({ software }: { software: NonNullable<Article['software']> }) {
+  const file = software.downloadFile
+  const fileUrl =
+    file?.bucket && file.storagePath
+      ? getPublicMediaUrl(file.bucket, file.storagePath)
+      : null
+  const downloadHref = fileUrl ?? software.downloadUrl
+  return (
+    <aside className="article-software">
+      <div className="article-software__info">
+        <h3 className="article-software__name" dir="ltr">
+          {software.name}
+        </h3>
+        {software.version && (
+          <p className="article-software__version" dir="ltr">
+            الإصدار: <span>{software.version}</span>
+          </p>
+        )}
+      </div>
+      {downloadHref && (
+        <a
+          className="article-software__download"
+          href={downloadHref}
+          {...(fileUrl ? { download: true } : { target: '_blank', rel: 'noopener noreferrer' })}
+        >
+          تحميل
+        </a>
+      )}
+    </aside>
+  )
 }
 
 export function ArticleView({ article }: ArticleViewProps) {
@@ -51,11 +139,15 @@ export function ArticleView({ article }: ArticleViewProps) {
         onError={(e) => onCoverImageError(e, article.slug)}
       />
 
+      {article.video && <ArticleVideo video={article.video} />}
+
       <div className="article__content">
         {article.content.map((paragraph, index) => (
           <p key={index}>{paragraph}</p>
         ))}
       </div>
+
+      {article.software && <ArticleSoftware software={article.software} />}
 
       {article.tagLinks && article.tagLinks.length > 0 ? (
         <div className="article__tags">

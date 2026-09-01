@@ -17,6 +17,18 @@ export interface ArticleTagLink {
   label: string
 }
 
+export interface ArticleVideo {
+  kind: 'embed'
+  url: string
+}
+
+export interface ArticleSoftware {
+  name: string
+  version: string | null
+  downloadUrl: string | null
+  downloadFile: { storagePath: string; bucket: string } | null
+}
+
 export interface Article {
   slug: string
   title: string
@@ -33,4 +45,12 @@ export interface Article {
   trending?: boolean
   content: string[]
   hero?: boolean
+  video?: ArticleVideo | ArticleSoftwareVideoUpload | null
+  software?: ArticleSoftware | null
+}
+
+export interface ArticleSoftwareVideoUpload {
+  kind: 'upload'
+  storagePath: string
+  bucket: string
 }

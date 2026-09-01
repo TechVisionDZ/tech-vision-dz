@@ -14,6 +14,8 @@ import {
   getEditorCategories,
   getEditorMedia,
   getEditorTags,
+  uploadAdminMedia,
+  createEditorTag,
   writeAdminAuditLog,
   type ArticleEditorDraftInput,
   type ArticleForEdit,
@@ -66,6 +68,12 @@ function emptyForm(languages: LanguageOption[]): EditorFormState {
     translations: languages.map((language) => emptyTranslation(language.code)),
     tagIds: [],
     coverMediaId: '',
+    videoUrl: '',
+    videoMediaId: '',
+    softwareName: '',
+    softwareVersion: '',
+    downloadUrl: '',
+    downloadMediaId: '',
   }
 }
 
@@ -106,6 +114,12 @@ function formFromArticle(
     ),
     tagIds: article.tag_ids,
     coverMediaId: article.cover_media_id ?? '',
+    videoUrl: article.video_url ?? '',
+    videoMediaId: article.video_media_id ?? '',
+    softwareName: article.software_name ?? '',
+    softwareVersion: article.software_version ?? '',
+    downloadUrl: article.download_url ?? '',
+    downloadMediaId: article.download_media_id ?? '',
   }
 }
 
@@ -122,6 +136,12 @@ function toInput(state: EditorFormState): ArticleEditorDraftInput {
     translations: state.translations,
     tag_ids: state.tagIds,
     cover_media_id: state.coverMediaId || null,
+    video_url: state.videoUrl.trim() || null,
+    video_media_id: state.videoMediaId || null,
+    software_name: state.softwareName.trim() || null,
+    software_version: state.softwareVersion.trim() || null,
+    download_url: state.downloadUrl.trim() || null,
+    download_media_id: state.downloadMediaId || null,
   }
 }
 
@@ -192,6 +212,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
   )
   const [previewing, setPreviewing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [mediaUploading, setMediaUploading] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -328,6 +349,58 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
     )
   }
 
+  // Upload a file straight from the editor: bytes go to the public media bucket
+  // (admin session), then a media row is registered and appended to the picker
+  // list so the admin can immediately select it as cover / video / download.
+  const handleUploadMedia = async (
+    file: File,
+  ): Promise<EditorMediaOption | null> => {
+    if (!session?.user?.id || mediaUploading) {
+      return null
+    }
+    setMediaUploading(true)
+    setMessage(null)
+    try {
+      const created = await uploadAdminMedia(file, session.user.id)
+      const option: EditorMediaOption = {
+        id: created.id,
+        type: created.type,
+        original_name: created.original_name,
+        bucket: created.bucket,
+        storage_path: created.storage_path,
+      }
+      setMedia((prev) => [option, ...prev])
+      return option
+    } catch (error) {
+      setMessage({ type: 'error', text: toErrorMessage(error) })
+      return null
+    } finally {
+      setMediaUploading(false)
+    }
+  }
+
+  // Quick-create a tag in the current editing language and attach it immediately.
+  const handleCreateTag = async (label: string): Promise<string | null> => {
+    if (busy) {
+      return null
+    }
+    try {
+      const id = await createEditorTag(label, selectedLanguage)
+      const opts = await getEditorTags()
+      setTags(opts)
+      setFormState((prev) =>
+        prev && !prev.tagIds.includes(id)
+          ? { ...prev, tagIds: [...prev.tagIds, id] }
+          : prev,
+      )
+      setMessage({ type: 'success', text: 'تم إنشاء الوسم وإضافته إلى المقال' })
+      return id
+    } catch (error) {
+      setMessage({ type: 'error', text: toErrorMessage(error) })
+      return null
+    }
+  }
+
   const audit = (action: string, rowId: string | null, extra?: Record<string, unknown>) => {
     void writeAdminAuditLog({
       actor_id: session?.user?.id ?? null,
@@ -457,10 +530,40 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
     )
   }
 
+  const videoMedia = media.find((m) => m.id === formState.videoMediaId)
+  const previewVideo = formState.videoUrl.trim()
+    ? { kind: 'embed' as const, url: formState.videoUrl.trim() }
+    : videoMedia?.bucket && videoMedia.storage_path
+      ? {
+          kind: 'upload' as const,
+          storagePath: videoMedia.storage_path,
+          bucket: videoMedia.bucket,
+        }
+      : null
+
+  const downloadMedia = media.find((m) => m.id === formState.downloadMediaId)
+  const previewSoftware =
+    formState.softwareName.trim().length > 0
+      ? {
+          name: formState.softwareName.trim(),
+          version: formState.softwareVersion.trim() || null,
+          downloadUrl: formState.downloadUrl.trim() || null,
+          downloadFile:
+            downloadMedia?.bucket && downloadMedia.storage_path
+              ? {
+                  storagePath: downloadMedia.storage_path,
+                  bucket: downloadMedia.bucket,
+                }
+              : null,
+        }
+      : null
+
   const previewArticle = previewing
     ? buildPreviewArticle(formState, languages, selectedLanguage, {
         articleId: articleId ?? (formState.translations[0]?.slug ?? 'preview'),
         coverUrl: getCoverUrl(media, formState.coverMediaId),
+        video: previewVideo,
+        software: previewSoftware,
         authorName:
           authors.find((a) => a.id === formState.authorId)?.names[
             selectedLanguage
@@ -611,6 +714,9 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
           onTitleChange={onTitleChange}
           onSlugManualChange={onSlugManualChange}
           toggleTag={toggleTag}
+          onUploadMedia={handleUploadMedia}
+          onCreateTag={handleCreateTag}
+          mediaUploading={mediaUploading}
         />
       )}
     </div>

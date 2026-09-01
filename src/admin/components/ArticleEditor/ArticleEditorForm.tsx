@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type {
   EditorAuthorOption,
   EditorCategoryOption,
@@ -22,10 +23,29 @@ interface ArticleEditorFormProps {
   onTitleChange: (langCode: string, title: string) => void
   onSlugManualChange: (langCode: string, slug: string) => void
   toggleTag: (tagId: string) => void
+  onUploadMedia: (file: File) => Promise<EditorMediaOption | null>
+  onCreateTag: (label: string) => Promise<string | null>
+  mediaUploading: boolean
 }
 
 function translationComplete(t: EditorTranslation): boolean {
   return t.title.trim().length > 0 && t.slug.trim().length > 0
+}
+
+function labelsFor(
+  tag: EditorTagOption,
+  selectedLanguage: string,
+): string[] {
+  const seen = new Set<string>()
+  const labels: string[] = []
+  for (const code of [selectedLanguage, 'ar']) {
+    const label = tag.names[code]
+    if (label && !seen.has(label)) {
+      seen.add(label)
+      labels.push(label)
+    }
+  }
+  return labels
 }
 
 export function ArticleEditorForm({
@@ -43,6 +63,9 @@ export function ArticleEditorForm({
   onTitleChange,
   onSlugManualChange,
   toggleTag,
+  onUploadMedia,
+  onCreateTag,
+  mediaUploading,
 }: ArticleEditorFormProps) {
   const current = state.translations.find(
     (t) => t.language_code === selectedLanguage,
@@ -51,6 +74,46 @@ export function ArticleEditorForm({
   const selectedCoverUrl = selectedCover
     ? getPublicMediaUrl(selectedCover.bucket, selectedCover.storage_path)
     : null
+
+  const imageMedia = media.filter((m) => m.type === 'image')
+  const videoMedia = media.filter((m) => m.type === 'video')
+  const fileMedia = media.filter((m) => m.type === 'file')
+
+  const [tagQuery, setTagQuery] = useState('')
+
+  const normalizedQuery = tagQuery.trim().toLowerCase()
+  const filteredTags =
+    normalizedQuery.length === 0
+      ? tags
+      : tags.filter((tag) =>
+          labelsFor(tag, selectedLanguage).some((label) =>
+            label.toLowerCase().includes(normalizedQuery),
+          ),
+        )
+
+  const handleUpload = async (
+    file: File,
+    kind: 'image' | 'video' | 'file',
+  ) => {
+    const option = await onUploadMedia(file)
+    if (!option) {
+      return
+    }
+    if (kind === 'image') {
+      updateField({ coverMediaId: option.id })
+    } else if (kind === 'video') {
+      updateField({ videoMediaId: option.id })
+    } else {
+      updateField({ downloadMediaId: option.id })
+    }
+  }
+
+  const handleCreateTagSubmit = async (label: string) => {
+    const id = await onCreateTag(label)
+    if (id) {
+      setTagQuery('')
+    }
+  }
 
   return (
     <div className="admin-editor">
@@ -137,40 +200,180 @@ export function ArticleEditorForm({
 
       <section className="admin-card">
         <h2 className="admin-card__title">صورة الغلاف</h2>
-        {media.length === 0 ? (
-          <p className="admin-editor__placeholder">
-            لا توجد صور مرفوعة — ارفع الصور من صفحة الوسائط أولاً، ثم اختر غلافاً للمقال.
-          </p>
+        <div className="admin-field">
+          <span className="admin-field__label">الصورة</span>
+          <div className="admin-editor__media-row">
+            <select
+              className="admin-field__control"
+              value={state.coverMediaId}
+              onChange={(e) => updateField({ coverMediaId: e.target.value })}
+            >
+              <option value="">بدون غلاف</option>
+              {imageMedia.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.original_name ?? item.id}
+                </option>
+              ))}
+            </select>
+            <label className="admin-btn admin-btn--secondary admin-btn--sm">
+              {mediaUploading ? 'جاري الرفع...' : 'رفع صورة'}
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                disabled={mediaUploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) {
+                    void handleUpload(file, 'image')
+                  }
+                }}
+              />
+            </label>
+          </div>
+          <span className="admin-field__hint">
+            يمكنك رفع صورة مباشرةً من هنا أو اختيار غلاف من الوسائط المرفوعة.
+          </span>
+        </div>
+        {selectedCoverUrl ? (
+          <img
+            className="admin-editor-cover__preview"
+            src={selectedCoverUrl}
+            alt={selectedCover?.original_name ?? 'صورة الغلاف'}
+          />
         ) : (
-          <div className="admin-editor-cover">
-            <div className="admin-field admin-field--grow">
-              <label className="admin-field__label">الصورة</label>
+          <span className="admin-editor-cover__preview admin-editor-cover__preview--empty">
+            لا غلاف
+          </span>
+        )}
+      </section>
+
+      <section className="admin-card">
+        <h2 className="admin-card__title">الوسائط (فيديو / برنامج)</h2>
+
+        <div className="admin-editor__grid">
+          <div className="admin-field">
+            <span className="admin-field__label">رابط الفيديو الخارجي (اختياري)</span>
+            <input
+              className="admin-field__control"
+              dir="ltr"
+              placeholder="https://www.youtube.com/watch?v=..."
+              value={state.videoUrl}
+              onChange={(e) => updateField({ videoUrl: e.target.value })}
+            />
+            <span className="admin-field__hint">
+              رابط يوتيوب أو mp4 مباشر. عند تعبئته يُعرض بدلاً من الفيديو المرفوع.
+            </span>
+          </div>
+          <div className="admin-field">
+            <span className="admin-field__label">فيديو مرفوع</span>
+            <div className="admin-editor__media-row">
               <select
                 className="admin-field__control"
-                value={state.coverMediaId}
-                onChange={(e) => updateField({ coverMediaId: e.target.value })}
+                value={state.videoMediaId}
+                onChange={(e) => updateField({ videoMediaId: e.target.value })}
               >
-                <option value="">بدون غلاف</option>
-                {media.map((item) => (
+                <option value="">بدون فيديو مرفوع</option>
+                {videoMedia.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.original_name ?? item.id}
                   </option>
                 ))}
               </select>
+              <label className="admin-btn admin-btn--secondary admin-btn--sm">
+                {mediaUploading ? 'جاري الرفع...' : 'رفع فيديو'}
+                <input
+                  type="file"
+                  accept="video/*"
+                  hidden
+                  disabled={mediaUploading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ''
+                    if (file) {
+                      void handleUpload(file, 'video')
+                    }
+                  }}
+                />
+              </label>
             </div>
-            {selectedCoverUrl ? (
-              <img
-                className="admin-editor-cover__preview"
-                src={selectedCoverUrl}
-                alt={selectedCover?.original_name ?? 'صورة الغلاف'}
-              />
-            ) : (
-              <span className="admin-editor-cover__preview admin-editor-cover__preview--empty">
-                لا غلاف
-              </span>
-            )}
           </div>
-        )}
+        </div>
+
+        <div className="admin-editor__grid">
+          <div className="admin-field">
+            <span className="admin-field__label">اسم البرنامج / التطبيق</span>
+            <input
+              className="admin-field__control"
+              dir="ltr"
+              placeholder="Program Name"
+              value={state.softwareName}
+              onChange={(e) => updateField({ softwareName: e.target.value })}
+            />
+            <span className="admin-field__hint">
+              عند ملء هذا الحقل تظهر بطاقة «تحميل البرنامج» في المقال.
+            </span>
+          </div>
+          <div className="admin-field">
+            <span className="admin-field__label">الإصدار (اختياري)</span>
+            <input
+              className="admin-field__control"
+              dir="ltr"
+              placeholder="1.0.0"
+              value={state.softwareVersion}
+              onChange={(e) => updateField({ softwareVersion: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="admin-editor__grid">
+          <div className="admin-field">
+            <span className="admin-field__label">رابط التحميل الخارجي (اختياري)</span>
+            <input
+              className="admin-field__control"
+              dir="ltr"
+              placeholder="https://..."
+              value={state.downloadUrl}
+              onChange={(e) => updateField({ downloadUrl: e.target.value })}
+            />
+          </div>
+          <div className="admin-field">
+            <span className="admin-field__label">ملف التحميل</span>
+            <div className="admin-editor__media-row">
+              <select
+                className="admin-field__control"
+                value={state.downloadMediaId}
+                onChange={(e) => updateField({ downloadMediaId: e.target.value })}
+              >
+                <option value="">بدون ملف</option>
+                {fileMedia.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.original_name ?? item.id}
+                  </option>
+                ))}
+              </select>
+              <label className="admin-btn admin-btn--secondary admin-btn--sm">
+                {mediaUploading ? 'جاري الرفع...' : 'رفع ملف'}
+                <input
+                  type="file"
+                  hidden
+                  disabled={mediaUploading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ''
+                    if (file) {
+                      void handleUpload(file, 'file')
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            <span className="admin-field__hint">
+              ملف التحميل المرفوع يُفضَّل على الرابط الخارجي عند وجودهما.
+            </span>
+          </div>
+        </div>
       </section>
 
       <section className="admin-card">
@@ -339,11 +542,20 @@ export function ArticleEditorForm({
 
       <section className="admin-card">
         <h2 className="admin-card__title">الوسوم</h2>
-        {tags.length === 0 ? (
-          <p className="admin-editor__placeholder">لا توجد وسوم متاحة.</p>
+        <div className="admin-field">
+          <input
+            className="admin-field__control"
+            type="search"
+            placeholder="ابحث عن وسم أو أنشئ واحداً جديداً..."
+            value={tagQuery}
+            onChange={(e) => setTagQuery(e.target.value)}
+          />
+        </div>
+        {filteredTags.length === 0 ? (
+          <p className="admin-editor__placeholder">لا توجد وسوم مطابقة.</p>
         ) : (
           <div className="admin-tag-list">
-            {tags.map((tag) => {
+            {filteredTags.map((tag) => {
               const label = tag.names['ar'] || tag.names[selectedLanguage] || ''
               const checked = state.tagIds.includes(tag.id)
               return (
@@ -362,6 +574,20 @@ export function ArticleEditorForm({
             })}
           </div>
         )}
+        {normalizedQuery.length > 0 &&
+          !filteredTags.some((tag) =>
+            labelsFor(tag, selectedLanguage).some(
+              (label) => label.toLowerCase() === normalizedQuery,
+            ),
+          ) && (
+            <button
+              type="button"
+              className="admin-btn admin-btn--secondary admin-btn--sm"
+              onClick={() => void handleCreateTagSubmit(tagQuery.trim())}
+            >
+              إنشاء الوسم «{tagQuery.trim()}»
+            </button>
+          )}
       </section>
     </div>
   )

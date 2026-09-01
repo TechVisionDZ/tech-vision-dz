@@ -50,5 +50,22 @@ export function mapPublicArticle(article: PublicArticle): Article {
     trending: false,
     hero: false,
     content,
+    video: article.video
+      ? article.video.kind === 'embed'
+        ? { kind: 'embed', url: article.video.url }
+        : {
+            kind: 'upload',
+            storagePath: article.video.storagePath,
+            bucket: article.video.bucket,
+          }
+      : null,
+    software: article.software
+      ? {
+          name: article.software.name,
+          version: article.software.version,
+          downloadUrl: article.software.downloadUrl,
+          downloadFile: article.software.downloadFile,
+        }
+      : null,
   }
 }

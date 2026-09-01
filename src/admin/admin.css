@@ -470,6 +470,13 @@
   overflow-wrap: anywhere;
 }
 
+.admin-table__sub {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
 .admin-table__mono {
   font-family: var(--font-sans);
   font-size: 0.8125rem;
@@ -517,6 +524,21 @@
 .admin-badge--rejected {
   background-color: #fdeaea;
   color: #b42318;
+}
+
+.admin-badge--contact-new {
+  background-color: #e6f1fe;
+  color: #0b6ef3;
+}
+
+.admin-badge--contact-read {
+  background-color: #eef1f6;
+  color: #54606e;
+}
+
+.admin-badge--contact-archived {
+  background-color: #f3f4f7;
+  color: #6b7584;
 }
 
 /* Loading / error / empty states */
@@ -889,6 +911,22 @@
   background-color: var(--color-bg-alt);
   border-style: dashed;
   text-align: center;
+}
+
+.admin-editor__media-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.admin-editor__media-row .admin-field__control {
+  flex: 1;
+}
+
+.admin-editor__media-row .admin-btn {
+  flex-shrink: 0;
+  cursor: pointer;
 }
 
 /* ============================================================

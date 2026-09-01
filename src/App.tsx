@@ -55,6 +55,9 @@ const AdminMediaPage = lazy(() =>
 const AdminCommentsPage = lazy(() =>
   import('./admin/pages/AdminCommentsPage').then((m) => ({ default: m.AdminCommentsPage })),
 )
+const AdminMessagesPage = lazy(() =>
+  import('./admin/pages/AdminMessagesPage').then((m) => ({ default: m.AdminMessagesPage })),
+)
 const AdminAuditLogPage = lazy(() =>
   import('./admin/pages/AdminAuditLogPage').then((m) => ({ default: m.AdminAuditLogPage })),
 )
@@ -125,6 +128,7 @@ function App() {
                 <Route path="tags" element={<AdminTagsPage />} />
                 <Route path="media" element={<AdminMediaPage />} />
                 <Route path="comments" element={<AdminCommentsPage />} />
+                <Route path="messages" element={<AdminMessagesPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="audit-log" element={<AdminAuditLogPage />} />
                 <Route path="newsletter" element={<AdminNewsletterPage />} />
