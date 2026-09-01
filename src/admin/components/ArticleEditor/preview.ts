@@ -58,6 +58,7 @@ export function buildPreviewArticle(
     .filter((line) => line.length > 0)
 
   return {
+    id: context.articleId || 'preview',
     slug: translation.slug || 'preview',
     title: translation.title,
     excerpt: translation.excerpt.trim() || '',

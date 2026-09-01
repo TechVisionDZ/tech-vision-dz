@@ -31,6 +31,7 @@ export function mapPublicArticle(article: PublicArticle): Article {
       : null
   const placeholder = coverPlaceholderUrl(article.slug || article.id)
   return {
+    id: article.id,
     slug: article.slug,
     title: article.title,
     excerpt: article.excerpt ?? '',

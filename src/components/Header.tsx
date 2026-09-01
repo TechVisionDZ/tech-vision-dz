@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth-context'
 import { ThemeToggle } from './ThemeToggle'
 import { MobileNavigation } from './MobileNavigation'
 import { BrandLogo } from './BrandLogo'
+import { UserActions } from './UserActions'
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -56,6 +57,7 @@ export function Header() {
         </nav>
 
         <div className="header__actions">
+          <UserActions />
           <Link
             to="/search"
             className="header__search"

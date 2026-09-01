@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase/client'
 import { useAuth } from '../lib/auth-context'
 import { formatDate } from '../lib/format'
@@ -11,13 +12,41 @@ interface Comment {
   author_id: string
 }
 
+interface CommentWithAuthor extends Comment {
+  authorName: string | null
+}
+
 interface CommentsSectionProps {
   articleId: string
 }
 
+// Public identity for comment authors. Fetched through the minimal public view
+// (public_profile_identity) so we never expose email or auth data.
+async function fetchAuthorNames(authorIds: string[]): Promise<Map<string, string | null>> {
+  if (authorIds.length === 0) {
+    return new Map()
+  }
+  try {
+    const { data, error } = await supabase
+      .from('public_profile_identity')
+      .select('id, display_name')
+      .in('id', authorIds)
+    if (error) {
+      return new Map()
+    }
+    const map = new Map<string, string | null>()
+    for (const row of data ?? []) {
+      map.set(row.id as string, (row.display_name as string | null) ?? null)
+    }
+    return map
+  } catch {
+    return new Map()
+  }
+}
+
 export function CommentsSection({ articleId }: CommentsSectionProps) {
   const { session } = useAuth()
-  const [comments, setComments] = useState<Comment[]>([])
+  const [comments, setComments] = useState<CommentWithAuthor[]>([])
   const [loading, setLoading] = useState(true)
   const [body, setBody] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -37,9 +66,20 @@ export function CommentsSection({ articleId }: CommentsSectionProps) {
         if (!active) return
         if (error) {
           setComments([])
-        } else {
-          setComments(data ?? [])
+          return
         }
+        const rows = (data ?? []) as Comment[]
+        const authorIds = Array.from(
+          new Set(rows.map((c) => c.author_id).filter(Boolean)),
+        )
+        const names = await fetchAuthorNames(authorIds)
+        if (!active) return
+        setComments(
+          rows.map((c) => ({
+            ...c,
+            authorName: names.get(c.author_id) ?? null,
+          })),
+        )
       } catch {
         if (active) setComments([])
       } finally {
@@ -47,7 +87,9 @@ export function CommentsSection({ articleId }: CommentsSectionProps) {
       }
     }
     void load()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [articleId])
 
   async function handleSubmit(e: React.FormEvent) {
@@ -58,9 +100,10 @@ export function CommentsSection({ articleId }: CommentsSectionProps) {
     setSubmitting(true)
     setMessage(null)
     try {
+      // Ownership is enforced server-side by RLS (comments_insert_user forces
+      // author_id = auth.uid()); the client never implies another identity.
       const { error } = await supabase.from('comments').insert({
         article_id: articleId,
-        author_id: session.user.id,
         body: body.trim(),
       })
       if (error) throw error
@@ -88,6 +131,10 @@ export function CommentsSection({ articleId }: CommentsSectionProps) {
           {comments.map((comment) => (
             <div key={comment.id} className="comment">
               <div className="comment__meta">
+                <span className="comment__author">
+                  {comment.authorName || 'مستخدم'}
+                </span>
+                <span aria-hidden="true">·</span>
                 <time dateTime={comment.created_at}>
                   {formatDate(comment.created_at)}
                 </time>
@@ -128,9 +175,17 @@ export function CommentsSection({ articleId }: CommentsSectionProps) {
           )}
         </form>
       ) : (
-        <p className="comments-section__login-hint">
-          سجّل الدخول للتعليق على هذا المقال.
-        </p>
+        <div className="comments-section__login-hint">
+          <p>يجب تسجيل الدخول لإضافة تعليق.</p>
+          <div className="comments-section__login-actions">
+            <Link className="button button--sm" to="/auth/login">
+              تسجيل الدخول
+            </Link>
+            <Link className="button button--sm button--secondary" to="/auth/register">
+              إنشاء حساب
+            </Link>
+          </div>
+        </div>
       )}
     </section>
   )

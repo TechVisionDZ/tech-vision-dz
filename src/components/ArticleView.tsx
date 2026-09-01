@@ -5,6 +5,7 @@ import { onCoverImageError } from '../lib/coverPlaceholder'
 import { articleUrl } from '../lib/origin'
 import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { ShareButtons } from './ShareButtons'
+import { SaveButton } from './SaveButton'
 
 interface ArticleViewProps {
   article: Article
@@ -172,6 +173,10 @@ export function ArticleView({ article }: ArticleViewProps) {
           </div>
         )
       )}
+
+      <div className="article__actions">
+        <SaveButton articleId={article.id} />
+      </div>
 
       <ShareButtons url={url} title={article.title} />
     </article>

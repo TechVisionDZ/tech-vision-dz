@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { PublicLayout } from './layouts/PublicLayout'
 import { AuthProvider } from './lib/AuthProvider'
+import { SavedArticlesProvider } from './lib/SavedArticlesProvider'
 import { RequireAdmin } from './admin/components/RequireAdmin'
 import { AdminLayout } from './admin/components/AdminLayout'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -26,6 +27,31 @@ const TermsPage = lazy(() => import('./pages/TermsPage').then((m) => ({ default:
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+)
+
+const LoginPage = lazy(() =>
+  import('./pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
+const RegisterPage = lazy(() =>
+  import('./pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+)
+const ForgotPage = lazy(() =>
+  import('./pages/auth/ForgotPage').then((m) => ({ default: m.ForgotPage })),
+)
+const RecoverPage = lazy(() =>
+  import('./pages/auth/RecoverPage').then((m) => ({ default: m.RecoverPage })),
+)
+const AccountLayout = lazy(() =>
+  import('./pages/account/AccountLayout').then((m) => ({ default: m.AccountLayout })),
+)
+const AccountOverviewPage = lazy(() =>
+  import('./pages/account/AccountOverviewPage').then((m) => ({ default: m.AccountOverviewPage })),
+)
+const AccountSavedPage = lazy(() =>
+  import('./pages/account/AccountSavedPage').then((m) => ({ default: m.AccountSavedPage })),
+)
+const AccountSecurityPage = lazy(() =>
+  import('./pages/account/AccountSecurityPage').then((m) => ({ default: m.AccountSecurityPage })),
 )
 
 const AdminLoginPage = lazy(() =>
@@ -97,6 +123,7 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <SavedArticlesProvider>
         <ErrorBoundary>
           <Suspense fallback={<PageFallback />}>
             <Routes>
@@ -114,6 +141,16 @@ function App() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/404" element={<NotFoundPage />} />
               <Route path="*" element={<NotFoundPage />} />
+            </Route>
+
+            <Route path="/auth/login" element={<LoginPage />} />
+            <Route path="/auth/register" element={<RegisterPage />} />
+            <Route path="/auth/forgot" element={<ForgotPage />} />
+            <Route path="/account/recover" element={<RecoverPage />} />
+            <Route path="/account" element={<AccountLayout />}>
+              <Route index element={<AccountOverviewPage />} />
+              <Route path="saved" element={<AccountSavedPage />} />
+              <Route path="security" element={<AccountSecurityPage />} />
             </Route>
 
             <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -138,6 +175,7 @@ function App() {
             </Routes>
           </Suspense>
         </ErrorBoundary>
+        </SavedArticlesProvider>
       </AuthProvider>
     </BrowserRouter>
   )

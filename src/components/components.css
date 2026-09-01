@@ -665,3 +665,162 @@
 .article-card[data-variant='compact'] .article-card__body {
   padding-block-start: var(--space-3);
 }
+
+/* ==== Header user actions ==== */
+.user-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  position: relative;
+}
+
+.user-actions__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--glass-border-strong);
+  background-color: transparent;
+  color: var(--color-text);
+  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.user-actions__trigger:hover {
+  background-color: var(--color-surface);
+  border-color: var(--color-border-strong);
+}
+
+.user-actions__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.user-actions__name {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+  font-size: 0.875rem;
+}
+
+.user-actions__menu {
+  position: absolute;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  top: calc(100% + 0.5rem);
+  min-width: 13rem;
+  padding: var(--space-2);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  z-index: 50;
+}
+
+.user-actions__menu a,
+.user-actions__menu button {
+  display: block;
+  width: 100%;
+  text-align: start;
+  border: none;
+  background: none;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 0.9063rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.user-actions__menu a:hover,
+.user-actions__menu button:hover {
+  background-color: var(--color-surface-hover);
+  text-decoration: none;
+}
+
+@media (max-width: 51.99rem) {
+  .user-actions {
+    display: none;
+  }
+}
+
+/* ==== Mobile nav auth section ==== */
+.mobile-nav__auth {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--container-pad) var(--space-4);
+  gap: var(--space-1);
+  border-block-start: 1px solid var(--glass-border-strong);
+}
+
+.mobile-nav__link--button {
+  background: none;
+  border: none;
+  text-align: start;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+/* ==== Save / bookmark button ==== */
+.save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--color-text);
+  padding: var(--space-1) var(--space-4);
+  font-weight: 650;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.save-btn:hover:not(:disabled) {
+  background-color: var(--color-surface);
+  border-color: var(--color-text-muted);
+}
+
+.save-btn--saved {
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+  border-color: var(--color-primary);
+}
+
+.save-btn--saved:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+  color: var(--color-primary-contrast);
+}
+
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.save-btn--inline {
+  margin-inline-start: auto;
+}

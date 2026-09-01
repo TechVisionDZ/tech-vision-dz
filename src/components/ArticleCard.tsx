@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { formatDate } from '../lib/format'
 import { onCoverImageError } from '../lib/coverPlaceholder'
+import { SaveButton } from './SaveButton'
 
 interface ArticleCardProps {
   article: Article
@@ -104,6 +105,9 @@ function ArticleMeta({
           <span aria-hidden="true">·</span>
           <span>{article.readingTimeMinutes} دقائق قراءة</span>
         </>
+      )}
+      {!compact && (
+        <SaveButton articleId={article.id} className="save-btn--inline" />
       )}
     </div>
   )
