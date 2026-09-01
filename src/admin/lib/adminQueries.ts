@@ -1005,6 +1005,15 @@ async function saveTranslations(
 ): Promise<void> {
   const codes = translations.map((t) => t.language_code)
 
+  // Allowlist validation: language codes are short, lowercase, alphabetic
+  // tokens (e.g. 'ar', 'fr', 'en'). Reject anything else before it can reach a
+  // filter/upsert so malformed values cannot break out of a server filter
+  // (defense-in-depth against SQL-injection-style filter tampering).
+  const LANGUAGE_CODE_RE = /^[a-z]{2,3}$/
+  if (!codes.every((code) => LANGUAGE_CODE_RE.test(code))) {
+    throw new Error('Invalid language code')
+  }
+
   if (codes.length === 0) {
     const { error: delAll } = await supabase
       .from('article_translations')
@@ -1014,11 +1023,13 @@ async function saveTranslations(
       throw delAll
     }
   } else {
+    // Use the array form (not string interpolation) so PostgREST parameters
+    // the values rather than inlining user input into a filter literal.
     const { error: del } = await supabase
       .from('article_translations')
       .delete()
       .eq('article_id', articleId)
-      .not('language_code', 'in', `(${codes.join(',')})`)
+      .not('language_code', 'in', codes)
     if (del) {
       throw del
     }
@@ -1211,8 +1222,15 @@ export async function writeAdminAuditLog(entry: AuditInsert): Promise<void> {
     new_value: entry.new_value ?? null,
   })
   if (error) {
-    // Best-effort: never let an audit failure block the core operation.
-    return
+    // Best-effort: never let an audit failure block the core operation, but
+    // keep the failure observable so an audit gap is not silently lost.
+    if (import.meta.env.DEV) {
+      console.warn('Audit log write failed', {
+        action: entry.action,
+        table: entry.table_name,
+        error,
+      })
+    }
   }
 }
 
@@ -1441,12 +1459,19 @@ async function applyTranslationChanges(args: {
   const kept = args.rows.filter(args.complete)
   const codes = kept.map((row) => row.language_code)
 
+  // Allowlist validation so language codes passed to a server filter cannot
+  // break out of it (defense-in-depth against filter/injection tampering).
+  const LANGUAGE_CODE_RE = /^[a-z]{2,3}$/
+  if (!codes.every((code) => LANGUAGE_CODE_RE.test(code))) {
+    throw new Error('Invalid language code')
+  }
+
   if (codes.length > 0) {
     let deleteQuery = supabase
       .from(args.table)
       .delete()
       .eq(args.ownerKey, args.ownerId)
-      .not('language_code', 'in', `(${codes.join(',')})`)
+      .not('language_code', 'in', codes)
     for (const code of args.protectedCodes ?? []) {
       deleteQuery = deleteQuery.not('language_code', 'eq', code)
     }

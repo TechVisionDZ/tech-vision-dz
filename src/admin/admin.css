@@ -57,7 +57,7 @@
 
 .admin-sidebar__link--active {
   color: #ffffff;
-  background-color: var(--color-primary);
+  background-color: #1f3b5c;
 }
 
 .admin-main {

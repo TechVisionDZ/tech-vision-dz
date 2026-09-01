@@ -5,12 +5,11 @@ import { CommentsSection } from '../components/CommentsSection'
 import { Container } from '../components/Container'
 import type { Article } from '../types'
 import type { PublicArticle } from '../lib/supabase/types'
-import {
-  getPublishedArticleBySlug,
-  incrementArticleViews,
-} from '../lib/supabase/queries'
+import { getPublishedArticleBySlug } from '../lib/supabase/queries'
+import { trackArticleView } from '../lib/viewTracker'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { DEFAULT_LANGUAGE } from '../lib/locale'
 
 export function ArticlePage() {
   const { slug } = useParams<{ slug: string }>()
@@ -23,13 +22,13 @@ export function ArticlePage() {
     async function load() {
       try {
         const row = slug
-          ? await getPublishedArticleBySlug(slug, 'ar')
+          ? await getPublishedArticleBySlug(slug, DEFAULT_LANGUAGE)
           : null
         if (!active) return
         setRawArticle(row)
         setArticle(row ? mapPublicArticle(row) : null)
         if (row?.id) {
-          void incrementArticleViews(row.id).catch(() => {})
+          trackArticleView(row.id, row.slug)
         }
       } catch {
         if (active) {

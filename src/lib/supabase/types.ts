@@ -231,7 +231,7 @@ export type SocialPlatform =
   | 'wesh'
 
 export interface SiteSettingsRow {
-  id: boolean
+  id: string
   site_name: string
   tagline: string | null
   description: string | null

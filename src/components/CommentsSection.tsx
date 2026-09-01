@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase/client'
-import { useAuth } from '../admin/lib/auth'
+import { useAuth } from '../lib/auth-context'
 import { formatDate } from '../lib/format'
 
 interface Comment {

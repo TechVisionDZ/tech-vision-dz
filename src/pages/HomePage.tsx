@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
 import { SectionHeading } from '../components/SectionHeading'
 import { Container } from '../components/Container'
@@ -8,12 +9,17 @@ import {
   getPublishedArticles,
   getPublishedCategories,
   isValidEmail,
+  markNewsletterAttempt,
+  newsletterCooldownRemaining,
   subscribeNewsletter,
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { resolveLanguage } from '../lib/locale'
 
 export function HomePage() {
+  const [searchParams] = useSearchParams()
+  const lang = resolveLanguage(searchParams.get('lang'))
   const [articles, setArticles] = useState<Article[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [ready, setReady] = useState(false)
@@ -35,9 +41,18 @@ export function HomePage() {
       })
       return
     }
+    const waitMs = newsletterCooldownRemaining(newsletterEmail)
+    if (waitMs > 0) {
+      setNewsletterMessage({
+        type: 'info',
+        text: 'لقد جرّبت الاشتراك بهذا البريد مؤخراً. يرجى المحاولة بعد قليل.',
+      })
+      return
+    }
     setNewsletterBusy(true)
     setNewsletterMessage(null)
     try {
+      markNewsletterAttempt(newsletterEmail)
       const result = await subscribeNewsletter(newsletterEmail)
       if (result === 'already') {
         setNewsletterMessage({
@@ -66,8 +81,8 @@ export function HomePage() {
     async function load() {
       try {
         const [articleRows, categoryRows] = await Promise.all([
-          getPublishedArticles('ar'),
-          getPublishedCategories('ar'),
+          getPublishedArticles(lang),
+          getPublishedCategories(lang),
         ])
         if (!active) return
         setArticles(articleRows.map(mapPublicArticle))
@@ -84,7 +99,7 @@ export function HomePage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [lang])
 
   usePageMeta({
     title: 'الرئيسية',
@@ -105,46 +120,64 @@ export function HomePage() {
   const hero = articles.find((a) => a.hero) ?? articles[0]
   const featured = articles.filter((a) => a.featured)
   const trending = articles.filter((a) => a.trending)
-
-  if (!hero) {
-    return (
-      <section className="page-section">
-        <Container>
-          <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
-        </Container>
-      </section>
-    )
-  }
-
-  const latest = articles.filter((a) => a.slug !== hero.slug)
+  const latest = hero ? articles.filter((a) => a.slug !== hero.slug) : articles
 
   return (
     <>
-      <section className="hero-section">
+      <section className="hero-section" aria-label="أهم الأخبار">
         <Container>
-          <div className="hero-grid">
-            <ArticleCard article={hero} variant="featured" />
-            <div className="hero-side">
-              {featured.slice(1, 3).map((article) => (
-                <ArticleCard
-                  key={article.slug}
-                  article={article}
-                  variant="compact"
-                />
-              ))}
+          {hero ? (
+            <div className="hero-editorial">
+              <ArticleCard article={hero} variant="featured" />
+              <aside className="hero-rail">
+                <h2 className="hero-rail__title">آخر المستجدات</h2>
+                <div className="hero-rail__list">
+                  {latest.slice(0, 4).map((article) => (
+                    <ArticleCard
+                      key={article.slug}
+                      article={article}
+                      variant="text"
+                    />
+                  ))}
+                </div>
+              </aside>
             </div>
-          </div>
+          ) : (
+            <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
+          )}
+        </Container>
+      </section>
+
+      <section className="page-section page-section--alt">
+        <Container>
+          <SectionHeading title="مختارات التحرير" description="قصص مختارة بعناية من فريق التحرير" />
+          {featured.length > 0 ? (
+            <div className="featured-grid">
+              <ArticleCard article={featured[0]} variant="standard-wide" />
+              <div className="featured-grid__stack">
+                {featured.slice(1, 3).map((article) => (
+                  <ArticleCard key={article.slug} article={article} />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="empty-state">لا توجد قصص مميزة بعد.</p>
+          )}
         </Container>
       </section>
 
       <section className="page-section">
         <Container>
           <SectionHeading title="آخر الأخبار" description="أحدث التقارير والمقالات" />
-          <div className="grid grid--3">
-            {latest.map((article) => (
-              <ArticleCard key={article.slug} article={article} />
-            ))}
-          </div>
+          {latest.length > 0 ? (
+            <div className="grid grid--3">
+              {latest.map((article) => (
+                <ArticleCard key={article.slug} article={article} />
+              ))}
+            </div>
+          ) : (
+            <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
+          )}
         </Container>
       </section>
 
@@ -173,30 +206,38 @@ export function HomePage() {
       <section className="page-section">
         <Container>
           <SectionHeading title="التصنيفات" description="تصفح المحتوى حسب الاهتمام" />
-          <div className="grid grid--4">
-            {categories.map((category) => (
-              <a
-                key={category.slug}
-                href={`/category/${category.slug}`}
-                className="category-card card"
-              >
-                <h3 className="category-card__name">{category.name}</h3>
-                <p className="category-card__description">
-                  {category.description}
-                </p>
-              </a>
-            ))}
-          </div>
+          {categories.length > 0 ? (
+            <div className="grid grid--4">
+              {categories.map((category) => (
+                <Link
+                  key={category.slug}
+                  to={`/category/${category.slug}`}
+                  className="category-card card"
+                >
+                  <h3 className="category-card__name">{category.name}</h3>
+                  <p className="category-card__description">
+                    {category.description}
+                  </p>
+                  <span className="category-card__arrow" aria-hidden="true">←</span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="empty-state">لا توجد تصنيفات بعد.</p>
+          )}
         </Container>
       </section>
 
       <section className="newsletter">
         <Container>
           <div className="newsletter__card card">
-            <h2 className="newsletter__title">اشترك في نشرتنا البريدية</h2>
-            <p className="newsletter__description">
-              احصل على آخر أخبار التكنولوجيا مباشرة إلى بريدك الإلكتروني.
-            </p>
+            <div className="newsletter__text">
+              <span className="newsletter__label">نشرة تقنية</span>
+              <h2 className="newsletter__title">اشترك في نشرتنا البريدية</h2>
+              <p className="newsletter__description">
+                احصل على آخر أخبار التكنولوجيا مباشرة إلى بريدك الإلكتروني.
+              </p>
+            </div>
             <form
               className="newsletter__form"
               onSubmit={(e) => {

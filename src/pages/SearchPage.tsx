@@ -8,9 +8,11 @@ import type { Article } from '../types'
 import { getPublishedArticles } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { resolveLanguage } from '../lib/locale'
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const lang = resolveLanguage(searchParams.get('lang'))
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
   const [allArticles, setAllArticles] = useState<Article[]>([])
   const [ready, setReady] = useState(false)
@@ -19,7 +21,7 @@ export function SearchPage() {
     let active = true
     async function load() {
       try {
-        const rows = await getPublishedArticles('ar')
+        const rows = await getPublishedArticles(lang)
         if (active) setAllArticles(rows.map(mapPublicArticle))
       } catch {
         if (active) setAllArticles([])
@@ -31,7 +33,7 @@ export function SearchPage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [lang])
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()

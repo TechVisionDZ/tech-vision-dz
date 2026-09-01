@@ -1,21 +1,40 @@
+import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { formatDate } from '../lib/format'
 import { onCoverImageError } from '../lib/coverPlaceholder'
 
 interface ArticleCardProps {
   article: Article
-  variant?: 'default' | 'horizontal' | 'featured' | 'compact'
+  variant?: 'default' | 'horizontal' | 'featured' | 'compact' | 'text' | 'standard-wide'
 }
 
 export function ArticleCard({
   article,
   variant = 'default',
 }: ArticleCardProps) {
+  const textOnly = variant === 'text'
+
+  if (textOnly) {
+    return (
+      <article className="article-card article-card--text">
+        <Link to={`/article/${article.slug}`} className="article-card__text-link">
+          <span className="article-card__category">
+            {article.category.name}
+          </span>
+          <h3 className="article-card__title">
+            {article.title}
+          </h3>
+        </Link>
+        <ArticleMeta article={article} compact />
+      </article>
+    )
+  }
+
   return (
     <article className="article-card" data-variant={variant}>
-      {variant === 'featured' ? (
+      {variant === 'featured' || variant === 'standard-wide' ? (
         <>
-          <a href={`/article/${article.slug}`} className="article-card__media">
+          <Link to={`/article/${article.slug}`} className="article-card__media">
             <img
               src={article.coverImage}
               alt={article.title}
@@ -23,13 +42,13 @@ export function ArticleCard({
               onError={(e) => onCoverImageError(e, article.slug)}
               className="article-card__image"
             />
-          </a>
+          </Link>
           <div className="article-card__body">
             <span className="article-card__category">
               {article.category.name}
             </span>
             <h3 className="article-card__title">
-              <a href={`/article/${article.slug}`}>{article.title}</a>
+              <Link to={`/article/${article.slug}`}>{article.title}</Link>
             </h3>
             <p className="article-card__excerpt">{article.excerpt}</p>
             <ArticleMeta article={article} />
@@ -37,7 +56,7 @@ export function ArticleCard({
         </>
       ) : (
         <>
-          <a href={`/article/${article.slug}`} className="article-card__media">
+          <Link to={`/article/${article.slug}`} className="article-card__media">
             <img
               src={article.coverImage}
               alt={article.title}
@@ -45,13 +64,13 @@ export function ArticleCard({
               onError={(e) => onCoverImageError(e, article.slug)}
               className="article-card__image"
             />
-          </a>
+          </Link>
           <div className="article-card__body">
             <span className="article-card__category">
               {article.category.name}
             </span>
             <h3 className="article-card__title">
-              <a href={`/article/${article.slug}`}>{article.title}</a>
+              <Link to={`/article/${article.slug}`}>{article.title}</Link>
             </h3>
             <ArticleMeta article={article} compact={variant === 'compact'} />
           </div>
@@ -70,12 +89,12 @@ function ArticleMeta({
 }) {
   return (
     <div className="article-card__meta">
-      <a
+      <Link
         className="article-card__author"
-        href={`/author/${article.author.slug}`}
+        to={`/author/${article.author.slug}`}
       >
         {article.author.name}
-      </a>
+      </Link>
       <span aria-hidden="true">·</span>
       <time dateTime={article.publishedAt}>
         {formatDate(article.publishedAt)}

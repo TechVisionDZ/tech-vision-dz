@@ -1,20 +1,6 @@
-import { createContext, useContext } from 'react'
-import type { Session } from '@supabase/supabase-js'
-
-export interface AuthState {
-  loading: boolean
-  session: Session | null
-  isAdmin: boolean
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>
-  signOut: () => Promise<void>
-}
-
-export const AuthContext = createContext<AuthState | null>(null)
-
-export function useAuth(): AuthState {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-  return context
-}
+// Re-export the shared session/auth context so existing admin feature imports
+// continue to work. The provider and hook live in src/lib (shared), decoupling
+// public components from admin internals.
+export { AuthContext, useAuth } from '../../lib/auth-context'
+export type { AuthState } from '../../lib/auth-context'
+export { AuthProvider } from '../../lib/AuthProvider'

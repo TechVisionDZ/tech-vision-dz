@@ -10,6 +10,7 @@ import {
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicAuthor } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { DEFAULT_LANGUAGE } from '../lib/locale'
 
 function AuthorAvatar({ author }: { author: Author }) {
   const [failed, setFailed] = useState(false)
@@ -41,9 +42,9 @@ export function AuthorPage() {
     async function load() {
       try {
         const [authorRow, articleRows] = await Promise.all([
-          slug ? getAuthorBySlug(slug, 'ar') : Promise.resolve(null),
+          slug ? getAuthorBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
           slug
-            ? getPublishedArticlesByAuthor(slug, 'ar')
+            ? getPublishedArticlesByAuthor(slug, DEFAULT_LANGUAGE)
             : Promise.resolve([]),
         ])
         if (!active) return

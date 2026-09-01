@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { NavLink } from 'react-router-dom'
 import { mainNav } from '../lib/nav'
 import { useSite } from '../lib/site'
-import { useAuth } from '../admin/lib/auth'
+import { useAuth } from '../lib/auth-context'
 
 interface MobileNavigationProps {
   open: boolean

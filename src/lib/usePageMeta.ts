@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useSite } from './site'
+import { getSiteOrigin } from './origin'
 
 interface PageMeta {
   title?: string
@@ -47,7 +48,7 @@ export function usePageMeta(meta: PageMeta): void {
     upsertMeta('og:site_name', siteName)
 
     if (meta.canonicalPath) {
-      const origin = window.location.origin
+      const origin = getSiteOrigin()
       let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
       if (!link) {
         link = document.createElement('link')

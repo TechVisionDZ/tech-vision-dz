@@ -208,12 +208,92 @@ export async function getPublishedArticleBySlug(
   slug: string,
   languageCode = 'ar',
 ): Promise<PublicArticle | null> {
-  // PostgREST embedded filters on article_translations (a to-many relation)
-  // are unreliable here: combining slug + language_code filters returns the
-  // wrong row with an empty translations join. Fetch the reliable published
-  // list (same fields) and resolve the slug in JS instead.
-  const articles = await getPublishedArticles(languageCode)
-  return articles.find((article) => article.slug === slug) ?? null
+  // Database-level lookup via a dedicated RPC that filters by slug + language
+  // and returns a single composed JSON document (see migration 0037). This
+  // avoids the O(N) "fetch everything, then filter in JS" fallback.
+  const { data, error } = await supabase.rpc('get_published_article_by_slug', {
+    p_slug: slug,
+    p_lang: languageCode,
+  })
+  if (error) {
+    throw error
+  }
+  if (!data) {
+    return null
+  }
+  return mapRpcArticle(data, languageCode)
+}
+
+// Maps the JSONB document returned by get_published_article_by_slug into the
+// same PublicArticle shape produced by the relational queries.
+function mapRpcArticle(
+  doc: {
+    id: string
+    featured: boolean
+    published_at: string | null
+    reading_time_minutes: number | null
+    views_count: number
+    translation: {
+      language_code: string
+      title: string
+      slug: string
+      excerpt: string | null
+      body: string | null
+    } | null
+    author: {
+      avatar_url: string | null
+      name: string | null
+      bio: string | null
+    } | null
+    category: {
+      slug: string
+      name: string
+      description: string | null
+    } | null
+    tags: { slug: string; label: string }[]
+    cover: {
+      storage_path: string | null
+      bucket: string | null
+      alt: string | null
+    } | null
+  },
+  languageCode: string,
+): PublicArticle | null {
+  const translation = doc.translation
+  if (!translation || translation.language_code !== languageCode) {
+    return null
+  }
+  return {
+    id: doc.id,
+    slug: translation.slug,
+    title: translation.title,
+    excerpt: translation.excerpt,
+    body: translation.body,
+    publishedAt: doc.published_at ?? '',
+    featured: doc.featured,
+    readingTimeMinutes: doc.reading_time_minutes,
+    viewsCount: doc.views_count ?? 0,
+    category: doc.category
+      ? { id: '', slug: doc.category.slug, name: doc.category.name, description: doc.category.description }
+      : null,
+    author: doc.author
+      ? {
+          id: '',
+          slug: '',
+          name: doc.author.name ?? '',
+          bio: doc.author.bio,
+          avatarUrl: doc.author.avatar_url,
+        }
+      : null,
+    tags: (doc.tags ?? []).map((tag) => ({ id: '', slug: tag.slug, label: tag.label })),
+    cover: doc.cover
+      ? {
+          storagePath: doc.cover.storage_path,
+          bucket: doc.cover.bucket,
+          alt: doc.cover.alt,
+        }
+      : null,
+  }
 }
 
 export async function getFeaturedArticles(
@@ -270,9 +350,13 @@ export async function getPublishedArticlesByTag(
   )
 }
 
-export async function incrementArticleViews(articleId: string): Promise<void> {
+export async function incrementArticleViews(
+  articleId: string,
+  visitorId?: string,
+): Promise<void> {
   const { error } = await supabase.rpc('increment_article_views', {
     p_article_id: articleId,
+    p_visitor_id: visitorId ?? '',
   })
   if (error) {
     throw error

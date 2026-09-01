@@ -58,9 +58,18 @@ export async function getPublishedTagBySlug(
   slug: string,
   languageCode = 'ar',
 ): Promise<PublicTag | null> {
-  // PostgREST embedded filters on a to-many relation (tag_translations) are
-  // unreliable here. Fetch the active tags list instead and resolve the slug
-  // in JS, consistent with categories.
-  const tags = await getPublishedTags(languageCode)
-  return tags.find((tag) => tag.slug === slug) ?? null
+  // Direct single-row lookup using the embedded translation filter at the
+  // database level (avoids fetching the whole active-tag list in JS).
+  const { data, error } = await supabase
+    .from('tags')
+    .select(tagSelect)
+    .eq('is_active', true)
+    .eq('tag_translations.slug', slug)
+    .eq('tag_translations.language_code', languageCode)
+    .maybeSingle()
+
+  if (error) {
+    throw error
+  }
+  return data ? toPublicTag(data, languageCode) : null
 }

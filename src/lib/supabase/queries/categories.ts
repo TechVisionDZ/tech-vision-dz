@@ -65,9 +65,18 @@ export async function getPublishedCategoryBySlug(
   slug: string,
   languageCode = 'ar',
 ): Promise<PublicCategory | null> {
-  // PostgREST embedded filters on a to-many relation (category_translations)
-  // are unreliable here (they ignore the filter and/or return an empty join).
-  // Fetch the active categories list instead and resolve the slug in JS.
-  const categories = await getPublishedCategories(languageCode)
-  return categories.find((category) => category.slug === slug) ?? null
+  // Direct single-row lookup using the embedded translation filter at the
+  // database level (avoids fetching the whole active-category list in JS).
+  const { data, error } = await supabase
+    .from('categories')
+    .select(categorySelect)
+    .eq('is_active', true)
+    .eq('category_translations.slug', slug)
+    .eq('category_translations.language_code', languageCode)
+    .maybeSingle()
+
+  if (error) {
+    throw error
+  }
+  return data ? toPublicCategory(data, languageCode) : null
 }

@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { PublicLayout } from './layouts/PublicLayout'
-import { AuthProvider } from './admin/lib/AuthProvider'
+import { AuthProvider } from './lib/AuthProvider'
 import { RequireAdmin } from './admin/components/RequireAdmin'
 import { AdminLayout } from './admin/components/AdminLayout'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from './lib/supabase/client'
 
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
@@ -93,8 +94,9 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Suspense fallback={<PageFallback />}>
-          <Routes>
+        <ErrorBoundary>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
             <Route element={<PublicLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/news" element={<NewsPage />} />
@@ -129,8 +131,9 @@ function App() {
                 <Route path="settings" element={<AdminSettingsPage />} />
               </Route>
             </Route>
-          </Routes>
-        </Suspense>
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>
   )

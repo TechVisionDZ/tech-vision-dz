@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { formatDate } from '../lib/format'
 import { onCoverImageError } from '../lib/coverPlaceholder'
+import { articleUrl } from '../lib/origin'
 import { ShareButtons } from './ShareButtons'
 
 interface ArticleViewProps {
@@ -8,25 +10,25 @@ interface ArticleViewProps {
 }
 
 export function ArticleView({ article }: ArticleViewProps) {
-  const articleUrl = `${window.location.origin}/article/${article.slug}`
+  const url = articleUrl(article.slug)
 
   return (
     <article className="article">
       <header className="article__header">
-        <a className="article__category" href={`/category/${article.category.slug}`}>
+        <Link className="article__category" to={`/category/${article.category.slug}`}>
           {article.category.name}
-        </a>
+        </Link>
         <h1 className="article__title">{article.title}</h1>
         {article.excerpt && (
           <p className="article__lead">{article.excerpt}</p>
         )}
         <div className="article__byline">
-          <a
+          <Link
             className="article__author"
-            href={`/author/${article.author.slug}`}
+            to={`/author/${article.author.slug}`}
           >
             {article.author.name}
-          </a>
+          </Link>
           <span aria-hidden="true">·</span>
           <time dateTime={article.publishedAt}>
             {formatDate(article.publishedAt)}
@@ -58,13 +60,13 @@ export function ArticleView({ article }: ArticleViewProps) {
       {article.tagLinks && article.tagLinks.length > 0 ? (
         <div className="article__tags">
           {article.tagLinks.map((tag) => (
-            <a
+            <Link
               key={tag.slug}
-              href={`/tag/${tag.slug}`}
+              to={`/tag/${tag.slug}`}
               className="article__tag"
             >
               #{tag.label}
-            </a>
+            </Link>
           ))}
         </div>
       ) : (
@@ -79,7 +81,7 @@ export function ArticleView({ article }: ArticleViewProps) {
         )
       )}
 
-      <ShareButtons url={articleUrl} title={article.title} />
+      <ShareButtons url={url} title={article.title} />
     </article>
   )
 }

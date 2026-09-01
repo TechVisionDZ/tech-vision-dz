@@ -6,6 +6,7 @@ import type { Article } from '../types'
 import { getPublishedArticles } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { DEFAULT_LANGUAGE } from '../lib/locale'
 
 export function NewsPage() {
   const [articles, setArticles] = useState<Article[]>([])
@@ -15,7 +16,7 @@ export function NewsPage() {
     let active = true
     async function load() {
       try {
-        const rows = await getPublishedArticles('ar')
+        const rows = await getPublishedArticles(DEFAULT_LANGUAGE)
         if (active) setArticles(rows.map(mapPublicArticle))
       } catch {
         if (active) setArticles([])
@@ -47,10 +48,15 @@ export function NewsPage() {
         ) : articles.length === 0 ? (
           <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
         ) : (
-          <div className="grid grid--3">
-            {articles.map((article) => (
-              <ArticleCard key={article.slug} article={article} />
-            ))}
+          <div className="listing">
+            <ArticleCard article={articles[0]} variant="standard-wide" />
+            {articles.length > 1 && (
+              <div className="grid grid--3 listing__rest">
+                {articles.slice(1).map((article) => (
+                  <ArticleCard key={article.slug} article={article} />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </Container>

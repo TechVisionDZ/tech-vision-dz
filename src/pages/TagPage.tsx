@@ -11,6 +11,7 @@ import {
 } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { DEFAULT_LANGUAGE } from '../lib/locale'
 
 export function TagPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -23,9 +24,9 @@ export function TagPage() {
     async function load() {
       try {
         const [tagRow, articleRows] = await Promise.all([
-          slug ? getPublishedTagBySlug(slug, 'ar') : Promise.resolve(null),
+          slug ? getPublishedTagBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
           slug
-            ? getPublishedArticlesByTag(slug, 'ar')
+            ? getPublishedArticlesByTag(slug, DEFAULT_LANGUAGE)
             : Promise.resolve([]),
         ])
         if (!active) return
@@ -75,10 +76,15 @@ export function TagPage() {
         {tagArticles.length === 0 ? (
           <p className="empty-state">لا توجد مقالات تحت هذا الوسم بعد.</p>
         ) : (
-          <div className="grid grid--3">
-            {tagArticles.map((article) => (
-              <ArticleCard key={article.slug} article={article} />
-            ))}
+          <div className="listing">
+            <ArticleCard article={tagArticles[0]} variant="standard-wide" />
+            {tagArticles.length > 1 && (
+              <div className="grid grid--3 listing__rest">
+                {tagArticles.slice(1).map((article) => (
+                  <ArticleCard key={article.slug} article={article} />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </Container>

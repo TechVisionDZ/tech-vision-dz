@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest'
+import { formatDate } from '../lib/format'
+import { coverPlaceholderUrl } from '../lib/coverPlaceholder'
+import {
+  DEFAULT_LANGUAGE,
+  isSupportedLanguage,
+  resolveLanguage,
+} from '../lib/locale'
+import { articleUrl, getSiteOrigin } from '../lib/origin'
+import {
+  mapPublicArticle,
+  mapPublicAuthor,
+  mapPublicCategory,
+} from '../lib/supabase/mappers'
+import type {
+  PublicArticle,
+  PublicAuthor,
+  PublicCategory,
+} from '../lib/supabase/types'
+
+describe('formatDate', () => {
+  it('formats an ISO date as an Arabic date', () => {
+    const out = formatDate('2026-08-25T09:00:00Z')
+    expect(out).toMatch(/٢٠٢٦|2026/)
+  })
+
+  it('handles a full ISO datetime', () => {
+    expect(formatDate('2026-01-02T03:04:05Z')).toContain('جانفي')
+  })
+})
+
+describe('coverPlaceholderUrl', () => {
+  it('produces a deterministic local data URI', () => {
+    const uri = coverPlaceholderUrl()
+    expect(uri.startsWith('data:image/svg+xml,')).toBe(true)
+    // Local placeholder — must not be a remote image host reference.
+    expect(uri).not.toContain('picsum')
+    expect(decodeURIComponent(uri)).toContain('xmlns=')
+  })
+
+  it('embeds the seed', () => {
+    const uri = coverPlaceholderUrl('my-slug')
+    expect(decodeURIComponent(uri)).toContain('my-slug')
+  })
+
+  it('is stable for the same seed', () => {
+    expect(coverPlaceholderUrl('x')).toBe(coverPlaceholderUrl('x'))
+  })
+})
+
+describe('locale', () => {
+  it('exposes Arabic as the default', () => {
+    expect(DEFAULT_LANGUAGE).toBe('ar')
+  })
+
+  it('recognizes the supported language', () => {
+    expect(isSupportedLanguage('ar')).toBe(true)
+    expect(isSupportedLanguage('fr')).toBe(false)
+  })
+
+  it('resolves a supported ?lang= value', () => {
+    expect(resolveLanguage('ar')).toBe('ar')
+  })
+
+  it('falls back to the default for unknown/empty values', () => {
+    expect(resolveLanguage(null)).toBe('ar')
+    expect(resolveLanguage('xyz')).toBe('ar')
+  })
+})
+
+describe('origin helpers', () => {
+  // In the jsdom test environment `window.location.origin` exists but is a
+  // generic URL; the shared helper must always return a well-formed article
+  // URL and never throw outside a browser context.
+  it('getSiteOrigin returns a string', () => {
+    expect(typeof getSiteOrigin()).toBe('string')
+  })
+
+  it('articleUrl embeds the slug', () => {
+    expect(articleUrl('hello-world')).toContain('/article/hello-world')
+  })
+})
+
+describe('public mappers', () => {
+  const category: PublicCategory = {
+    id: 'c1',
+    slug: 'ai',
+    name: 'الذكاء الاصطناعي',
+    description: 'وصف',
+  }
+
+  const author: PublicAuthor = {
+    id: 'a1',
+    slug: 'amin',
+    name: 'أمين',
+    avatarUrl: 'avatar.png',
+    bio: 'سيرة',
+  }
+
+  const article: PublicArticle = {
+    id: 'art1',
+    slug: 'algiers-ai-hub',
+    title: 'عنوان',
+    excerpt: 'ملخص',
+    body: 'فقرة أولى\n\nفقرة ثانية',
+    publishedAt: '2026-08-25T09:00:00Z',
+    featured: true,
+    readingTimeMinutes: 6,
+    viewsCount: 42,
+    category,
+    author,
+    tags: [{ id: 't1', slug: 'ai', label: 'AI' }],
+    cover: null,
+  }
+
+  it('maps a category', () => {
+    const out = mapPublicCategory(category)
+    expect(out).toEqual({ slug: 'ai', name: 'الذكاء الاصطناعي', description: 'وصف' })
+  })
+
+  it('maps an author with defaults for role and missing avatar', () => {
+    const out = mapPublicAuthor(author)
+    expect(out.slug).toBe('amin')
+    expect(out.name).toBe('أمين')
+    expect(out.role).toBe('')
+    expect(out.avatarUrl).toBe('avatar.png')
+  })
+
+  it('maps an article body to paragraphs', () => {
+    const out = mapPublicArticle(article)
+    expect(out.content).toEqual(['فقرة أولى', 'فقرة ثانية'])
+    expect(out.tagLinks).toEqual([{ slug: 'ai', label: 'AI' }])
+    expect(out.viewsCount).toBe(42)
+  })
+
+  it('provides a local placeholder when no cover exists', () => {
+    const out = mapPublicArticle(article)
+    expect(out.coverImage.startsWith('data:image/svg+xml,')).toBe(true)
+  })
+
+  it('does not crash on missing relations', () => {
+    const sparse: PublicArticle = {
+      ...article,
+      category: null,
+      author: null,
+      tags: [],
+    }
+    const out = mapPublicArticle(sparse)
+    expect(out.category.name).toBe('')
+    expect(out.author.name).toBe('')
+  })
+})

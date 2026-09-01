@@ -3,8 +3,8 @@ import {
   isSupabaseConfigured,
   SUPABASE_CONFIG_ERROR,
   supabase,
-} from '../../lib/supabase/client'
-import { AuthContext, type AuthState } from './auth'
+} from './supabase/client'
+import { AuthContext, type AuthState } from './auth-context'
 
 async function fetchIsAdmin(): Promise<boolean> {
   const { data, error } = await supabase.rpc('is_admin')
@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false)
     }
 
-    bootstrap()
+    void bootstrap()
 
     if (!isSupabaseConfigured) {
       return () => {

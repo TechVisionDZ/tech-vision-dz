@@ -10,6 +10,7 @@ import {
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { DEFAULT_LANGUAGE } from '../lib/locale'
 
 export function CategoryPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -22,9 +23,9 @@ export function CategoryPage() {
     async function load() {
       try {
         const [categoryRow, articleRows] = await Promise.all([
-          slug ? getPublishedCategoryBySlug(slug, 'ar') : Promise.resolve(null),
+          slug ? getPublishedCategoryBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
           slug
-            ? getPublishedArticlesByCategory(slug, 'ar')
+            ? getPublishedArticlesByCategory(slug, DEFAULT_LANGUAGE)
             : Promise.resolve([]),
         ])
         if (!active) return
@@ -78,10 +79,15 @@ export function CategoryPage() {
         {categoryArticles.length === 0 ? (
           <p className="empty-state">لا توجد مقالات في هذا التصنيف بعد.</p>
         ) : (
-          <div className="grid grid--3">
-            {categoryArticles.map((article) => (
-              <ArticleCard key={article.slug} article={article} />
-            ))}
+          <div className="listing">
+            <ArticleCard article={categoryArticles[0]} variant="standard-wide" />
+            {categoryArticles.length > 1 && (
+              <div className="grid grid--3 listing__rest">
+                {categoryArticles.slice(1).map((article) => (
+                  <ArticleCard key={article.slug} article={article} />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </Container>
