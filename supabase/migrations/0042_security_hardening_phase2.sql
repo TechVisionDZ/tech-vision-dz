@@ -270,7 +270,7 @@ as
                     'slug',         t.slug
                 )
                 order by t.language_code
-            ) filter (where t.id is not null),
+            ) filter (where t.author_id is not null),
             '[]'::jsonb
         ) as author_translations
     from public.authors a

@@ -1,20 +1,24 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase/client'
 import { useAuth } from '../lib/auth'
+import { resolveLoginDestination } from '../../lib/auth-aal'
 
 export function AdminLoginPage() {
-  const { loading, session, isAdmin, signIn, signOut } = useAuth()
+  const { loading, session, isAdmin, signIn } = useAuth()
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [loginIsAdmin, setLoginIsAdmin] = useState<boolean | null>(null)
 
-  if (!loading && session && isAdmin) {
-    return <Navigate to="/admin" replace />
+  // Route a signed-in visitor to their own area: admins to the CMS (/admin,
+  // where RequireAdmin enforces mandatory MFA), everyone else to their account.
+  // A normal user who lands here is never shown an admin 403 dead-end; they are
+  // redirected to the normal user destination instead.
+  if (!loading && session) {
+    return <Navigate to={resolveLoginDestination(isAdmin)} replace />
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -32,43 +36,10 @@ export function AdminLoginPage() {
         setError('تعذر التحقق من الصلاحيات. حاول مرة أخرى.')
         return
       }
-      setLoginIsAdmin(data === true)
-      if (data === true) {
-        navigate('/admin', { replace: true })
-      }
+      navigate(resolveLoginDestination(data === true), { replace: true })
     } finally {
       setSubmitting(false)
     }
-  }
-
-  const showUnauthorized =
-    (loginIsAdmin === false || (!loading && session && !isAdmin)) &&
-    session
-
-  if (showUnauthorized) {
-    return (
-      <div className="admin-auth">
-        <div className="admin-auth__card admin-unauthorized">
-          <p className="admin-unauthorized__code">403</p>
-          <h1>غير مصرح لك بالدخول</h1>
-          <p className="admin-unauthorized__message">
-            تم تسجيل الدخول بنجاح، لكن هذا الحساب لا يملك صلاحيات الإدارة.
-          </p>
-          <div className="admin-unauthorized__actions">
-            <button
-              type="button"
-              className="admin-btn admin-btn--primary"
-              onClick={() => void signOut()}
-            >
-              تسجيل الخروج
-            </button>
-            <Link to="/" className="admin-btn admin-btn--secondary">
-              العودة إلى الموقع
-            </Link>
-          </div>
-        </div>
-      </div>
-    )
   }
 
   return (
