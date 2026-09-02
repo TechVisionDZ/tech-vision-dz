@@ -9,7 +9,7 @@
   max-width: var(--container-max-narrow);
 }
 
-/* ==== Buttons ==== */
+/* ==== Buttons — Dynamic Wave ==== */
 .button {
   display: inline-flex;
   align-items: center;
@@ -24,11 +24,11 @@
   line-height: 1.4;
   text-decoration: none;
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .button:hover {
@@ -40,22 +40,21 @@
 }
 
 .button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
   box-shadow: none;
 }
 
 .button--primary {
-  background-color: var(--color-primary);
+  background: var(--gradient-wave-1);
   color: var(--color-primary-contrast);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--glass-shadow-sm), 0 0 20px rgba(0, 144, 255, 0.15);
 }
 
 .button--primary:hover:not(:disabled) {
-  background-color: var(--color-primary-hover);
   color: var(--color-primary-contrast);
   transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--glass-shadow-md), 0 0 30px rgba(0, 144, 255, 0.2);
 }
 
 .button--secondary {
@@ -67,8 +66,8 @@
 
 .button--secondary:hover:not(:disabled) {
   background-color: var(--color-surface-hover);
-  border-color: var(--color-text-muted);
-  color: var(--color-text);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
   transform: translateY(-1px);
   box-shadow: var(--shadow-md);
 }
