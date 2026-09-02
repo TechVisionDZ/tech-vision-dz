@@ -99,6 +99,23 @@ export async function updateOwnDisplayName(displayName: string): Promise<void> {
   }
 }
 
+export async function updateOwnAvatarUrl(avatarUrl: string | null): Promise<void> {
+  const user = supabase.auth.getUser()
+  const session = (await user).data.user
+  if (!session?.id) {
+    return
+  }
+  // avatar_url is already protected by profiles_update_own (0004) and is in the
+  // column-limited UPDATE grant (0025); passing null clears it (default avatar).
+  const { error } = await supabase
+    .from('profiles')
+    .update({ avatar_url: avatarUrl })
+    .eq('id', session.id)
+  if (error) {
+    throw error
+  }
+}
+
 // ---------------------------------------------------------------------------
 // MFA (TOTP / authenticator apps)
 // ---------------------------------------------------------------------------
