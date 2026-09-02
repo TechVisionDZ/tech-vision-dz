@@ -50,7 +50,8 @@
       Minimal client-side CSP hardening. A full policy (script-src, connect-src
       for Supabase, img-src for media/fonts) must be enforced via response
       headers at the reverse proxy / hosting layer, since a strict meta-tag CSP
-      would break Vite dev HMR. These directives are safe in dev and prod.
+      would break Vite dev HMR. The production header set lives in
+      deploy/security-headers.conf. These directives are safe in dev and prod.
     -->
     <meta
       http-equiv="Content-Security-Policy"

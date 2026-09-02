@@ -6,7 +6,22 @@ import type {
   EditorTagOption,
 } from '../../lib/adminQueries'
 import type { EditorFormState, EditorTranslation, LanguageOption } from './types'
-import { getPublicMediaUrl } from '../../../lib/supabase/storage'
+import {
+  ALLOWED_MEDIA_MIME_TYPES,
+  getPublicMediaUrl,
+} from '../../../lib/supabase/storage'
+
+// Accept strings derived from the storage bucket allowlist (migrations
+// 0022/0041) so the picker only offers files the upload layer will accept.
+const IMAGE_ACCEPT = ALLOWED_MEDIA_MIME_TYPES.filter((t) =>
+  t.startsWith('image/'),
+).join(',')
+const VIDEO_ACCEPT = ALLOWED_MEDIA_MIME_TYPES.filter((t) =>
+  t.startsWith('video/'),
+).join(',')
+const FILE_ACCEPT = ALLOWED_MEDIA_MIME_TYPES.filter(
+  (t) => !t.startsWith('image/') && !t.startsWith('video/'),
+).join(',')
 
 interface ArticleEditorFormProps {
   languages: LanguageOption[]
@@ -219,7 +234,7 @@ export function ArticleEditorForm({
               {mediaUploading ? 'جاري الرفع...' : 'رفع صورة'}
               <input
                 type="file"
-                accept="image/*"
+                accept={IMAGE_ACCEPT}
                 hidden
                 disabled={mediaUploading}
                 onChange={(e) => {
@@ -258,12 +273,14 @@ export function ArticleEditorForm({
             <input
               className="admin-field__control"
               dir="ltr"
+              type="url"
               placeholder="https://www.youtube.com/watch?v=..."
               value={state.videoUrl}
               onChange={(e) => updateField({ videoUrl: e.target.value })}
             />
             <span className="admin-field__hint">
-              رابط يوتيوب أو mp4 مباشر. عند تعبئته يُعرض بدلاً من الفيديو المرفوع.
+              رابط يوتيوب أو mp4 مباشر (يبدأ بـ https:// فقط). عند تعبئته يُعرض
+              بدلاً من الفيديو المرفوع.
             </span>
           </div>
           <div className="admin-field">
@@ -285,7 +302,7 @@ export function ArticleEditorForm({
                 {mediaUploading ? 'جاري الرفع...' : 'رفع فيديو'}
                 <input
                   type="file"
-                  accept="video/*"
+                  accept={VIDEO_ACCEPT}
                   hidden
                   disabled={mediaUploading}
                   onChange={(e) => {
@@ -333,10 +350,14 @@ export function ArticleEditorForm({
             <input
               className="admin-field__control"
               dir="ltr"
+              type="url"
               placeholder="https://..."
               value={state.downloadUrl}
               onChange={(e) => updateField({ downloadUrl: e.target.value })}
             />
+            <span className="admin-field__hint">
+              رابط التحميل الخارجي (يبدأ بـ https:// فقط).
+            </span>
           </div>
           <div className="admin-field">
             <span className="admin-field__label">ملف التحميل</span>
@@ -357,6 +378,7 @@ export function ArticleEditorForm({
                 {mediaUploading ? 'جاري الرفع...' : 'رفع ملف'}
                 <input
                   type="file"
+                  accept={FILE_ACCEPT}
                   hidden
                   disabled={mediaUploading}
                   onChange={(e) => {
