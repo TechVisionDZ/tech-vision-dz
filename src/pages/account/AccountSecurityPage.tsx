@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   getUserMfaEnabled,
   getMfaFactors,
@@ -9,6 +10,7 @@ import {
 } from '../../lib/user-auth'
 import { isValidPassword } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
+import { resolveRedirectDestination } from '../../lib/auth-aal'
 
 interface FactorRow {
   id: string
@@ -19,6 +21,26 @@ interface FactorRow {
 
 export function AccountSecurityPage() {
   usePageMeta({ title: 'الأمان', canonicalPath: '/account/security' })
+
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  // When RequireAdmin redirects an un-enrolled admin here, mfaRequired is set.
+  // On successful enrollment the admin is returned to the original admin route;
+  // regular account visits stay on the page as before.
+  const requestState = location.state as
+    | { from?: unknown; mfaRequired?: boolean }
+    | null
+  const forcedEnrollment = requestState?.mfaRequired === true
+  const enrollmentSource = useMemo(
+    () =>
+      resolveRedirectDestination(
+        location.state,
+        new URLSearchParams(location.search),
+        '/admin',
+      ),
+    [location.state, location.search],
+  )
 
   const [mfaEnabled, setMfaEnabled] = useState(false)
   const [factors, setFactors] = useState<FactorRow[]>([])
@@ -120,6 +142,13 @@ export function AccountSecurityPage() {
     setVerifyCode('')
     await applyMfaState()
     setMfaMsg({ type: 'success', text: 'تم تفعيل المصادقة الثنائية.' })
+
+    // Forced (admin) enrollment: return to the admin destination. RequireAdmin
+    // re-evaluates the session AAL on arrival and sends the admin through the
+    // MFA step-up challenge if AAL2 has not been reached yet.
+    if (forcedEnrollment) {
+      navigate(enrollmentSource, { replace: true })
+    }
   }
 
   async function handleRevoke(id: string) {
@@ -186,6 +215,15 @@ export function AccountSecurityPage() {
 
       <section className="account-card">
         <h2 className="account-card__title">المصادقة الثنائية (MFA)</h2>
+
+        {forcedEnrollment && (
+          <p
+            className="auth-form__message auth-form__message--warning"
+            role="alert"
+          >
+            تفعيل المصادقة الثنائية (MFA) مطلوب للوصول إلى لوحة الإدارة.
+          </p>
+        )}
 
         {loadingMfa ? (
           <p className="empty-state">جاري التحميل...</p>

@@ -116,6 +116,7 @@ const adminGuardRoutes = (
     </Route>
     <Route path="/admin/login" element={<div>ADMIN_LOGIN</div>} />
     <Route path="/auth/mfa" element={<div>MFA_CHALLENGE</div>} />
+    <Route path="/account/security" element={<div>MFA_ENROLLMENT</div>} />
   </Routes>
 )
 
@@ -135,13 +136,24 @@ describe('RequireAdmin (admin MFA enforcement)', () => {
     expect(screen.queryByText('ADMIN_DASHBOARD')).not.toBeInTheDocument()
   })
 
-  it('lets an admin without enrolled MFA through at AAL1 (staged rollout, no lockout)', () => {
+  it('blocks an admin without enrolled MFA from the CMS and sends them to the MFA enrollment flow', () => {
     renderWithAuth(
       adminGuardRoutes,
       makeAuthState({ isAdmin: true, aal: 'aal1', nextAal: 'aal1' }),
       ['/admin'],
     )
-    expect(screen.getByText('ADMIN_DASHBOARD')).toBeInTheDocument()
+    expect(screen.getByText('MFA_ENROLLMENT')).toBeInTheDocument()
+    expect(screen.queryByText('ADMIN_DASHBOARD')).not.toBeInTheDocument()
+  })
+
+  it('never bounces an admin away from the one-time MFA enrollment route (no redirect loop)', () => {
+    renderWithAuth(
+      adminGuardRoutes,
+      makeAuthState({ isAdmin: true, aal: 'aal1', nextAal: 'aal1' }),
+      ['/account/security'],
+    )
+    expect(screen.getByText('MFA_ENROLLMENT')).toBeInTheDocument()
+    expect(screen.queryByText('MFA_CHALLENGE')).not.toBeInTheDocument()
   })
 
   it('forces an enrolled admin at AAL1 to the MFA challenge (no bypass)', () => {
@@ -173,6 +185,7 @@ const accountRoutes = (
     <Route path="/account" element={<AccountLayout />}>
       <Route index element={<div>ACCOUNT_OVERVIEW</div>} />
       <Route path="saved" element={<div>ACCOUNT_SAVED</div>} />
+      <Route path="security" element={<div>MFA_ENROLLMENT</div>} />
     </Route>
     <Route path="/auth/login" element={<div>LOGIN_PAGE</div>} />
     <Route path="/auth/mfa" element={<div>MFA_CHALLENGE</div>} />
@@ -211,5 +224,14 @@ describe('AccountLayout (user route protection)', () => {
       ['/account'],
     )
     expect(screen.getByText('ACCOUNT_OVERVIEW')).toBeInTheDocument()
+  })
+
+  it('keeps the MFA enrollment route reachable for an admin with no MFA enrolled', () => {
+    renderWithAuth(
+      accountRoutes,
+      makeAuthState({ isAdmin: true, aal: 'aal1', nextAal: 'aal1' }),
+      ['/account/security'],
+    )
+    expect(screen.getByText('MFA_ENROLLMENT')).toBeInTheDocument()
   })
 })

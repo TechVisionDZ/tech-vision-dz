@@ -1179,6 +1179,11 @@ a.article__tag:hover {
   color: #b42318;
 }
 
+.auth-form__message--warning {
+  background-color: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+}
+
 .auth-form__submit {
   width: 100%;
 }

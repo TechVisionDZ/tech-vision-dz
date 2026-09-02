@@ -7,18 +7,20 @@ import { UnauthorizedPage } from '../pages/UnauthorizedPage'
 //   1. An authenticated session is required.
 //   2. Admin authorization (is_admin) is required — a normal user can NEVER
 //      reach /admin, even at AAL2.
-//   3. If the admin has an MFA factor enrolled (nextAal === 'aal2') the session
-//      must have reached AAL2, otherwise they are sent to the MFA challenge.
+//   3. Mandatory MFA: an admin MUST have a verified MFA factor enrolled AND the
+//      current session must be at AAL2 before the CMS is reachable.
 //
-// This preserves admin authorization as its own check and implements MFA in a
-// staged, safe way: only admins who have already enrolled+verified a factor are
-// forced to complete MFA. An admin with no enrolled MFA keeps working at AAL1,
-// so existing admins are never locked out before they can enroll.
+//      - No factor enrolled (nextAal === 'aal1'): redirected to the existing
+//        /account/security MFA enrollment flow. That route is not MFA-gated for
+//        un-enrolled users, so there is no lockout or redirect loop.
+//      - Factor enrolled but session at AAL1: redirected to the MFA step-up
+//        challenge (/auth/mfa), which promotes the session to AAL2.
 //
-// Until the AAL check resolves (the initial async getAuthenticatorAssuranceLevel
-// call after login), the guard shows a loading state rather than either
-// rendering children or redirecting. This eliminates any transient permission
-// window between sign-in and AAL resolution.
+// The AAL comes from Supabase Auth (getAuthenticatorAssuranceLevel), never from
+// a client flag, so direct navigation to /admin cannot bypass the gate. Until
+// the AAL check resolves (the initial async call after login), the guard shows
+// a loading state rather than either rendering children or redirecting, which
+// eliminates any transient permission window between sign-in and AAL resolution.
 export function RequireAdmin() {
   const { loading, session, isAdmin, nextAal, aal } = useAuth()
   const location = useLocation()
@@ -52,10 +54,28 @@ export function RequireAdmin() {
     )
   }
 
+  // An admin without a verified MFA factor must enroll before using the CMS.
+  // The /account/security page hosts the existing TOTP enrollment flow and is
+  // reachable at AAL1, so an un-enrolled admin is never locked out or caught in
+  // a redirect loop. The original admin destination is preserved so the admin is
+  // returned there once MFA is satisfied and RequireAdmin re-evaluates on entry.
+  if (nextAal === 'aal1') {
+    return (
+      <Navigate
+        to="/account/security"
+        replace
+        state={{
+          from: location.pathname + location.search,
+          mfaRequired: true,
+        }}
+      />
+    )
+  }
+
   // Admin has enrolled MFA: the session must be at AAL2. Direct navigation to
   // /admin (or any sub-route) cannot bypass this because it is derived from the
   // Supabase Auth session assurance level, not a client flag.
-  if (nextAal === 'aal2' && aal !== 'aal2') {
+  if (aal !== 'aal2') {
     return (
       <Navigate
         to="/auth/mfa"
