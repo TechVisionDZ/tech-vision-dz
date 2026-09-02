@@ -7,6 +7,7 @@ export function NotFoundPage() {
   usePageMeta({
     title: 'الصفحة غير موجودة',
     description: 'عذراً، لم نتمكن من العثور على الصفحة التي تبحث عنها.',
+    robots: 'noindex,follow',
   })
 
   return (

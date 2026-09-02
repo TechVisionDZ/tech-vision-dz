@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 
+# Generated sitemap (built by `npm run sitemap` from VITE_SITE_URL). Regenerate
+# at deployment time so production URLs reflect the final hostname.
+public/sitemap.xml
+
 # Environment / secrets — never commit real values
 *.local
 .env

@@ -58,20 +58,28 @@
       content="object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
     />
     <title>TECH VISION DZ</title>
+    <!--
+      The meta/link tags below carry the `data-seo` marker so the runtime SEO
+      manager (src/lib/usePageMeta.ts) can rebuild this head block on each
+      navigation without leaving stale or duplicate tags. They serve as the
+      initial no-JS baseline.
+    -->
     <meta
+      data-seo="1"
       name="description"
       content="منصة إخبارية تقنية جزائرية تغطي آخر أخبار التكنولوجيا والذكاء الاصطناعي والشركات الناشئة."
     />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="TECH VISION DZ" />
-    <meta property="og:title" content="TECH VISION DZ" />
+    <meta data-seo="1" property="og:type" content="website" />
+    <meta data-seo="1" property="og:site_name" content="TECH VISION DZ" />
+    <meta data-seo="1" property="og:title" content="TECH VISION DZ" />
     <meta
+      data-seo="1"
       property="og:description"
       content="منصة إخبارية تقنية جزائرية تغطي آخر أخبار التكنولوجيا والذكاء الاصطناعي والشركات الناشئة."
     />
-    <meta property="og:locale" content="ar_DZ" />
-    <meta property="og:image" content="/favicon.png" />
-    <meta name="twitter:card" content="summary" />
+    <meta data-seo="1" property="og:locale" content="ar_DZ" />
+    <meta data-seo="1" property="og:image" content="/favicon.png" />
+    <meta data-seo="1" name="twitter:card" content="summary" />
   </head>
   <body>
     <div id="root"></div>

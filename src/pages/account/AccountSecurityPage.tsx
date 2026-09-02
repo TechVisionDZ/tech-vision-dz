@@ -20,7 +20,7 @@ interface FactorRow {
 }
 
 export function AccountSecurityPage() {
-  usePageMeta({ title: 'الأمان', canonicalPath: '/account/security' })
+  usePageMeta({ title: 'الأمان', robots: 'noindex,follow' })
 
   const location = useLocation()
   const navigate = useNavigate()

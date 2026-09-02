@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
-import { SectionHeading } from '../components/SectionHeading'
+import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/Container'
 import { Button } from '../components/Button'
 import type { Article } from '../types'
@@ -61,13 +61,13 @@ export function SearchPage() {
     description: currentQuery
       ? `نتائج البحث عن "${currentQuery}" في المقالات والأخبار`
       : 'ابحث في المقالات والأخبار',
-    canonicalPath: `/search${currentQuery ? `?q=${encodeURIComponent(currentQuery)}` : ''}`,
+    robots: 'noindex,follow',
   })
 
   return (
     <div className="page-section">
       <Container>
-        <SectionHeading title="البحث" description="ابحث في المقالات والأخبار" />
+        <PageTitle title="البحث" description="ابحث في المقالات والأخبار" />
 
         <form className="search-form" onSubmit={handleSubmit} role="search">
           <input

@@ -1,5 +1,6 @@
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { usePageMeta } from '../../lib/usePageMeta'
 
 const adminNav = [
   { label: 'لوحة التحكم', to: '/admin' },
@@ -18,6 +19,7 @@ const adminNav = [
 
 export function AdminLayout() {
   const { session, signOut } = useAuth()
+  usePageMeta({ title: 'لوحة التحكم', robots: 'noindex,follow' })
 
   return (
     <div className="admin-shell">

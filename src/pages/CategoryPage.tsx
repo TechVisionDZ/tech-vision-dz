@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
-import { SectionHeading } from '../components/SectionHeading'
+import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/Container'
 import type { Article, Category } from '../types'
 import {
@@ -10,6 +10,7 @@ import {
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { categoryBreadcrumb } from '../lib/seo'
 import { DEFAULT_LANGUAGE } from '../lib/locale'
 
 export function CategoryPage() {
@@ -51,6 +52,7 @@ export function CategoryPage() {
           title: category.name,
           description: category.description || undefined,
           canonicalPath: `/category/${category.slug}`,
+          jsonLd: categoryBreadcrumb(category),
         }
       : {},
   )
@@ -72,7 +74,7 @@ export function CategoryPage() {
   return (
     <div className="page-section">
       <Container>
-        <SectionHeading
+        <PageTitle
           title={category.name}
           description={category.description}
         />

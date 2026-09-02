@@ -10,6 +10,7 @@ import {
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicAuthor } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { personSchema, breadcrumbSchema } from '../lib/seo'
 import { DEFAULT_LANGUAGE } from '../lib/locale'
 
 function AuthorAvatar({ author }: { author: Author }) {
@@ -70,6 +71,13 @@ export function AuthorPage() {
           title: author.name,
           description: author.bio || undefined,
           canonicalPath: `/author/${author.slug}`,
+          jsonLd: [
+            personSchema(author),
+            breadcrumbSchema([
+              { name: 'الرئيسية', path: '/' },
+              { name: author.name, path: `/author/${author.slug}` },
+            ]),
+          ],
         }
       : {},
   )

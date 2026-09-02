@@ -6,7 +6,7 @@ import { validateResetRequest } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
 
 export function ForgotPage() {
-  usePageMeta({ title: 'استعادة كلمة المرور', canonicalPath: '/auth/forgot' })
+  usePageMeta({ title: 'استعادة كلمة المرور', robots: 'noindex,follow' })
   const { loading, session } = useAuth()
 
   const [email, setEmail] = useState('')

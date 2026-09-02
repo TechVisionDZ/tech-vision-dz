@@ -16,8 +16,14 @@ import {
 import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
 import { resolveLanguage } from '../lib/locale'
+import { useSite } from '../lib/site'
+import { PageTitle } from '../components/PageTitle'
+import { webSiteSchema, organizationSchema } from '../lib/seo'
+import { absoluteUrl } from '../lib/origin'
 
 export function HomePage() {
+  const { settings } = useSite()
+  const siteName = settings.site_name || 'TECH VISION DZ'
   const [searchParams] = useSearchParams()
   const lang = resolveLanguage(searchParams.get('lang'))
   const [articles, setArticles] = useState<Article[]>([])
@@ -105,6 +111,10 @@ export function HomePage() {
     title: 'الرئيسية',
     description: 'أحدث أخبار التكنولوجيا والرقمية في الجزائر والعالم العربي',
     canonicalPath: '/',
+    jsonLd: [
+      webSiteSchema({ name: siteName, url: absoluteUrl('/') }),
+      organizationSchema(siteName, absoluteUrl('/')),
+    ],
   })
 
   if (!ready) {
@@ -126,6 +136,10 @@ export function HomePage() {
     <>
       <section className="hero-section" aria-label="أهم الأخبار">
         <Container>
+          <PageTitle
+            title={siteName}
+            description={settings.tagline ?? undefined}
+          />
           {hero ? (
             <div className="hero-editorial">
               <ArticleCard article={hero} variant="featured" />

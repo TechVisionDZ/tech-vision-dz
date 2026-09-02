@@ -3,10 +3,12 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase/client'
 import { useAuth } from '../lib/auth'
 import { resolveLoginDestination } from '../../lib/auth-aal'
+import { usePageMeta } from '../../lib/usePageMeta'
 
 export function AdminLoginPage() {
   const { loading, session, isAdmin, signIn } = useAuth()
   const navigate = useNavigate()
+  usePageMeta({ title: 'تسجيل الدخول | لوحة التحكم', robots: 'noindex,follow' })
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

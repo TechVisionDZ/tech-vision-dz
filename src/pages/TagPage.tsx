@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
-import { SectionHeading } from '../components/SectionHeading'
+import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/Container'
 import type { Article } from '../types'
 import type { PublicTag } from '../lib/supabase/types'
@@ -11,6 +11,7 @@ import {
 } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { breadcrumbSchema } from '../lib/seo'
 import { DEFAULT_LANGUAGE } from '../lib/locale'
 
 export function TagPage() {
@@ -50,7 +51,12 @@ export function TagPage() {
     tag
       ? {
           title: tag.label,
+          description: `أخبار ومقالات حول ${tag.label} على TECH VISION DZ`,
           canonicalPath: `/tag/${tag.slug}`,
+          jsonLd: breadcrumbSchema([
+            { name: 'الرئيسية', path: '/' },
+            { name: tag.label, path: `/tag/${tag.slug}` },
+          ]),
         }
       : {},
   )
@@ -72,7 +78,7 @@ export function TagPage() {
   return (
     <div className="page-section">
       <Container>
-        <SectionHeading title={tag.label} />
+        <PageTitle title={tag.label} />
         {tagArticles.length === 0 ? (
           <p className="empty-state">لا توجد مقالات تحت هذا الوسم بعد.</p>
         ) : (

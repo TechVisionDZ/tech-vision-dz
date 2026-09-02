@@ -6,7 +6,7 @@ import { isValidPassword } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
 
 export function RecoverPage() {
-  usePageMeta({ title: 'تعيين كلمة المرور', canonicalPath: '/account/recover' })
+  usePageMeta({ title: 'تعيين كلمة المرور', robots: 'noindex,follow' })
   const { loading, session } = useAuth()
   const navigate = useNavigate()
 

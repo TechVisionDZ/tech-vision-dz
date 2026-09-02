@@ -9,13 +9,18 @@ import { getPublishedArticleBySlug } from '../lib/supabase/queries'
 import { trackArticleView } from '../lib/viewTracker'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
+import { useSite } from '../lib/site'
+import { newsArticleSchema, articleBreadcrumb } from '../lib/seo'
+import { canonicalUrl } from '../lib/origin'
 import { DEFAULT_LANGUAGE } from '../lib/locale'
 
 export function ArticlePage() {
   const { slug } = useParams<{ slug: string }>()
+  const { settings } = useSite()
   const [rawArticle, setRawArticle] = useState<PublicArticle | null>(null)
   const [article, setArticle] = useState<Article | null>(null)
   const [ready, setReady] = useState(false)
+  const siteName = settings.site_name || 'TECH VISION DZ'
 
   useEffect(() => {
     let active = true
@@ -51,6 +56,31 @@ export function ArticlePage() {
           title: article.title,
           description: article.excerpt || undefined,
           canonicalPath: `/article/${article.slug}`,
+          ogType: 'article',
+          twitterCard: 'summary_large_image',
+          ogImage:
+            /^https?:\/\//i.test(article.coverImage)
+              ? article.coverImage
+              : undefined,
+          jsonLd: [
+            newsArticleSchema({
+              title: article.title,
+              description: article.excerpt || undefined,
+              image:
+                /^https?:\/\//i.test(article.coverImage)
+                  ? article.coverImage
+                  : undefined,
+              datePublished: article.publishedAt || undefined,
+              authorName: article.author.name || undefined,
+              authorUrl: article.author.slug
+                ? canonicalUrl(`/author/${article.author.slug}`)
+                : undefined,
+              publisherName: siteName,
+              publisherUrl: canonicalUrl('/'),
+              mainEntityOfPage: canonicalUrl(`/article/${article.slug}`),
+            }),
+            articleBreadcrumb(article, article.category),
+          ],
         }
       : {},
   )

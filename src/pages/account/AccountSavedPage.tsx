@@ -17,7 +17,7 @@ interface SavedRow {
 }
 
 export function AccountSavedPage() {
-  usePageMeta({ title: 'المقالات المحفوظة', canonicalPath: '/account/saved' })
+  usePageMeta({ title: 'المقالات المحفوظة', robots: 'noindex,follow' })
   const [rows, setRows] = useState<SavedRow[] | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
 

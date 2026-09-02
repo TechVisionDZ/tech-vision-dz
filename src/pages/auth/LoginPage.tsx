@@ -7,7 +7,7 @@ import { validateLogin } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
 
 export function LoginPage() {
-  usePageMeta({ title: 'تسجيل الدخول', canonicalPath: '/auth/login' })
+  usePageMeta({ title: 'تسجيل الدخول', robots: 'noindex,follow' })
   const { loading, session, isAdmin, aal, nextAal } = useAuth()
   const location = useLocation()
 

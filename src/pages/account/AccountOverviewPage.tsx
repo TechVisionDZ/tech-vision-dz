@@ -21,7 +21,7 @@ interface ProfileRow {
 }
 
 export function AccountOverviewPage() {
-  usePageMeta({ title: 'حسابي', canonicalPath: '/account' })
+  usePageMeta({ title: 'حسابي', robots: 'noindex,follow' })
   const { session, isAdmin, signOut } = useAuth()
 
   const [profile, setProfile] = useState<ProfileRow | null>(null)

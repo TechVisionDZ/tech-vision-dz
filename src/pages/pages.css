@@ -5,6 +5,37 @@
   background-color: var(--color-bg);
 }
 
+/* Primary page H1 for listing/index pages. Reuses the section-heading visual
+   language so it reads consistently with the rest of the page. */
+.page-title {
+  position: relative;
+  padding-inline-start: var(--space-4);
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-block-end: var(--space-6);
+}
+
+.page-title::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.1em;
+  inset-block-end: 0.1em;
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--gradient-wave-1);
+  box-shadow: 0 0 12px var(--color-primary-glow);
+}
+
+.page-title__description {
+  color: var(--color-text-muted);
+  margin-block-start: var(--space-2);
+  max-inline-size: 40rem;
+  line-height: 1.7;
+  font-size: 0.9375rem;
+}
+
 .page-section {
   padding-block: var(--space-7);
 }

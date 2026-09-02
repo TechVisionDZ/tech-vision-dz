@@ -6,7 +6,7 @@ import { resolveRedirectDestination } from '../../lib/auth-aal'
 import { usePageMeta } from '../../lib/usePageMeta'
 
 export function MfaChallengePage() {
-  usePageMeta({ title: 'التحقق بخطوتين', canonicalPath: '/auth/mfa' })
+  usePageMeta({ title: 'التحقق بخطوتين', robots: 'noindex,follow' })
   const { loading, session, mfaNeeded, aal, nextAal, signOut } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

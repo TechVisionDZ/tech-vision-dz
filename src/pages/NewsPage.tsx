@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArticleCard } from '../components/ArticleCard'
-import { SectionHeading } from '../components/SectionHeading'
 import { Container } from '../components/Container'
+import { PageTitle } from '../components/PageTitle'
 import type { Article } from '../types'
 import { getPublishedArticles } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
@@ -39,7 +39,7 @@ export function NewsPage() {
   return (
     <div className="page-section">
       <Container>
-        <SectionHeading
+        <PageTitle
           title="جميع الأخبار"
           description="آخر المستجدات التقنية في الجزائر والعالم"
         />

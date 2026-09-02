@@ -6,7 +6,7 @@ import { validateSignUp } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
 
 export function RegisterPage() {
-  usePageMeta({ title: 'إنشاء حساب', canonicalPath: '/auth/register' })
+  usePageMeta({ title: 'إنشاء حساب', robots: 'noindex,follow' })
   const { loading, session } = useAuth()
 
   const [displayName, setDisplayName] = useState('')
