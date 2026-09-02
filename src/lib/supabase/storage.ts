@@ -2,6 +2,19 @@ import { supabase } from './client'
 
 export const MEDIA_BUCKET = 'media'
 
+// Mirror of the bucket's allowed_mime_types in migration 0041. Kept in sync so
+// the admin upload picker only offers files the storage layer will accept.
+export const ALLOWED_MEDIA_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'video/mp4',
+  'video/webm',
+  'application/pdf',
+  'application/zip',
+]
+
 export type MediaKind = 'image' | 'video' | 'file'
 
 // Build the public URL of an object in the media bucket. The bucket is public

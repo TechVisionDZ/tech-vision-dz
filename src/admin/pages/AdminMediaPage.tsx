@@ -15,7 +15,10 @@ import {
   AdminPageHeader,
 } from '../components/AdminState'
 import { formatDateTime, formatBytes } from '../lib/format'
-import { getPublicMediaUrl } from '../../lib/supabase/storage'
+import {
+  ALLOWED_MEDIA_MIME_TYPES,
+  getPublicMediaUrl,
+} from '../../lib/supabase/storage'
 
 interface Message {
   type: 'success' | 'error'
@@ -140,6 +143,7 @@ export function AdminMediaPage() {
           <input
             ref={fileInputRef}
             type="file"
+            accept={ALLOWED_MEDIA_MIME_TYPES.join(',')}
             multiple
             hidden
             onChange={(e) => void handleUpload(e.target.files)}
