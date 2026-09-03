@@ -1121,7 +1121,7 @@ async function saveTranslations(
       .from('article_translations')
       .delete()
       .eq('article_id', articleId)
-      .not('language_code', 'in', codes)
+      .notIn('language_code', codes)
     if (del) {
       throw del
     }
@@ -1584,7 +1584,7 @@ async function applyTranslationChanges(args: {
       .from(args.table)
       .delete()
       .eq(args.ownerKey, args.ownerId)
-      .not('language_code', 'in', codes)
+      .notIn('language_code', codes)
     for (const code of args.protectedCodes ?? []) {
       deleteQuery = deleteQuery.not('language_code', 'eq', code)
     }
