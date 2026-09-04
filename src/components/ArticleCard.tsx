@@ -14,6 +14,7 @@ export function ArticleCard({
   variant = 'default',
 }: ArticleCardProps) {
   const textOnly = variant === 'text'
+  const titleAlt = article.title || article.excerpt || 'صورة المقال'
 
   if (textOnly) {
     return (
@@ -35,10 +36,14 @@ export function ArticleCard({
     <article className="article-card" data-variant={variant}>
       {variant === 'featured' || variant === 'standard-wide' ? (
         <>
-          <Link to={`/article/${article.slug}`} className="article-card__media">
+          <Link
+            to={`/article/${article.slug}`}
+            className="article-card__media"
+            aria-label={titleAlt}
+          >
             <img
               src={article.coverImage}
-              alt={article.title}
+              alt={titleAlt}
               loading="lazy"
               onError={(e) => onCoverImageError(e, article.slug)}
               className="article-card__image"
@@ -57,10 +62,14 @@ export function ArticleCard({
         </>
       ) : (
         <>
-          <Link to={`/article/${article.slug}`} className="article-card__media">
+          <Link
+            to={`/article/${article.slug}`}
+            className="article-card__media"
+            aria-label={titleAlt}
+          >
             <img
               src={article.coverImage}
-              alt={article.title}
+              alt={titleAlt}
               loading="lazy"
               onError={(e) => onCoverImageError(e, article.slug)}
               className="article-card__image"

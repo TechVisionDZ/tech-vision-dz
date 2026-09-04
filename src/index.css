@@ -4,6 +4,11 @@
   --font-arabic: 'IBM Plex Sans Arabic', 'Segoe UI', 'Tahoma', system-ui,
     sans-serif;
 
+  /* Direction sign: -1 moves a hover nudge "inline-start", +1 "inline-end".
+     RTL reads right-to-left (forward = left, negative translateX); LTR is the
+     opposite. Used by the category-card arrow hover nudge. */
+  --dir-sign: 1;
+
   /* Dynamic Wave — Deep Navy Foundation */
   --color-bg: #06080f;
   --color-bg-alt: #0a0e1a;
@@ -172,6 +177,7 @@ html {
 
 body {
   margin: 0;
+  overflow-x: clip;
   font-family: var(--font-arabic);
   font-size: 1rem;
   line-height: 1.75;
@@ -289,6 +295,10 @@ button {
   :root {
     --container-pad: 2rem;
   }
+}
+
+[dir='ltr'] {
+  --dir-sign: -1;
 }
 
 @media (prefers-reduced-motion: reduce) {

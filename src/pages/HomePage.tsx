@@ -232,7 +232,20 @@ export function HomePage() {
                   <p className="category-card__description">
                     {category.description}
                   </p>
-                  <span className="category-card__arrow" aria-hidden="true">←</span>
+                  <span className="category-card__arrow" aria-hidden="true">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </span>
                 </Link>
               ))}
             </div>

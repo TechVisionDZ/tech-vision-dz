@@ -68,26 +68,6 @@
   flex-shrink: 0;
 }
 
-.brand__logo--dark {
-  display: none;
-}
-
-[data-theme='light'] .brand__logo--light {
-  display: block;
-}
-
-[data-theme='light'] .brand__logo--dark {
-  display: none;
-}
-
-[data-theme='dark'] .brand__logo--light {
-  display: none;
-}
-
-[data-theme='dark'] .brand__logo--dark {
-  display: block;
-}
-
 .brand__mark {
   display: inline-flex;
   align-items: center;
@@ -105,6 +85,7 @@
   align-items: center;
   gap: var(--space-1);
   margin-inline-start: auto;
+  min-width: 0;
 }
 
 .header__link {
@@ -144,6 +125,13 @@
 @media (min-width: 52rem) {
   .header__nav {
     display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .header__nav::-webkit-scrollbar {
+    display: none;
   }
 
   .header__actions {
@@ -284,14 +272,14 @@
   inset-inline-start: 0;
   inset-block-start: -59px;
   width: 100%;
-  height: 60px;
-  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 1440 60' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M0,60 C360,0 720,20 1080,10 C1260,5 1380,25 1440,20 L1440,60 Z' fill='%230f1320'/%3E%3C/svg%3E") no-repeat center top;
+  height: clamp(52px, 5vw, 60px);
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 1440 60' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M0,60 C360,0 720,20 1080,10 C1260,5 1380,25 1440,20 L1440,60 Z' fill='%230f1320' opacity='0.9'/%3E%3Cpath d='M0,60 C420,46 780,52 1080,48 C1260,46 1380,50 1440,48 L1440,60 Z' fill='%2306080f' opacity='0.35'/%3E%3C/svg%3E") no-repeat center top;
   background-size: 100% 100%;
   pointer-events: none;
 }
 
 [data-theme='light'] .footer::before {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 1440 60' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M0,60 C360,0 720,20 1080,10 C1260,5 1380,25 1440,20 L1440,60 Z' fill='%23ffffff'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 1440 60' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M0,60 C360,0 720,20 1080,10 C1260,5 1380,25 1440,20 L1440,60 Z' fill='%23ffffff' opacity='0.9'/%3E%3Cpath d='M0,60 C420,46 780,52 1080,48 C1260,46 1380,50 1440,48 L1440,60 Z' fill='%23e4eaf2' opacity='0.4'/%3E%3C/svg%3E");
 }
 
 .footer__top {
@@ -676,9 +664,18 @@
   grid-template-columns: 1fr;
 }
 
+.article-card[data-variant='horizontal'] .article-card__media {
+  aspect-ratio: 16 / 7;
+}
+
 @media (min-width: 36rem) {
   .article-card[data-variant='horizontal'] {
     grid-template-columns: 12rem 1fr;
+  }
+
+  .article-card[data-variant='horizontal'] .article-card__media {
+    aspect-ratio: auto;
+    min-block-size: 100%;
   }
 }
 

@@ -58,18 +58,10 @@ export async function getPublishedTagBySlug(
   slug: string,
   languageCode = 'ar',
 ): Promise<PublicTag | null> {
-  // Direct single-row lookup using the embedded translation filter at the
-  // database level (avoids fetching the whole active-tag list in JS).
-  const { data, error } = await supabase
-    .from('tags')
-    .select(tagSelect)
-    .eq('is_active', true)
-    .eq('tag_translations.slug', slug)
-    .eq('tag_translations.language_code', languageCode)
-    .maybeSingle()
-
-  if (error) {
-    throw error
-  }
-  return data ? toPublicTag(data, languageCode) : null
+  // The embedded REST filter on tag_translations.slug is unreliable (ignored,
+  // returning multiple rows), which breaks .maybeSingle(). Resolve the slug in
+  // JavaScript from the active-tag list instead, matching the proven pattern
+  // used for categories and authors.
+  const tags = await getPublishedTags(languageCode)
+  return tags.find((tag) => tag.slug === slug) ?? null
 }

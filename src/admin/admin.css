@@ -541,6 +541,45 @@
   color: #6b7584;
 }
 
+/* Dark-theme badge adjustments: keep the light badges legible by using
+   translucent dark surfaces and brighter text instead of the light-only
+   pastel fills, which look washed out on the dark admin shell. */
+[data-theme='dark'] .admin-badge,
+[data-theme='dark'] .admin-badge--published,
+[data-theme='dark'] .admin-badge--approved,
+[data-theme='dark'] .admin-badge--confirmed {
+  background-color: rgba(34, 197, 94, 0.14);
+  color: #86efac;
+}
+
+[data-theme='dark'] .admin-badge--draft,
+[data-theme='dark'] .admin-badge--contact-read {
+  background-color: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .admin-badge--archived,
+[data-theme='dark'] .admin-badge--rejected,
+[data-theme='dark'] .admin-badge--banned {
+  background-color: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+}
+
+[data-theme='dark'] .admin-badge--pending {
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+
+[data-theme='dark'] .admin-badge--contact-new {
+  background-color: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .admin-badge--contact-archived {
+  background-color: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+}
+
 /* Loading / error / empty states */
 .admin-state {
   display: flex;
