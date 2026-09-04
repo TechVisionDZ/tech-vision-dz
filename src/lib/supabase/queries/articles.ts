@@ -400,36 +400,135 @@ export async function getFeaturedArticles(
   )
 }
 
+// Shape of the JSONB cards returned by the listing RPCs in migration 0052.
+// Only the article-card fields consumed by the listing pages are included
+// (no body, seo, video/software/download or non-cover media payload).
+interface RpcArticleCardDoc {
+  id: string
+  slug: string | null
+  title: string | null
+  excerpt: string | null
+  publishedAt: string | null
+  featured: boolean
+  readingTimeMinutes: number | null
+  viewsCount: number
+  category: {
+    id: string
+    slug: string
+    name: string
+    description: string | null
+  } | null
+  author: {
+    id: string
+    slug: string
+    name: string
+    avatarUrl: string | null
+  } | null
+  tags: { id: string; slug: string; label: string }[]
+  cover: {
+    storagePath: string | null
+    bucket: string | null
+    alt: string | null
+  } | null
+}
+
+// Maps the JSONB documents returned by the 0052 listing RPCs into the same
+// PublicArticle shape used by the listing pages. body/video/software are null
+// because article cards never render them; the pages only feed the result to
+// mapPublicArticle -> ArticleCard.
+function mapRpcArticleCards(data: RpcArticleCardDoc[]): PublicArticle[] {
+  const docs = Array.isArray(data) ? data : []
+  return docs.map((doc) => ({
+    id: doc.id,
+    slug: doc.slug ?? '',
+    title: doc.title ?? '',
+    excerpt: doc.excerpt ?? null,
+    body: null,
+    publishedAt: doc.publishedAt ?? '',
+    featured: doc.featured,
+    readingTimeMinutes: doc.readingTimeMinutes ?? null,
+    viewsCount: doc.viewsCount ?? 0,
+    category: doc.category
+      ? {
+          id: doc.category.id,
+          slug: doc.category.slug,
+          name: doc.category.name,
+          description: doc.category.description,
+        }
+      : null,
+    author: doc.author
+      ? {
+          id: doc.author.id,
+          slug: doc.author.slug,
+          name: doc.author.name,
+          bio: null,
+          avatarUrl: doc.author.avatarUrl,
+        }
+      : null,
+    tags: (doc.tags ?? []).map((tag) => ({
+      id: tag.id,
+      slug: tag.slug,
+      label: tag.label,
+    })),
+    cover: doc.cover
+      ? {
+          storagePath: doc.cover.storagePath,
+          bucket: doc.cover.bucket,
+          alt: doc.cover.alt,
+        }
+      : null,
+    video: null,
+    software: null,
+  }))
+}
+
 export async function getPublishedArticlesByCategory(
   categorySlug: string,
   languageCode = 'ar',
 ): Promise<PublicArticle[]> {
-  // The embedded REST filter on categories.category_translations.slug is
-  // unreliable (ignored, returning every article). Filter in JS instead.
-  const articles = await getPublishedArticles(languageCode)
-  return articles.filter((article) => article.category?.slug === categorySlug)
+  // Database-level card lookup via migration 0052. Resolves the localized
+  // category slug through category_translations and returns only published
+  // article cards in the requested language (avoids fetching the full corpus).
+  const { data, error } = await supabase.rpc(
+    'get_published_article_cards_by_category',
+    { p_slug: categorySlug, p_lang: languageCode },
+  )
+  if (error) {
+    throw error
+  }
+  return mapRpcArticleCards(data as RpcArticleCardDoc[])
 }
 
 export async function getPublishedArticlesByAuthor(
   authorSlug: string,
   languageCode = 'ar',
 ): Promise<PublicArticle[]> {
-  // The embedded REST filter on authors.author_translations.slug is
-  // unreliable (ignored, returning every article). Filter in JS instead.
-  const articles = await getPublishedArticles(languageCode)
-  return articles.filter((article) => article.author?.slug === authorSlug)
+  // Database-level card lookup via migration 0052 (localized author slug).
+  const { data, error } = await supabase.rpc(
+    'get_published_article_cards_by_author',
+    { p_slug: authorSlug, p_lang: languageCode },
+  )
+  if (error) {
+    throw error
+  }
+  return mapRpcArticleCards(data as RpcArticleCardDoc[])
 }
 
 export async function getPublishedArticlesByTag(
   tagSlug: string,
   languageCode = 'ar',
 ): Promise<PublicArticle[]> {
-  // The embedded REST filter on article_tags.tags.tag_translations.slug is
-  // unreliable (ignored, returning every article). Filter in JS instead.
-  const articles = await getPublishedArticles(languageCode)
-  return articles.filter((article) =>
-    article.tags.some((tag) => tag.slug === tagSlug),
+  // Database-level card lookup via migration 0052 (localized tag slug). The
+  // RPC uses EXISTS-based tag matching, so an article appears exactly once
+  // even when several of its tags match the requested slug.
+  const { data, error } = await supabase.rpc(
+    'get_published_article_cards_by_tag',
+    { p_slug: tagSlug, p_lang: languageCode },
   )
+  if (error) {
+    throw error
+  }
+  return mapRpcArticleCards(data as RpcArticleCardDoc[])
 }
 
 export async function incrementArticleViews(
