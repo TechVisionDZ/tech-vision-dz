@@ -14,7 +14,6 @@ vi.mock('../lib/user-auth', async (importOriginal) => {
     ...actual,
     loginUser: async () => ({ ok: true, error: null }),
     signInWithGoogle: (...args: unknown[]) => socialMock('google', ...args),
-    signInWithMicrosoft: (...args: unknown[]) => socialMock('azure', ...args),
   }
 })
 
@@ -50,14 +49,14 @@ describe('LoginPage social login buttons', () => {
     socialMock.mockResolvedValue({ error: null })
   })
 
-  it('renders a Google and a Microsoft button', () => {
+  it('renders a Google button and no Microsoft button', () => {
     renderPage()
     expect(
       screen.getByRole('button', { name: /المتابعة باستخدام Google/ }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /المتابعة باستخدام Microsoft/ }),
-    ).toBeInTheDocument()
+      screen.queryByRole('button', { name: /Microsoft/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('starts a Google OAuth flow on click', async () => {
@@ -70,17 +69,7 @@ describe('LoginPage social login buttons', () => {
     expect(socialMock.mock.calls[0][0]).toBe('google')
   })
 
-  it('starts a Microsoft OAuth flow on click', async () => {
-    socialMock.mockResolvedValue({ error: null })
-    renderPage()
-    fireEvent.click(
-      screen.getByRole('button', { name: /المتابعة باستخدام Microsoft/ }),
-    )
-    await waitFor(() => expect(socialMock).toHaveBeenCalledTimes(1))
-    expect(socialMock.mock.calls[0][0]).toBe('azure')
-  })
-
-  it('prevents repeated clicks while an OAuth flow is pending', async () => {
+  it('prevents repeated clicks while the OAuth flow is pending', async () => {
     let resolveOAuth: ((value: { error: string | null }) => void) | undefined
     socialMock.mockImplementation(
       () =>
@@ -93,11 +82,8 @@ describe('LoginPage social login buttons', () => {
       name: /المتابعة باستخدام Google/,
     })
     fireEvent.click(google)
-    // Both social buttons are disabled while a flow is pending.
+    // The Google button is disabled while its OAuth flow is pending.
     expect(google).toBeDisabled()
-    expect(
-      screen.getByRole('button', { name: /المتابعة باستخدام Microsoft/ }),
-    ).toBeDisabled()
     // Force the pending promise to settle so the test can finish cleanly.
     resolveOAuth?.({ error: null })
     await waitFor(() => expect(google).not.toBeDisabled())

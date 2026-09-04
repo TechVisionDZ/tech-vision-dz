@@ -2,11 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../lib/auth-context'
 import { resolveLoginDestination, resolveRedirectDestination } from '../../lib/auth-aal'
-import {
-  loginUser,
-  signInWithGoogle,
-  signInWithMicrosoft,
-} from '../../lib/user-auth'
+import { loginUser, signInWithGoogle } from '../../lib/user-auth'
 import { validateLogin } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
 import type { SocialProvider } from '../../lib/user-auth'
@@ -60,16 +56,11 @@ export function LoginPage() {
     }
   }
 
-  async function handleSocial(provider: SocialProvider) {
+  async function handleSocial() {
     setError(null)
-    setSocialPending(provider)
+    setSocialPending('google')
     try {
-      let result: { error: string | null }
-      if (provider === 'google') {
-        result = await signInWithGoogle()
-      } else {
-        result = await signInWithMicrosoft()
-      }
+      const result = await signInWithGoogle()
       if (result.error) {
         // Provider not yet configured, a network failure, or the user
         // cancelled. We never surface internal Supabase/provider details or any
@@ -142,7 +133,7 @@ export function LoginPage() {
             <button
               type="button"
               className="button button--secondary auth-social"
-              onClick={() => void handleSocial('google')}
+              onClick={() => void handleSocial()}
               disabled={socialPending !== null || submitting}
             >
               <svg className="auth-social__icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -164,21 +155,6 @@ export function LoginPage() {
                 />
               </svg>
               {socialPending === 'google' ? 'جاري التوجيه إلى Google...' : 'المتابعة باستخدام Google'}
-            </button>
-
-            <button
-              type="button"
-              className="button button--secondary auth-social"
-              onClick={() => void handleSocial('azure')}
-              disabled={socialPending !== null || submitting}
-            >
-              <svg className="auth-social__icon" viewBox="0 0 23 23" aria-hidden="true">
-                <path fill="#f35325" d="M0 0h11v11H0z" />
-                <path fill="#81bc06" d="M12 0h11v11H12z" />
-                <path fill="#05a6f0" d="M0 12h11v11H0z" />
-                <path fill="#ffba08" d="M12 12h11v11H12z" />
-              </svg>
-              {socialPending === 'azure' ? 'جاري التوجيه إلى Microsoft...' : 'المتابعة باستخدام Microsoft'}
             </button>
           </div>
 

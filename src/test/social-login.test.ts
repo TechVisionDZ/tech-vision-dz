@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
-import {
-  loginUser,
-  signInWithGoogle,
-  signInWithMicrosoft,
-} from '../lib/user-auth'
+import { loginUser, signInWithGoogle } from '../lib/user-auth'
 
 // Mock the Supabase client so the OAuth helpers can be exercised without any
 // real provider credentials or a live backend. The mock records every
@@ -38,16 +34,6 @@ describe('social login helpers', () => {
     expect(oauthMock).toHaveBeenCalledTimes(1)
     expect(oauthMock).toHaveBeenCalledWith(
       expect.objectContaining({ provider: 'google' }),
-    )
-  })
-
-  it('Microsoft starts an OAuth flow with provider azure', async () => {
-    oauthMock.mockResolvedValue({ data: { url: 'https://example.com' }, error: null })
-    const { error } = await signInWithMicrosoft()
-    expect(error).toBeNull()
-    expect(oauthMock).toHaveBeenCalledTimes(1)
-    expect(oauthMock).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: 'azure' }),
     )
   })
 
