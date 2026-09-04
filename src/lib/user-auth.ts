@@ -67,6 +67,37 @@ export async function loginUser(
   return error ? { ok: false, error: error.message } : { ok: true, error: null }
 }
 
+export type SocialProvider = 'google' | 'azure'
+
+export interface SocialLoginResult {
+  error: string | null
+}
+
+// Starts a Supabase OAuth (PKCE) flow for the given provider. The provider
+// identifiers match the installed supabase-js SDK ('google' for Google,
+// 'azure' for Microsoft Entra ID). Provider credentials are configured on the
+// Supabase dashboard, never in this codebase. The browser is redirected to the
+// provider and back; the existing session handling then takes over.
+async function startOAuth(
+  provider: SocialProvider,
+): Promise<SocialLoginResult> {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: originPath('/auth/login'),
+    },
+  })
+  return { error: error ? error.message : null }
+}
+
+export async function signInWithGoogle(): Promise<SocialLoginResult> {
+  return startOAuth('google')
+}
+
+export async function signInWithMicrosoft(): Promise<SocialLoginResult> {
+  return startOAuth('azure')
+}
+
 export async function requestPasswordReset(
   email: string,
 ): Promise<{ ok: boolean; error: string | null }> {

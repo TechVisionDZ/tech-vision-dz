@@ -1317,6 +1317,41 @@ a.article__tag:hover {
   width: 100%;
 }
 
+.auth-card__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.auth-card__divider::before,
+.auth-card__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--color-border);
+}
+
+.auth-social {
+  justify-content: center;
+  width: 100%;
+}
+
+.auth-social__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.auth-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block-start: 0;
+}
+
 .auth-card__alt {
   margin-block-start: var(--space-4);
   text-align: center;
@@ -1328,13 +1363,6 @@ a.article__tag:hover {
   text-align: center;
   color: var(--color-text-muted);
   font-size: 0.9063rem;
-}
-
-.auth-card__actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-block-start: var(--space-4);
 }
 
 /* ==== Account area ==== */
