@@ -4,10 +4,26 @@
 // it is not set, we fall back to the current `window.location.origin` so local
 // development (e.g. http://localhost:5173) keeps working without any config.
 // Falls back to an empty string outside a browser (SSR/prerender/tests).
+//
+// Vite inlines VITE_SITE_URL (read from `.env.local` during a local build)
+// into the production bundle. To keep production canonical/OG/JSON-LD URLs
+// aligned with the deployed hostname, a localhost/dev origin is ignored in a
+// production build and the live `window.location.origin` is used instead.
 const FALLBACK_ORIGIN = ''
+
+const LOCAL_ORIGIN_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+function isLocalOrigin(url: string): boolean {
+  try {
+    return LOCAL_ORIGIN_HOSTNAMES.has(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
 
 interface ImportMetaEnv {
   VITE_SITE_URL?: string
+  PROD?: boolean
   [key: string]: unknown
 }
 
@@ -19,7 +35,10 @@ export function getSiteOrigin(): string {
   const meta = import.meta as unknown as ImportMetaWithEnv
   const envUrl = meta.env?.VITE_SITE_URL
   if (typeof envUrl === 'string' && envUrl.trim()) {
-    return envUrl.trim().replace(/\/+$/, '')
+    const url = envUrl.trim().replace(/\/+$/, '')
+    if (!meta.env?.PROD || !isLocalOrigin(url)) {
+      return url
+    }
   }
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin

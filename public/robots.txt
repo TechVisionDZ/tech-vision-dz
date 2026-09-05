@@ -2,8 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-# NOTE: The Sitemap directive is intentionally not hardcoded here because the
-# final production hostname is not yet fixed and robots.txt is a static public
-# asset that cannot read VITE_SITE_URL at runtime. At deployment time, the
-# hosting layer appends the fully-qualified sitemap URL, e.g.:
-#   Sitemap: https://<final-domain>/sitemap.xml
+Sitemap: https://techvisiondz.com/sitemap.xml

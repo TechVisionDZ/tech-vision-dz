@@ -2,24 +2,26 @@
 // Build-time generator for public/sitemap.xml.
 //
 // The front-end is a static Vite SPA with no server, so a true runtime sitemap
-// is not possible from the client. This script is the smallest maintainable
-// alternative: it emits an XML sitemap for the public, indexable routes using
-// the configured site origin (VITE_SITE_URL) — the same single source of truth
-// used by the SEO metadata.
+// is not possible from the client. This script emits an XML sitemap for the
+// public, indexable routes using the production site origin so the file can
+// never be deployed with localhost URLs.
+//
+// Origin precedence (high to low):
+//   1. process.env.VITE_SITE_URL                 — explicit deploy/CI env var
+//   2. .env.production.local / .env.production   — explicit production env file
+//   3. https://techvisiondz.com                  — hardcoded production default
+//
+// `.env.local` (which holds the local dev origin http://localhost:5173) is
+// intentionally NOT consulted. Even when this step runs on a developer machine
+// that has `.env.local` present, the sitemap always resolves to the production
+// domain.
 //
 // Usage:
 //   npm run sitemap
 //
-// VITE_SITE_URL is read from the environment, falling back to `.env.local` /
-// `.env` (parsed with a tiny regex — no dependency). If no origin is provided
-// the script warns and exits without writing the file so a CI/dev build is not
-// broken by missing configuration.
-//
 // Dynamic routes (published articles, active categories/authors/tags) require a
-// deployment-time data source (e.g. a Supabase query) and a finalized production
-// hostname. Until that hostname is known and a data-fed generation step exists,
-// this script covers the static pages only. See the project report for the
-// documented deployment requirement.
+// deployment-time data source (e.g. a Supabase query). Until that exists,
+// this script covers the static pages only.
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -27,6 +29,12 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = join(ROOT, 'public', 'sitemap.xml')
+
+// The final production origin. Sitemaps are always generated against this
+// domain unless an explicit production VITE_SITE_URL is provided (env var or
+// .env.production file). Never read from `.env.local`, which is the local dev
+// origin (localhost) and belongs only to development.
+const PRODUCTION_ORIGIN = 'https://techvisiondz.com'
 
 function readEnvFile(fileName) {
   const path = join(ROOT, fileName)
@@ -40,9 +48,10 @@ function readEnvFile(fileName) {
 function resolveOrigin() {
   const env = process.env.VITE_SITE_URL
   if (env && env.trim()) return env.trim().replace(/\/+$/, '')
-  const local = readEnvFile('.env.local') || readEnvFile('.env')
-  if (local) return local.replace(/\/+$/, '')
-  return null
+  const prodFile =
+    readEnvFile('.env.production.local') || readEnvFile('.env.production')
+  if (prodFile) return prodFile.replace(/\/+$/, '')
+  return PRODUCTION_ORIGIN
 }
 
 // Public, indexable routes. These intentionally exclude admin, auth, account,
