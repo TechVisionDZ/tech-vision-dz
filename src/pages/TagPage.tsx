@@ -6,7 +6,7 @@ import { Container } from '../components/Container'
 import type { Article } from '../types'
 import type { PublicTag } from '../lib/supabase/types'
 import {
-  getPublishedArticlesByTag,
+  getPublishedArticles,
   getPublishedTagBySlug,
 } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
@@ -27,12 +27,18 @@ export function TagPage() {
         const [tagRow, articleRows] = await Promise.all([
           slug ? getPublishedTagBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
           slug
-            ? getPublishedArticlesByTag(slug, DEFAULT_LANGUAGE)
+            ? getPublishedArticles(DEFAULT_LANGUAGE)
             : Promise.resolve([]),
         ])
         if (!active) return
         setTag(tagRow)
-        setTagArticles(articleRows.map(mapPublicArticle))
+        setTagArticles(
+          articleRows
+            .map(mapPublicArticle)
+            .filter((article) =>
+              article.tagLinks?.some((tag) => tag.slug === slug),
+            ),
+        )
       } catch {
         if (!active) return
         setTag(null)

@@ -6,7 +6,7 @@ import { Container } from '../components/Container'
 import type { Article, Author } from '../types'
 import {
   getAuthorBySlug,
-  getPublishedArticlesByAuthor,
+  getPublishedArticles,
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicAuthor } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -45,12 +45,16 @@ export function AuthorPage() {
         const [authorRow, articleRows] = await Promise.all([
           slug ? getAuthorBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
           slug
-            ? getPublishedArticlesByAuthor(slug, DEFAULT_LANGUAGE)
+            ? getPublishedArticles(DEFAULT_LANGUAGE)
             : Promise.resolve([]),
         ])
         if (!active) return
         setAuthor(authorRow ? mapPublicAuthor(authorRow) : null)
-        setAuthorArticles(articleRows.map(mapPublicArticle))
+        setAuthorArticles(
+          articleRows
+            .map(mapPublicArticle)
+            .filter((article) => article.author.slug === slug),
+        )
       } catch {
         if (!active) return
         setAuthor(null)

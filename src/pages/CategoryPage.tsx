@@ -5,7 +5,7 @@ import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/Container'
 import type { Article, Category } from '../types'
 import {
-  getPublishedArticlesByCategory,
+  getPublishedArticles,
   getPublishedCategoryBySlug,
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
@@ -26,12 +26,16 @@ export function CategoryPage() {
         const [categoryRow, articleRows] = await Promise.all([
           slug ? getPublishedCategoryBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
           slug
-            ? getPublishedArticlesByCategory(slug, DEFAULT_LANGUAGE)
+            ? getPublishedArticles(DEFAULT_LANGUAGE)
             : Promise.resolve([]),
         ])
         if (!active) return
         setCategory(categoryRow ? mapPublicCategory(categoryRow) : null)
-        setCategoryArticles(articleRows.map(mapPublicArticle))
+        setCategoryArticles(
+          articleRows
+            .map(mapPublicArticle)
+            .filter((article) => article.category.slug === slug),
+        )
       } catch {
         if (!active) return
         setCategory(null)
