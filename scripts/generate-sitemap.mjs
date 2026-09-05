@@ -12,20 +12,24 @@
 //   3. https://techvisiondz.com                  — hardcoded production default
 //
 // `.env.local` (which holds the local dev origin http://localhost:5173) is
-// intentionally NOT consulted. Even when this step runs on a developer machine
-// that has `.env.local` present, the sitemap always resolves to the production
-// domain.
+// intentionally NOT consulted when resolving the ORIGIN. Even when this step
+// runs on a developer machine that has `.env.local` present, the sitemap
+// always resolves to the production domain.
+//
+// Dynamic content is appended at build time from Supabase using the public,
+// publishable (anon) key only — never the service-role secret. The dynamic
+// phase is fail-open: if credentials are missing or any query fails, the
+// script logs a warning and writes the static-only sitemap, so `npm run
+// sitemap` and `npm run build` can never fail because the data source is
+// unavailable.
 //
 // Usage:
 //   npm run sitemap
-//
-// Dynamic routes (published articles, active categories/authors/tags) require a
-// deployment-time data source (e.g. a Supabase query). Until that exists,
-// this script covers the static pages only.
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createClient } from '@supabase/supabase-js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = join(ROOT, 'public', 'sitemap.xml')
@@ -36,11 +40,27 @@ const OUT = join(ROOT, 'public', 'sitemap.xml')
 // origin (localhost) and belongs only to development.
 const PRODUCTION_ORIGIN = 'https://techvisiondz.com'
 
+// The site currently targets Arabic ("ar") content only.
+const LANGUAGE_CODE = 'ar'
+
 function readEnvFile(fileName) {
   const path = join(ROOT, fileName)
   if (!existsSync(path)) return null
   const content = readFileSync(path, 'utf8')
   const match = content.match(/^VITE_SITE_URL\s*=\s*(.+)$/m)
+  if (!match) return null
+  return match[1].trim().replace(/^["']|["']$/g, '')
+}
+
+// Reads a single KEY from a given env file. Used only for the public
+// (publishable) Supabase credentials, mirroring how the project reads
+// VITE_SITE_URL from production env files.
+function readEnvValue(fileName, key) {
+  const path = join(ROOT, fileName)
+  if (!existsSync(path)) return null
+  const content = readFileSync(path, 'utf8')
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = content.match(new RegExp(`^${escaped}\\s*=\\s*(.+)$`, 'm'))
   if (!match) return null
   return match[1].trim().replace(/^["']|["']$/g, '')
 }
@@ -65,15 +85,45 @@ const STATIC_ROUTES = [
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },
 ]
 
+function xmlEscape(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+// Formats a PostgREST timestamp as an ISO date (YYYY-MM-DD) for <lastmod>, or
+// returns null when the value is missing/invalid. Never invents dates.
+function lastmodDate(value) {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toISOString().slice(0, 10)
+}
+
+// Picks the Arabic slug from a translation array's rows. The translation
+// arrays come back as [{ language_code, slug }]. Returns null when there is no
+// Arabic row, so only Arabic URLs can ever be produced.
+function arabicSlug(translations) {
+  if (!Array.isArray(translations)) return null
+  const row = translations.find((item) => item?.language_code === LANGUAGE_CODE)
+  return row?.slug || null
+}
+
 function buildXml(origin, routes) {
   const entries = routes
-    .map(
-      (route) => `  <url>
-    <loc>${origin}${route.path}</loc>
+    .map((route) => {
+      const lastmod = route.lastmod
+        ? `\n    <lastmod>${route.lastmod}</lastmod>`
+        : ''
+      return `  <url>
+    <loc>${origin}${xmlEscape(route.path)}</loc>${lastmod}
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority}</priority>
-  </url>`,
-    )
+  </url>`
+    })
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -82,7 +132,166 @@ ${entries}
 `
 }
 
-function main() {
+function compareSlugs(a, b) {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
+
+// Fetches dynamic public content from Supabase using the publishable (anon)
+// key and builds the sitemap routes for it:
+//   - /article/<slug>        published articles (Arabic)
+//   - /category/<slug>       active categories that have >= 1 published article
+//   - /tag/<slug>            active tags that have >= 1 published article
+//   - /author/<slug>         active authors that have >= 1 published article
+//
+// Empty category/tag/author pages are excluded (their URLs would point to
+// indexable pages with no content). Anonymously public reads only; RLS
+// already restricts articles to status='published' and taxonomy to
+// is_active=true, and the explicit filters mirror the app's public queries.
+async function loadDynamicRoutes() {
+  const url =
+    process.env.VITE_SUPABASE_URL ||
+    readEnvValue('.env.local', 'VITE_SUPABASE_URL') ||
+    readEnvValue('.env', 'VITE_SUPABASE_URL')
+  const key =
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    readEnvValue('.env.local', 'VITE_SUPABASE_PUBLISHABLE_KEY') ||
+    readEnvValue('.env', 'VITE_SUPABASE_PUBLISHABLE_KEY')
+
+  if (!url || !key) return null
+
+  const supabase = createClient(url, key)
+
+  // Public (anon) reads only; no service-role access. supabase-js surfaces
+  // failures as `{ error }` on the result, so every read is checked explicitly
+  // and any error is raised to trigger the fail-open static-only fallback.
+  const [articleRead, categoryRead, tagRead, authorRead] = await Promise.all([
+    supabase
+      .from('articles')
+      .select(
+        'id, published_at, updated_at, category_id, author_id, article_translations(language_code, slug), article_tags(tags(id))',
+      )
+      .eq('status', 'published'),
+    supabase
+      .from('categories')
+      .select('id, category_translations(language_code, slug)')
+      .eq('is_active', true)
+      .order('sort_order'),
+    supabase
+      .from('tags')
+      .select('id, tag_translations(language_code, slug)')
+      .eq('is_active', true)
+      .order('sort_order'),
+    supabase
+      .from('public_authors')
+      .select('id, author_translations')
+      .eq('is_active', true),
+  ])
+
+  for (const [label, read] of [
+    ['articles', articleRead],
+    ['categories', categoryRead],
+    ['tags', tagRead],
+    ['authors', authorRead],
+  ]) {
+    if (read.error) {
+      throw new Error(
+        `${label} query failed: ${read.error.message ?? 'unknown error'}`,
+      )
+    }
+  }
+
+  const articleRows = articleRead.data ?? []
+  const categoryRows = categoryRead.data ?? []
+  const tagRows = tagRead.data ?? []
+  const authorRows = authorRead.data ?? []
+
+  // ---- Articles -----------------------------------------------------------
+  const articleRoutes = []
+  const categoryIds = new Set()
+  const authorIds = new Set()
+  const tagIds = new Set()
+
+  for (const article of articleRows ?? []) {
+    const slug = arabicSlug(article.article_translations)
+    if (!slug) continue
+    articleRoutes.push({
+      path: `/article/${slug}`,
+      changefreq: 'daily',
+      priority: '0.9',
+      lastmod: lastmodDate(article.updated_at),
+      publishedAt: article.published_at ?? '',
+      sortSlug: slug,
+    })
+    if (article.category_id) categoryIds.add(article.category_id)
+    if (article.author_id) authorIds.add(article.author_id)
+    for (const link of article.article_tags ?? []) {
+      if (link?.tags?.id) tagIds.add(link.tags.id)
+    }
+  }
+
+  // Newest articles first; ties broken deterministically by slug.
+  articleRoutes.sort((a, b) => {
+    const byDate = b.publishedAt.localeCompare(a.publishedAt)
+    if (byDate !== 0) return byDate
+    return compareSlugs(a.sortSlug, b.sortSlug)
+  })
+
+  // ---- Categories / tags / authors (only those with published articles) ---
+  const taxonomyRoutes = (rows, referencedIds, prefix, changefreq, priority, translationsKey) =>
+    rows
+      .filter((row) => referencedIds.has(row.id))
+      .map((row) => ({
+        slug: arabicSlug(row[translationsKey]),
+        ...row,
+      }))
+      .filter((row) => row.slug !== null)
+      .map(({ slug }) => ({
+        path: `/${prefix}/${slug}`,
+        changefreq,
+        priority,
+        sortSlug: slug,
+      }))
+      .sort((a, b) => compareSlugs(a.sortSlug, b.sortSlug))
+
+  const categoryRoutes = taxonomyRoutes(
+    categoryRows,
+    categoryIds,
+    'category',
+    'daily',
+    '0.8',
+    'category_translations',
+  )
+  const tagRoutes = taxonomyRoutes(
+    tagRows,
+    tagIds,
+    'tag',
+    'weekly',
+    '0.5',
+    'tag_translations',
+  )
+  const authorRoutes = taxonomyRoutes(
+    authorRows,
+    authorIds,
+    'author',
+    'weekly',
+    '0.5',
+    'author_translations',
+  )
+
+  return {
+    routes: [...articleRoutes, ...categoryRoutes, ...tagRoutes, ...authorRoutes],
+    counts: {
+      articles: articleRoutes.length,
+      categories: categoryRoutes.length,
+      tags: tagRoutes.length,
+      authors: authorRoutes.length,
+    },
+  }
+}
+
+async function main() {
   const origin = resolveOrigin()
   if (!origin) {
     console.warn(
@@ -90,9 +299,45 @@ function main() {
     )
     process.exit(0)
   }
+
+  const routes = [...STATIC_ROUTES]
+  const seenPaths = new Set(routes.map((route) => route.path))
+  let counts = null
+
+  try {
+    const dynamic = await loadDynamicRoutes()
+    if (dynamic) {
+      // Deduplicate against static routes and within the dynamic set.
+      for (const route of dynamic.routes) {
+        if (seenPaths.has(route.path)) continue
+        seenPaths.add(route.path)
+        routes.push(route)
+      }
+      counts = dynamic.counts
+    } else {
+      console.warn(
+        '[sitemap] Supabase credentials (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY) ' +
+          'missing; generating static-only sitemap.',
+      )
+    }
+  } catch (error) {
+    console.warn(
+      '[sitemap] Supabase dynamic content unavailable; generating static-only sitemap.',
+    )
+    if (error?.message) console.warn(`[sitemap] ${error.message}`)
+  }
+
+  const dynamicSummary =
+    counts === null
+      ? 'static routes only'
+      : `${counts.articles} article(s), ${counts.categories} categorie(s), ` +
+        `${counts.tags} tag(s), ${counts.authors} author(s)`
+
   mkdirSync(dirname(OUT), { recursive: true })
-  writeFileSync(OUT, buildXml(origin, STATIC_ROUTES), 'utf8')
-  console.log(`[sitemap] wrote ${OUT} (origin: ${origin})`)
+  writeFileSync(OUT, buildXml(origin, routes), 'utf8')
+  console.log(
+    `[sitemap] wrote ${OUT} (origin: ${origin}, dynamic: ${dynamicSummary})`,
+  )
 }
 
 main()
