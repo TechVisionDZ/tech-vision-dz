@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { formatDate } from '../lib/format'
@@ -6,6 +7,7 @@ import { articleUrl } from '../lib/origin'
 import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { ShareButtons } from './ShareButtons'
 import { SaveButton } from './SaveButton'
+import { AdSlot } from './AdSlot'
 
 interface ArticleViewProps {
   article: Article
@@ -100,6 +102,9 @@ function ArticleSoftware({ software }: { software: NonNullable<Article['software
 
 export function ArticleView({ article }: ArticleViewProps) {
   const url = articleUrl(article.slug)
+  const paragraphs = article.content
+  const midAdIndex =
+    paragraphs.length >= 4 ? Math.floor(paragraphs.length / 2) : -1
 
   return (
     <article className="article">
@@ -143,8 +148,11 @@ export function ArticleView({ article }: ArticleViewProps) {
       {article.video && <ArticleVideo video={article.video} />}
 
       <div className="article__content">
-        {article.content.map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
+        {paragraphs.map((paragraph, index) => (
+          <Fragment key={index}>
+            <p>{paragraph}</p>
+            {index === midAdIndex && <AdSlot placement="article" />}
+          </Fragment>
         ))}
       </div>
 

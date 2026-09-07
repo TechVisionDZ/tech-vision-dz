@@ -18,6 +18,7 @@ import { usePageMeta } from '../lib/usePageMeta'
 import { resolveLanguage } from '../lib/locale'
 import { useSite } from '../lib/site'
 import { PageTitle } from '../components/PageTitle'
+import { AdSlot } from '../components/AdSlot'
 import { webSiteSchema, organizationSchema } from '../lib/seo'
 import { absoluteUrl } from '../lib/origin'
 
@@ -179,6 +180,8 @@ export function HomePage() {
           )}
         </Container>
       </section>
+
+      <AdSlot placement="homepage" />
 
       <section className="page-section">
         <Container>
