@@ -69,13 +69,28 @@ function ArticleVideo({ video }: { video: NonNullable<Article['video']> }) {
   )
 }
 
-function ArticleSoftware({ software }: { software: NonNullable<Article['software']> }) {
+function ArticleSoftware({
+  software,
+  downloadLink,
+}: {
+  software: NonNullable<Article['software']>
+  downloadLink: Article['downloadLink']
+}) {
   const file = software.downloadFile
   const fileUrl =
     file?.bucket && file.storagePath
       ? getPublicMediaUrl(file.bucket, file.storagePath)
       : null
-  const downloadHref = fileUrl ?? software.downloadUrl
+  // A download redirect link takes priority and hides the real destination
+  // from the article HTML entirely (the editor enforces exclusivity).
+  const downloadHref = downloadLink
+    ? `/go/d/${downloadLink.slug}`
+    : fileUrl ?? software.downloadUrl
+  const downloadAttrs = downloadLink
+    ? { target: '_blank', rel: 'noopener noreferrer' }
+    : fileUrl
+      ? { download: true }
+      : { target: '_blank', rel: 'noopener noreferrer' }
   return (
     <aside className="article-software">
       <div className="article-software__info">
@@ -89,11 +104,7 @@ function ArticleSoftware({ software }: { software: NonNullable<Article['software
         )}
       </div>
       {downloadHref && (
-        <a
-          className="article-software__download"
-          href={downloadHref}
-          {...(fileUrl ? { download: true } : { target: '_blank', rel: 'noopener noreferrer' })}
-        >
+        <a className="article-software__download" href={downloadHref} {...downloadAttrs}>
           تحميل
         </a>
       )}
@@ -159,7 +170,7 @@ export function ArticleView({ article }: ArticleViewProps) {
         ))}
       </div>
 
-      {article.software && <ArticleSoftware software={article.software} />}
+      {article.software && <ArticleSoftware software={article.software} downloadLink={article.downloadLink} />}
 
       {article.tagLinks && article.tagLinks.length > 0 ? (
         <div className="article__tags">

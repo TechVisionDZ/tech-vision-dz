@@ -996,6 +996,7 @@ export interface ArticleEditorDraftInput {
   download_url: string | null
   download_media_id: string | null
   affiliate_link_id: string | null
+  download_link_id: string | null
 }
 
 export interface ArticleForEdit {
@@ -1017,6 +1018,7 @@ export interface ArticleForEdit {
   download_url: string | null
   download_media_id: string | null
   affiliate_link_id: string | null
+  download_link_id: string | null
 }
 
 function toTranslationInput(
@@ -1046,7 +1048,7 @@ function toTranslationInput(
 const articleEditSelect = `
   id, status, author_id, category_id, featured, published_at, scheduled_for,
   reading_time_minutes, video_url, software_name, software_version, download_url,
-  affiliate_link_id,
+  affiliate_link_id, download_link_id,
   article_translations (
     language_code, title, slug, excerpt, body, seo_title, meta_description, keywords
   ),
@@ -1085,6 +1087,7 @@ export async function getArticleForEdit(id: string): Promise<ArticleForEdit | nu
     software_version: data.software_version ?? null,
     download_url: data.download_url ?? null,
     affiliate_link_id: data.affiliate_link_id ?? null,
+    download_link_id: data.download_link_id ?? null,
     translations: (data.article_translations ?? []).map(toTranslationInput),
     tag_ids: (data.article_tags ?? []).map(
       (t: { tag_id: string }) => t.tag_id,
@@ -1232,6 +1235,7 @@ export async function createArticleDraft(
       software_version: input.software_version,
       download_url: input.download_url,
       affiliate_link_id: input.affiliate_link_id,
+      download_link_id: input.download_link_id,
     })
     .select('id')
     .single()
@@ -1274,6 +1278,7 @@ export async function updateArticleDraft(
       software_version: input.software_version,
       download_url: input.download_url,
       affiliate_link_id: input.affiliate_link_id,
+      download_link_id: input.download_link_id,
     })
     .eq('id', id)
   if (error) {
@@ -2796,6 +2801,274 @@ export async function getAffiliateClickStats(
       articleTitle: e.articleTitle,
       count: e.count,
     })),
+  }
+}
+
+// Download redirect (0054) — Links, Clicks
+// ============================================================================
+
+export type DownloadStatus = 'active' | 'paused' | 'archived'
+
+export interface AdminDownloadLink {
+  id: string
+  name: string
+  slug: string
+  destination_url: string
+  status: DownloadStatus
+  notes: string | null
+  created_at: string
+  updated_at: string
+  clicks_count: number
+  articles_count: number
+}
+
+export interface DownloadLinkInput {
+  name: string
+  slug: string
+  destination_url: string
+  status: DownloadStatus
+  notes: string | null
+}
+
+export interface AdminDownloadClick {
+  id: string
+  download_link_id: string
+  article_id: string | null
+  created_at: string
+  link_name: string | null
+  link_slug: string | null
+  article_title: string | null
+}
+
+export interface DownloadClickStats {
+  total: number
+  byLink: { linkId: string; linkName: string; count: number }[]
+  byArticle: { articleId: string; articleTitle: string; count: number }[]
+  daily: { day: string; count: number }[]
+}
+
+export function isValidDownloadDestinationUrl(value: string): boolean {
+  // Download destinations must use HTTPS. This blocks javascript:, data:,
+  // vbscript: and any other non-web scheme.
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+export async function getAdminDownloadLinks(): Promise<AdminDownloadLink[]> {
+  const { data, error } = await supabase
+    .from('download_links')
+    .select(
+      `id, name, slug, destination_url, status, notes, created_at, updated_at,
+       download_clicks ( id ),
+       articles ( id )`,
+    )
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => {
+    const clicks = (row.download_clicks as { id: string }[] | undefined) ?? []
+    const articles = (row.articles as { id: string }[] | undefined) ?? []
+    return {
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      destination_url: row.destination_url,
+      status: row.status,
+      notes: row.notes ?? null,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      clicks_count: clicks.length,
+      articles_count: articles.length,
+    }
+  })
+}
+
+export async function createAdminDownloadLink(
+  input: DownloadLinkInput,
+): Promise<string> {
+  if (!isValidDownloadDestinationUrl(input.destination_url)) {
+    throw new Error('invalid-destination-url')
+  }
+  const { data, error } = await supabase
+    .from('download_links')
+    .insert({
+      name: input.name,
+      slug: input.slug,
+      destination_url: input.destination_url,
+      status: input.status,
+      notes: input.notes,
+    })
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+  return data.id
+}
+
+export async function updateAdminDownloadLink(
+  id: string,
+  input: DownloadLinkInput,
+): Promise<void> {
+  if (!isValidDownloadDestinationUrl(input.destination_url)) {
+    throw new Error('invalid-destination-url')
+  }
+  const { error } = await supabase
+    .from('download_links')
+    .update({
+      name: input.name,
+      slug: input.slug,
+      destination_url: input.destination_url,
+      status: input.status,
+      notes: input.notes,
+    })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function setDownloadLinkStatus(
+  id: string,
+  status: DownloadStatus,
+): Promise<void> {
+  const { error } = await supabase
+    .from('download_links')
+    .update({ status })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteAdminDownloadLink(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('download_links')
+    .delete()
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+// Active download links for the article editor picker (one link per article,
+// so only the fields needed for the select are returned).
+export interface EditorDownloadLinkOption {
+  id: string
+  name: string
+  slug: string
+}
+
+export async function getEditorDownloadLinks(): Promise<EditorDownloadLinkOption[]> {
+  const { data, error } = await supabase
+    .from('download_links')
+    .select('id, name, slug')
+    .eq('status', 'active')
+    .order('name', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+  }))
+}
+
+const downloadClickSelect = `
+  id, download_link_id, article_id, created_at,
+  download_links ( name, slug ),
+  articles ( article_translations ( language_code, title ) )
+`
+
+export async function getAdminDownloadClicks(
+  limit = 200,
+): Promise<AdminDownloadClick[]> {
+  const { data, error } = await supabase
+    .from('download_clicks')
+    .select(downloadClickSelect)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => {
+    const link = (row.download_links as {
+      name?: string
+      slug?: string
+    } | null)
+    const article = (row.articles as {
+      article_translations?: { language_code: string; title: string }[]
+    } | null)
+    const arTitle =
+      article?.article_translations?.find((t) => t.language_code === 'ar')?.title ??
+      ''
+    return {
+      id: row.id,
+      download_link_id: row.download_link_id,
+      article_id: row.article_id ?? null,
+      created_at: row.created_at,
+      link_name: link?.name ?? null,
+      link_slug: link?.slug ?? null,
+      article_title: article && arTitle ? arTitle : null,
+    }
+  })
+}
+
+export async function getDownloadClickStats(
+  clicks: AdminDownloadClick[],
+): Promise<DownloadClickStats> {
+  const byLink = new Map<string, { linkName: string; count: number }>()
+  const byArticle = new Map<string, { articleTitle: string; count: number }>()
+  const byDay = new Map<string, number>()
+
+  for (const click of clicks) {
+    const linkKey = click.download_link_id
+    const linkEntry = byLink.get(linkKey) ?? {
+      linkName: click.link_name ?? click.link_slug ?? linkKey,
+      count: 0,
+    }
+    linkEntry.count += 1
+    byLink.set(linkKey, linkEntry)
+
+    const articleKey = click.article_id ?? ''
+    const articleEntry = byArticle.get(articleKey) ?? {
+      articleTitle: click.article_title ?? 'بدون مقال',
+      count: 0,
+    }
+    articleEntry.count += 1
+    byArticle.set(articleKey, articleEntry)
+
+    const day = click.created_at.slice(0, 10)
+    if (day) {
+      byDay.set(day, (byDay.get(day) ?? 0) + 1)
+    }
+  }
+
+  return {
+    total: clicks.length,
+    byLink: [...byLink.entries()].map(([linkId, e]) => ({
+      linkId,
+      linkName: e.linkName,
+      count: e.count,
+    })),
+    byArticle: [...byArticle.entries()].map(([articleId, e]) => ({
+      articleId,
+      articleTitle: e.articleTitle,
+      count: e.count,
+    })),
+    daily: [...byDay.entries()]
+      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+      .slice(0, 30)
+      .map(([day, count]) => ({ day, count })),
   }
 }
 

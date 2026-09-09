@@ -63,6 +63,8 @@ const STATUS_LABELS: Record<string, string> = {
   approved: 'مقبول',
   rejected: 'مرفوض',
   deleted: 'محذوف',
+  active: 'نشط',
+  paused: 'موقوف مؤقتاً',
 }
 
 export function StatusBadge({ status }: { status: string }) {

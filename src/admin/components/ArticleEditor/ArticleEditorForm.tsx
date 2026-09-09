@@ -3,6 +3,7 @@ import type {
   EditorAffiliateLinkOption,
   EditorAuthorOption,
   EditorCategoryOption,
+  EditorDownloadLinkOption,
   EditorMediaOption,
   EditorTagOption,
 } from '../../lib/adminQueries'
@@ -35,6 +36,7 @@ interface ArticleEditorFormProps {
   tags: EditorTagOption[]
   media: EditorMediaOption[]
   affiliateLinks: EditorAffiliateLinkOption[]
+  downloadLinks: EditorDownloadLinkOption[]
   updateField: (patch: Partial<EditorFormState>) => void
   updateTranslation: (langCode: string, patch: Partial<EditorTranslation>) => void
   onTitleChange: (langCode: string, title: string) => void
@@ -76,6 +78,7 @@ export function ArticleEditorForm({
   tags,
   media,
   affiliateLinks,
+  downloadLinks,
   updateField,
   updateTranslation,
   onTitleChange,
@@ -123,6 +126,7 @@ export function ArticleEditorForm({
       updateField({ videoMediaId: option.id })
     } else {
       updateField({ downloadMediaId: option.id })
+      updateField({ downloadLinkId: '' })
     }
   }
 
@@ -356,7 +360,12 @@ export function ArticleEditorForm({
               type="url"
               placeholder="https://..."
               value={state.downloadUrl}
-              onChange={(e) => updateField({ downloadUrl: e.target.value })}
+              onChange={(e) => {
+                updateField({ downloadUrl: e.target.value })
+                if (e.target.value.trim()) {
+                  updateField({ downloadLinkId: '' })
+                }
+              }}
             />
             <span className="admin-field__hint">
               رابط التحميل الخارجي (يبدأ بـ https:// فقط).
@@ -367,8 +376,14 @@ export function ArticleEditorForm({
             <div className="admin-editor__media-row">
               <select
                 className="admin-field__control"
+                aria-label="اختيار ملف التحميل"
                 value={state.downloadMediaId}
-                onChange={(e) => updateField({ downloadMediaId: e.target.value })}
+                onChange={(e) => {
+                  updateField({ downloadMediaId: e.target.value })
+                  if (e.target.value) {
+                    updateField({ downloadLinkId: '' })
+                  }
+                }}
               >
                 <option value="">بدون ملف</option>
                 {fileMedia.map((item) => (
@@ -399,6 +414,36 @@ export function ArticleEditorForm({
             </span>
           </div>
         </div>
+      </section>
+
+      <section className="admin-card">
+        <h2 className="admin-card__title">رابط التحميل (Download Redirect)</h2>
+        <label className="admin-field">
+          <span className="admin-field__label">رابط التحميل الداخلي (اختياري)</span>
+          <select
+            className="admin-field__control"
+            value={state.downloadLinkId}
+            onChange={(e) => {
+              const value = e.target.value
+              updateField({ downloadLinkId: value })
+              if (value) {
+                updateField({ downloadUrl: '' })
+                updateField({ downloadMediaId: '' })
+              }
+            }}
+          >
+            <option value="">بدون رابط تحميل داخلي</option>
+            {downloadLinks.map((link) => (
+              <option key={link.id} value={link.id}>
+                {link.name}
+              </option>
+            ))}
+          </select>
+          <span className="admin-field__hint">
+            يوجّه زر «تحميل» إلى /go/d/&#123;slug&#125; ويخفي رابط الوجهة عن
+            الزوار. عند اختياره تُمسح حقول الرابط الخارجي والملف المرفوع.
+          </span>
+        </label>
       </section>
 
       <section className="admin-card">

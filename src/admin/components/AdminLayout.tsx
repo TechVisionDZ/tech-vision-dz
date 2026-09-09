@@ -23,6 +23,11 @@ const affiliateNav = [
   { label: 'النقرات', to: '/admin/affiliate/clicks' },
 ]
 
+const downloadNav = [
+  { label: 'الروابط', to: '/admin/downloads' },
+  { label: 'الإحصائيات', to: '/admin/downloads/clicks' },
+]
+
 export function AdminLayout() {
   const { session, signOut } = useAuth()
   usePageMeta({ title: 'لوحة التحكم', robots: 'noindex,follow' })
@@ -48,6 +53,18 @@ export function AdminLayout() {
           ))}
           <span className="admin-sidebar__section">التسويق بالعمولة</span>
           {affiliateNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `admin-sidebar__link${isActive ? ' admin-sidebar__link--active' : ''}`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+          <span className="admin-sidebar__section">روابط التحميل</span>
+          {downloadNav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

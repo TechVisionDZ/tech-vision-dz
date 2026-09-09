@@ -24,6 +24,7 @@ export interface ArticleRow {
   reading_time_minutes: number | null
   views_count: number
   affiliate_link_id: string | null
+  download_link_id: string | null
 }
 
 export type AffiliateProgramType = 'affiliate' | 'referral' | 'cpa'
@@ -56,6 +57,26 @@ export interface AffiliateLinkRow {
 export interface AffiliateClickRow {
   id: string
   affiliate_link_id: string
+  article_id: string | null
+  created_at: string
+}
+
+export type DownloadStatus = 'active' | 'paused' | 'archived'
+
+export interface DownloadLinkRow {
+  id: string
+  name: string
+  slug: string
+  destination_url: string
+  status: DownloadStatus
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface DownloadClickRow {
+  id: string
+  download_link_id: string
   article_id: string | null
   created_at: string
 }
@@ -210,6 +231,7 @@ export interface PublicArticle {
   video?: PublicArticleVideo | null
   software?: PublicArticleSoftware | null
   affiliateLinkId: string | null
+  downloadLink: { id: string; slug: string } | null
 }
 
 // Raw PostgREST nested join shapes (transient, used only to map to the public

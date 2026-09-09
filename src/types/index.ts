@@ -49,6 +49,7 @@ export interface Article {
   video?: ArticleVideo | ArticleSoftwareVideoUpload | null
   software?: ArticleSoftware | null
   affiliateLinkId?: string | null
+  downloadLink?: { id: string; slug: string } | null
 }
 
 export interface ArticleSoftwareVideoUpload {

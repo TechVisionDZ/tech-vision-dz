@@ -31,6 +31,9 @@ const NotFoundPage = lazy(() =>
 const AffiliateRedirectPage = lazy(() =>
   import('./pages/AffiliateRedirectPage').then((m) => ({ default: m.AffiliateRedirectPage })),
 )
+const DownloadRedirectPage = lazy(() =>
+  import('./pages/DownloadRedirectPage').then((m) => ({ default: m.DownloadRedirectPage })),
+)
 
 const LoginPage = lazy(() =>
   import('./pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
@@ -111,6 +114,12 @@ const AdminAffiliateLinksPage = lazy(() =>
 const AdminAffiliateClicksPage = lazy(() =>
   import('./admin/pages/AdminAffiliateClicksPage').then((m) => ({ default: m.AdminAffiliateClicksPage })),
 )
+const AdminDownloadLinksPage = lazy(() =>
+  import('./admin/pages/AdminDownloadLinksPage').then((m) => ({ default: m.AdminDownloadLinksPage })),
+)
+const AdminDownloadClicksPage = lazy(() =>
+  import('./admin/pages/AdminDownloadClicksPage').then((m) => ({ default: m.AdminDownloadClicksPage })),
+)
 
 function PageFallback() {
   return <div className="route-fallback">...</div>
@@ -154,6 +163,7 @@ function App() {
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/search" element={<SearchPage />} />
+              <Route path="/go/d/:slug" element={<DownloadRedirectPage />} />
               <Route path="/go/:slug" element={<AffiliateRedirectPage />} />
               <Route path="/404" element={<NotFoundPage />} />
               <Route path="*" element={<NotFoundPage />} />
@@ -189,6 +199,8 @@ function App() {
                 <Route path="affiliate/programs" element={<AdminAffiliateProgramsPage />} />
                 <Route path="affiliate/links" element={<AdminAffiliateLinksPage />} />
                 <Route path="affiliate/clicks" element={<AdminAffiliateClicksPage />} />
+                <Route path="downloads" element={<AdminDownloadLinksPage />} />
+                <Route path="downloads/clicks" element={<AdminDownloadClicksPage />} />
                 <Route path="settings" element={<AdminSettingsPage />} />
               </Route>
             </Route>

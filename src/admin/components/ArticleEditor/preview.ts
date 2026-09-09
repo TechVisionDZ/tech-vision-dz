@@ -36,6 +36,7 @@ export interface PreviewContext {
   video?: Article['video']
   software?: ArticleSoftware | null
   affiliateLinkId?: string | null
+  downloadLink?: { id: string; slug: string } | null
 }
 
 export function buildPreviewArticle(
@@ -87,5 +88,6 @@ export function buildPreviewArticle(
     video: context.video ?? null,
     software: context.software ?? null,
     affiliateLinkId: context.affiliateLinkId ?? null,
+    downloadLink: context.downloadLink ?? null,
   }
 }

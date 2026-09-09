@@ -18,12 +18,14 @@ import {
   createEditorTag,
   writeAdminAuditLog,
   getEditorAffiliateLinks,
+  getEditorDownloadLinks,
   type ArticleEditorDraftInput,
   type ArticleForEdit,
   type ArticleStatus,
   type EditorAffiliateLinkOption,
   type EditorAuthorOption,
   type EditorCategoryOption,
+  type EditorDownloadLinkOption,
   type EditorMediaOption,
   type EditorTagOption,
 } from '../../lib/adminQueries'
@@ -77,6 +79,7 @@ function emptyForm(languages: LanguageOption[]): EditorFormState {
     downloadUrl: '',
     downloadMediaId: '',
     affiliateLinkId: '',
+    downloadLinkId: '',
   }
 }
 
@@ -124,6 +127,7 @@ function formFromArticle(
     downloadUrl: article.download_url ?? '',
     downloadMediaId: article.download_media_id ?? '',
     affiliateLinkId: article.affiliate_link_id ?? '',
+    downloadLinkId: article.download_link_id ?? '',
   }
 }
 
@@ -147,6 +151,7 @@ function toInput(state: EditorFormState): ArticleEditorDraftInput {
     download_url: state.downloadUrl.trim() || null,
     download_media_id: state.downloadMediaId || null,
     affiliate_link_id: state.affiliateLinkId || null,
+    download_link_id: state.downloadLinkId || null,
   }
 }
 
@@ -208,6 +213,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
   const [tags, setTags] = useState<EditorTagOption[]>([])
   const [media, setMedia] = useState<EditorMediaOption[]>([])
   const [affiliateLinks, setAffiliateLinks] = useState<EditorAffiliateLinkOption[]>([])
+  const [downloadLinks, setDownloadLinks] = useState<EditorDownloadLinkOption[]>([])
   const [formState, setFormState] = useState<EditorFormState | null>(null)
   const [status, setStatus] = useState<ArticleStatus>('draft')
   const [selectedLanguage, setSelectedLanguage] = useState('ar')
@@ -224,7 +230,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
     let active = true
     async function init() {
       try {
-        const [langRows, authorOpts, catOpts, tagOpts, mediaOpts, affiliateOpts] =
+        const [langRows, authorOpts, catOpts, tagOpts, mediaOpts, affiliateOpts, downloadOpts] =
           await Promise.all([
             getActiveLanguages(),
             getEditorAuthors(),
@@ -232,6 +238,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
             getEditorTags(),
             getEditorMedia(),
             getEditorAffiliateLinks(),
+            getEditorDownloadLinks(),
           ])
         if (!active) {
           return
@@ -248,6 +255,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
         setTags(tagOpts)
         setMedia(mediaOpts)
         setAffiliateLinks(affiliateOpts)
+        setDownloadLinks(downloadOpts)
 
         if (articleId) {
           const article = await getArticleForEdit(articleId)
@@ -594,6 +602,16 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
             ? 0
             : Number(formState.readingTimeMinutes),
         affiliateLinkId: formState.affiliateLinkId || null,
+        downloadLink: formState.downloadLinkId
+          ? (() => {
+              const option = downloadLinks.find(
+                (l) => l.id === formState.downloadLinkId,
+              )
+              return option
+                ? { id: option.id, slug: option.slug }
+                : null
+            })()
+          : null,
       })
     : null
 
@@ -719,6 +737,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
           tags={tags}
           media={media}
           affiliateLinks={affiliateLinks}
+          downloadLinks={downloadLinks}
           updateField={updateField}
           updateTranslation={updateTranslation}
           onTitleChange={onTitleChange}

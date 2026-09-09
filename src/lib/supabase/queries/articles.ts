@@ -19,6 +19,7 @@ const articleSelect = `
   author_id,
   category_id,
   affiliate_link_id,
+  download_link_id,
   video_url,
   software_name,
   software_version,
@@ -227,6 +228,13 @@ function toPublicArticle(
     video: toPublicVideo(row, videoLink),
     software: toPublicSoftware(row, downloadLink),
     affiliateLinkId: row.affiliate_link_id ?? null,
+    // downloadLink is intentionally NOT resolved here: download_links has no
+    // public SELECT policy, and joining it under RLS would either leak
+    // destination_url to logged-in visitors or return nothing. The full
+    // article view (the only surface that renders the download button) reads
+    // through get_published_article_by_slug, which resolves the slug via the
+    // nested SECURITY DEFINER function.
+    downloadLink: null,
   }
 }
 
@@ -281,6 +289,7 @@ function mapRpcArticle(
     reading_time_minutes: number | null
     views_count: number
     affiliate_link_id: string | null
+    download_link: { id: string; slug: string } | null
     translation: {
       language_code: string
       title: string
@@ -365,6 +374,7 @@ function mapRpcArticle(
           }
       : null,
     affiliateLinkId: doc.affiliate_link_id ?? null,
+    downloadLink: doc.download_link ?? null,
     software: doc.software
       ? {
           name: doc.software.name,
@@ -484,6 +494,7 @@ function mapRpcArticleCards(data: RpcArticleCardDoc[]): PublicArticle[] {
     video: null,
     software: null,
     affiliateLinkId: null,
+    downloadLink: null,
   }))
 }
 

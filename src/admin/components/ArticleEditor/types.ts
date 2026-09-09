@@ -32,4 +32,5 @@ export interface EditorFormState {
   downloadUrl: string
   downloadMediaId: string
   affiliateLinkId: string
+  downloadLinkId: string
 }
