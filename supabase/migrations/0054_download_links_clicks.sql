@@ -33,7 +33,7 @@ create table public.download_links (
   -- Scheme allowlist at the DB: blocks javascript: / data: / vbscript: etc.
   -- (Immutable CHECK — no volatile calls — so it is a legal table constraint.)
   constraint download_links_scheme_whitelist
-    check (destination_url ~ '^https?://'i)
+    check (destination_url ~* '^https?://')
 );
 
 comment on table public.download_links is 'Download redirect registry — admin-managed, no public SELECT.';

@@ -36,7 +36,7 @@ describe('download migration 0054 contract', () => {
 
   it('blocks dangerous destination schemes with a CHECK constraint', () => {
     expect(re("constraint\\s+download_links_scheme_whitelist").test(migration0054)).toBe(true)
-    expect(re("destination_url\\s*~\\s*'\\^https\\?:\\/\\/'\\s*i").test(migration0054)).toBe(true)
+    expect(re("destination_url\\s*~\\*\\s*'\\^https\\?:\\/\\/'").test(migration0054)).toBe(true)
   })
 
   it('enables RLS on both tables', () => {
