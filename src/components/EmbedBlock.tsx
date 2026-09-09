@@ -99,7 +99,11 @@ export function EmbedBlock({ embed }: EmbedBlockProps) {
         referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
         allowFullScreen
-        onLoad={() => setStatus('ok')}
+        onLoad={() => {
+          if (render.platform !== 'x') {
+            setStatus('ok')
+          }
+        }}
       />
     </div>
   )

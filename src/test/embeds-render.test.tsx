@@ -27,6 +27,16 @@ function youtubeEmbed() {
   return embed
 }
 
+function xEmbed() {
+  const embed = parseEmbedUrl(
+    'https://x.com/techvisiondz/status/1234567890123456789',
+  )
+  if (!embed) {
+    throw new Error('expected a valid X embed')
+  }
+  return embed
+}
+
 function makeArticle(
   content: string[],
   overrides: Partial<Article> = {},
@@ -153,6 +163,57 @@ describe('EmbedBlock', () => {
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     )
     expect(link.getAttribute('target')).toBe('_blank')
+    act(() => {
+      vi.useRealTimers()
+    })
+  })
+
+  it('keeps X embeds in an unknown loading state after iframe load', () => {
+    vi.useFakeTimers()
+    render(<EmbedBlock embed={xEmbed()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'تحميل المحتوى المضمّن' }))
+
+    const frame = document.querySelector('iframe')
+    expect(frame).not.toBeNull()
+    expect(frame?.getAttribute('src')).toBe(
+      'https://platform.twitter.com/embed/Tweet.html?id=1234567890123456789&dnt=true&lang=ar',
+    )
+
+    fireEvent.load(frame!)
+    expect(
+      screen.queryByText('تعذّر تحميل المحتوى المضمّن.'),
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('iframe')).not.toBeNull()
+
+    act(() => {
+      vi.advanceTimersByTime(20000)
+    })
+
+    expect(screen.getByText('تعذّر تحميل المحتوى المضمّن.')).toBeInTheDocument()
+    const link = screen.getByRole('link', { name: 'افتح المنشور الأصلي' })
+    expect(link.getAttribute('href')).toBe(
+      'https://x.com/techvisiondz/status/1234567890123456789',
+    )
+    expect(link.getAttribute('target')).toBe('_blank')
+    act(() => {
+      vi.useRealTimers()
+    })
+  })
+
+  it('marks other platforms as ok on load without showing the fallback', () => {
+    vi.useFakeTimers()
+    render(<EmbedBlock embed={youtubeEmbed()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'تحميل المحتوى المضمّن' }))
+    fireEvent.load(document.querySelector('iframe')!)
+
+    act(() => {
+      vi.advanceTimersByTime(30000)
+    })
+
+    expect(
+      screen.queryByText('تعذّر تحميل المحتوى المضمّن.'),
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('iframe')).not.toBeNull()
     act(() => {
       vi.useRealTimers()
     })
