@@ -8,6 +8,7 @@ import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { ShareButtons } from './ShareButtons'
 import { SaveButton } from './SaveButton'
 import { AdSlot } from './AdSlot'
+import { AffiliateDisclosure } from './AffiliateDisclosure'
 
 interface ArticleViewProps {
   article: Article
@@ -146,6 +147,8 @@ export function ArticleView({ article }: ArticleViewProps) {
       />
 
       {article.video && <ArticleVideo video={article.video} />}
+
+      {article.affiliateLinkId && <AffiliateDisclosure />}
 
       <div className="article__content">
         {paragraphs.map((paragraph, index) => (

@@ -31,4 +31,5 @@ export interface EditorFormState {
   softwareVersion: string
   downloadUrl: string
   downloadMediaId: string
+  affiliateLinkId: string
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type {
+  EditorAffiliateLinkOption,
   EditorAuthorOption,
   EditorCategoryOption,
   EditorMediaOption,
@@ -33,6 +34,7 @@ interface ArticleEditorFormProps {
   categories: EditorCategoryOption[]
   tags: EditorTagOption[]
   media: EditorMediaOption[]
+  affiliateLinks: EditorAffiliateLinkOption[]
   updateField: (patch: Partial<EditorFormState>) => void
   updateTranslation: (langCode: string, patch: Partial<EditorTranslation>) => void
   onTitleChange: (langCode: string, title: string) => void
@@ -73,6 +75,7 @@ export function ArticleEditorForm({
   categories,
   tags,
   media,
+  affiliateLinks,
   updateField,
   updateTranslation,
   onTitleChange,
@@ -610,6 +613,32 @@ export function ArticleEditorForm({
               إنشاء الوسم «{tagQuery.trim()}»
             </button>
           )}
+      </section>
+
+      <section className="admin-card">
+        <h2 className="admin-card__title">رابط الإحالة (Affiliate)</h2>
+        <label className="admin-field">
+          <span className="admin-field__label">رابط إحالة (اختياري)</span>
+          <select
+            className="admin-field__control"
+            value={state.affiliateLinkId}
+            onChange={(e) =>
+              updateField({ affiliateLinkId: e.target.value })
+            }
+          >
+            <option value="">بدون رابط إحالة</option>
+            {affiliateLinks.map((link) => (
+              <option key={link.id} value={link.id}>
+                {link.name}
+                {link.program_name ? ` (${link.program_name})` : ''}
+              </option>
+            ))}
+          </select>
+          <span className="admin-field__hint">
+            يُربط المقال برابط إحالة موجود عبر /go/&#123;slug&#125; — يظهر تنبيه
+            الإفصاح تلقائياً في المقال. أضف الروابط من قسم «التسويق بالعمولة».
+          </span>
+        </label>
       </section>
     </div>
   )

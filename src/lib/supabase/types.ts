@@ -23,6 +23,41 @@ export interface ArticleRow {
   scheduled_for: string | null
   reading_time_minutes: number | null
   views_count: number
+  affiliate_link_id: string | null
+}
+
+export type AffiliateProgramType = 'affiliate' | 'referral' | 'cpa'
+export type AffiliateStatus = 'active' | 'paused' | 'archived'
+
+export interface AffiliateProgramRow {
+  id: string
+  name: string
+  network: string | null
+  type: AffiliateProgramType
+  status: AffiliateStatus
+  website_url: string
+  description: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AffiliateLinkRow {
+  id: string
+  program_id: string
+  name: string
+  slug: string
+  destination_url: string
+  status: AffiliateStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface AffiliateClickRow {
+  id: string
+  affiliate_link_id: string
+  article_id: string | null
+  created_at: string
 }
 
 export interface ArticleTranslationRow {
@@ -174,6 +209,7 @@ export interface PublicArticle {
   } | null
   video?: PublicArticleVideo | null
   software?: PublicArticleSoftware | null
+  affiliateLinkId: string | null
 }
 
 // Raw PostgREST nested join shapes (transient, used only to map to the public

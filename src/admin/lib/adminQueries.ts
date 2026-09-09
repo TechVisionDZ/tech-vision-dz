@@ -995,6 +995,7 @@ export interface ArticleEditorDraftInput {
   software_version: string | null
   download_url: string | null
   download_media_id: string | null
+  affiliate_link_id: string | null
 }
 
 export interface ArticleForEdit {
@@ -1015,6 +1016,7 @@ export interface ArticleForEdit {
   software_version: string | null
   download_url: string | null
   download_media_id: string | null
+  affiliate_link_id: string | null
 }
 
 function toTranslationInput(
@@ -1044,6 +1046,7 @@ function toTranslationInput(
 const articleEditSelect = `
   id, status, author_id, category_id, featured, published_at, scheduled_for,
   reading_time_minutes, video_url, software_name, software_version, download_url,
+  affiliate_link_id,
   article_translations (
     language_code, title, slug, excerpt, body, seo_title, meta_description, keywords
   ),
@@ -1081,6 +1084,7 @@ export async function getArticleForEdit(id: string): Promise<ArticleForEdit | nu
     software_name: data.software_name ?? null,
     software_version: data.software_version ?? null,
     download_url: data.download_url ?? null,
+    affiliate_link_id: data.affiliate_link_id ?? null,
     translations: (data.article_translations ?? []).map(toTranslationInput),
     tag_ids: (data.article_tags ?? []).map(
       (t: { tag_id: string }) => t.tag_id,
@@ -1227,6 +1231,7 @@ export async function createArticleDraft(
       software_name: input.software_name,
       software_version: input.software_version,
       download_url: input.download_url,
+      affiliate_link_id: input.affiliate_link_id,
     })
     .select('id')
     .single()
@@ -1268,6 +1273,7 @@ export async function updateArticleDraft(
       software_name: input.software_name,
       software_version: input.software_version,
       download_url: input.download_url,
+      affiliate_link_id: input.affiliate_link_id,
     })
     .eq('id', id)
   if (error) {
@@ -2376,6 +2382,420 @@ export async function deleteNewsletterSubscriber(id: string): Promise<void> {
     .eq('id', id)
   if (error) {
     throw error
+  }
+}
+
+// ============================================================================
+// Affiliate (Phase 1) — Programs, Links, Clicks
+// ============================================================================
+
+export type AffiliateStatus = 'active' | 'paused' | 'archived'
+export type AffiliateProgramType = 'affiliate' | 'referral' | 'cpa'
+
+export interface AdminAffiliateProgram {
+  id: string
+  name: string
+  network: string | null
+  type: AffiliateProgramType
+  status: AffiliateStatus
+  website_url: string
+  description: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+  links_count: number
+}
+
+export interface AdminAffiliateLink {
+  id: string
+  program_id: string
+  program_name: string | null
+  name: string
+  slug: string
+  destination_url: string
+  status: AffiliateStatus
+  created_at: string
+  updated_at: string
+  clicks_count: number
+}
+
+export interface AffiliateProgramInput {
+  name: string
+  network: string | null
+  type: AffiliateProgramType
+  status: AffiliateStatus
+  website_url: string
+  description: string | null
+  notes: string | null
+}
+
+export interface AffiliateLinkInput {
+  program_id: string
+  name: string
+  slug: string
+  destination_url: string
+  status: AffiliateStatus
+}
+
+export interface AdminAffiliateClick {
+  id: string
+  affiliate_link_id: string
+  article_id: string | null
+  created_at: string
+  link_name: string | null
+  link_slug: string | null
+  program_name: string | null
+  article_title: string | null
+}
+
+export interface AffiliateClickStats {
+  total: number
+  byLink: { linkId: string; linkName: string; count: number }[]
+  byProgram: { programId: string; programName: string; count: number }[]
+  byArticle: { articleId: string; articleTitle: string; count: number }[]
+}
+
+export function isValidAffiliateDestinationUrl(value: string): boolean {
+  // Affiliate destinations must use HTTPS. This blocks javascript:, data:,
+  // vbscript: and any other non-web scheme.
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+function toProgramInput(data: {
+  name: string
+  network: string | null
+  type: string
+  status: string
+  website_url: string
+  description: string | null
+  notes: string | null
+}): AffiliateProgramInput {
+  return {
+    name: data.name,
+    network: data.network ?? null,
+    type: data.type as AffiliateProgramType,
+    status: data.status as AffiliateStatus,
+    website_url: data.website_url,
+    description: data.description ?? null,
+    notes: data.notes ?? null,
+  }
+}
+
+export async function getAdminAffiliatePrograms(): Promise<AdminAffiliateProgram[]> {
+  const { data, error } = await supabase
+    .from('affiliate_programs')
+    .select(
+      `id, name, network, type, status, website_url, description, notes, created_at, updated_at,
+       affiliate_links ( id )`,
+    )
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => {
+    const links = (row.affiliate_links as { id: string }[] | undefined) ?? []
+    return {
+      id: row.id,
+      name: row.name,
+      network: row.network ?? null,
+      type: row.type,
+      status: row.status,
+      website_url: row.website_url,
+      description: row.description ?? null,
+      notes: row.notes ?? null,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      links_count: links.length,
+    }
+  })
+}
+
+export async function createAdminAffiliateProgram(
+  input: AffiliateProgramInput,
+): Promise<string> {
+  if (!isValidAffiliateDestinationUrl(input.website_url)) {
+    throw new Error('invalid-website-url')
+  }
+  const { data, error } = await supabase
+    .from('affiliate_programs')
+    .insert(toProgramInput(input))
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+  return data.id
+}
+
+export async function updateAdminAffiliateProgram(
+  id: string,
+  input: AffiliateProgramInput,
+): Promise<void> {
+  if (!isValidAffiliateDestinationUrl(input.website_url)) {
+    throw new Error('invalid-website-url')
+  }
+  const { error } = await supabase
+    .from('affiliate_programs')
+    .update(toProgramInput(input))
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function setAffiliateProgramStatus(
+  id: string,
+  status: AffiliateStatus,
+): Promise<void> {
+  const { error } = await supabase
+    .from('affiliate_programs')
+    .update({ status })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteAdminAffiliateProgram(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('affiliate_programs')
+    .delete()
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function getAdminAffiliateLinks(): Promise<AdminAffiliateLink[]> {
+  const { data, error } = await supabase
+    .from('affiliate_links')
+    .select(
+      `id, program_id, name, slug, destination_url, status, created_at, updated_at,
+       affiliate_programs ( name ),
+       affiliate_clicks ( id )`,
+    )
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => {
+    const clicks = (row.affiliate_clicks as { id: string }[] | undefined) ?? []
+    return {
+      id: row.id,
+      program_id: row.program_id,
+      program_name:
+        ((row.affiliate_programs as { name?: string } | null)?.name ?? null) as
+          | string
+          | null,
+      name: row.name,
+      slug: row.slug,
+      destination_url: row.destination_url,
+      status: row.status,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      clicks_count: clicks.length,
+    }
+  })
+}
+
+export async function createAdminAffiliateLink(
+  input: AffiliateLinkInput,
+): Promise<string> {
+  if (!isValidAffiliateDestinationUrl(input.destination_url)) {
+    throw new Error('invalid-destination-url')
+  }
+  const { data, error } = await supabase
+    .from('affiliate_links')
+    .insert({
+      program_id: input.program_id,
+      name: input.name,
+      slug: input.slug,
+      destination_url: input.destination_url,
+      status: input.status,
+    })
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+  return data.id
+}
+
+export async function updateAdminAffiliateLink(
+  id: string,
+  input: AffiliateLinkInput,
+): Promise<void> {
+  if (!isValidAffiliateDestinationUrl(input.destination_url)) {
+    throw new Error('invalid-destination-url')
+  }
+  const { error } = await supabase
+    .from('affiliate_links')
+    .update({
+      program_id: input.program_id,
+      name: input.name,
+      slug: input.slug,
+      destination_url: input.destination_url,
+      status: input.status,
+    })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function setAffiliateLinkStatus(
+  id: string,
+  status: AffiliateStatus,
+): Promise<void> {
+  const { error } = await supabase
+    .from('affiliate_links')
+    .update({ status })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteAdminAffiliateLink(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('affiliate_links')
+    .delete()
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+// Active affiliate links for the article editor picker (Phase 1: one link per
+// article, so only the fields needed for the select are returned).
+export interface EditorAffiliateLinkOption {
+  id: string
+  name: string
+  slug: string
+  program_name: string | null
+}
+
+export async function getEditorAffiliateLinks(): Promise<EditorAffiliateLinkOption[]> {
+  const { data, error } = await supabase
+    .from('affiliate_links')
+    .select('id, name, slug, affiliate_programs ( name )')
+    .eq('status', 'active')
+    .order('name', { ascending: true })
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    program_name:
+      ((row.affiliate_programs as { name?: string } | null)?.name ?? null) as
+        | string
+        | null,
+  }))
+}
+
+const affiliateClickSelect = `
+  id, affiliate_link_id, article_id, created_at,
+  affiliate_links ( name, slug, affiliate_programs ( name ) ),
+  articles ( article_translations ( language_code, title ) )
+`
+
+export async function getAdminAffiliateClicks(
+  limit = 200,
+): Promise<AdminAffiliateClick[]> {
+  const { data, error } = await supabase
+    .from('affiliate_clicks')
+    .select(affiliateClickSelect)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (error) {
+    throw error
+  }
+  return (data ?? []).map((row) => {
+    const link = (row.affiliate_links as {
+      name?: string
+      slug?: string
+      affiliate_programs?: { name?: string } | null
+    } | null)
+    const article = (row.articles as {
+      article_translations?: { language_code: string; title: string }[]
+    } | null)
+    const arTitle =
+      article?.article_translations?.find((t) => t.language_code === 'ar')?.title ??
+      ''
+    return {
+      id: row.id,
+      affiliate_link_id: row.affiliate_link_id,
+      article_id: row.article_id ?? null,
+      created_at: row.created_at,
+      link_name: link?.name ?? null,
+      link_slug: link?.slug ?? null,
+      program_name: link?.affiliate_programs?.name ?? null,
+      article_title: article && arTitle ? arTitle : null,
+    }
+  })
+}
+
+export async function getAffiliateClickStats(
+  clicks: AdminAffiliateClick[],
+): Promise<AffiliateClickStats> {
+  const byLink = new Map<string, { linkName: string; count: number }>()
+  const byProgram = new Map<string, { programName: string; count: number }>()
+  const byArticle = new Map<string, { articleTitle: string; count: number }>()
+
+  for (const click of clicks) {
+    const linkKey = click.affiliate_link_id
+    const linkEntry = byLink.get(linkKey) ?? {
+      linkName: click.link_name ?? click.link_slug ?? linkKey,
+      count: 0,
+    }
+    linkEntry.count += 1
+    byLink.set(linkKey, linkEntry)
+
+    const programKey = click.program_name ?? '—'
+    const programEntry = byProgram.get(programKey) ?? {
+      programName: click.program_name ?? 'بدون برنامج',
+      count: 0,
+    }
+    programEntry.count += 1
+    byProgram.set(programKey, programEntry)
+
+    const articleKey = click.article_id ?? ''
+    const articleEntry = byArticle.get(articleKey) ?? {
+      articleTitle: click.article_title ?? 'بدون مقال',
+      count: 0,
+    }
+    articleEntry.count += 1
+    byArticle.set(articleKey, articleEntry)
+  }
+
+  return {
+    total: clicks.length,
+    byLink: [...byLink.entries()].map(([linkId, e]) => ({
+      linkId,
+      linkName: e.linkName,
+      count: e.count,
+    })),
+    byProgram: [...byProgram.entries()].map(([programId, e]) => ({
+      programId,
+      programName: e.programName,
+      count: e.count,
+    })),
+    byArticle: [...byArticle.entries()].map(([articleId, e]) => ({
+      articleId,
+      articleTitle: e.articleTitle,
+      count: e.count,
+    })),
   }
 }
 

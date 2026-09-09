@@ -35,6 +35,7 @@ export interface PreviewContext {
   coverUrl?: string
   video?: Article['video']
   software?: ArticleSoftware | null
+  affiliateLinkId?: string | null
 }
 
 export function buildPreviewArticle(
@@ -85,5 +86,6 @@ export function buildPreviewArticle(
     content,
     video: context.video ?? null,
     software: context.software ?? null,
+    affiliateLinkId: context.affiliateLinkId ?? null,
   }
 }

@@ -68,5 +68,6 @@ export function mapPublicArticle(article: PublicArticle): Article {
           downloadFile: article.software.downloadFile,
         }
       : null,
+    affiliateLinkId: article.affiliateLinkId ?? null,
   }
 }

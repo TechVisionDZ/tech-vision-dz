@@ -48,6 +48,7 @@ export interface Article {
   hero?: boolean
   video?: ArticleVideo | ArticleSoftwareVideoUpload | null
   software?: ArticleSoftware | null
+  affiliateLinkId?: string | null
 }
 
 export interface ArticleSoftwareVideoUpload {

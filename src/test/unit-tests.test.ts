@@ -111,6 +111,7 @@ describe('public mappers', () => {
     author,
     tags: [{ id: 't1', slug: 'ai', label: 'AI' }],
     cover: null,
+    affiliateLinkId: null,
   }
 
   it('maps a category', () => {

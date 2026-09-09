@@ -28,6 +28,9 @@ const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ defaul
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 )
+const AffiliateRedirectPage = lazy(() =>
+  import('./pages/AffiliateRedirectPage').then((m) => ({ default: m.AffiliateRedirectPage })),
+)
 
 const LoginPage = lazy(() =>
   import('./pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
@@ -99,6 +102,15 @@ const AdminSettingsPage = lazy(() =>
 const AdminNewsletterPage = lazy(() =>
   import('./admin/pages/AdminNewsletterPage').then((m) => ({ default: m.AdminNewsletterPage })),
 )
+const AdminAffiliateProgramsPage = lazy(() =>
+  import('./admin/pages/AdminAffiliateProgramsPage').then((m) => ({ default: m.AdminAffiliateProgramsPage })),
+)
+const AdminAffiliateLinksPage = lazy(() =>
+  import('./admin/pages/AdminAffiliateLinksPage').then((m) => ({ default: m.AdminAffiliateLinksPage })),
+)
+const AdminAffiliateClicksPage = lazy(() =>
+  import('./admin/pages/AdminAffiliateClicksPage').then((m) => ({ default: m.AdminAffiliateClicksPage })),
+)
 
 function PageFallback() {
   return <div className="route-fallback">...</div>
@@ -142,6 +154,7 @@ function App() {
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/search" element={<SearchPage />} />
+              <Route path="/go/:slug" element={<AffiliateRedirectPage />} />
               <Route path="/404" element={<NotFoundPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
@@ -173,6 +186,9 @@ function App() {
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="audit-log" element={<AdminAuditLogPage />} />
                 <Route path="newsletter" element={<AdminNewsletterPage />} />
+                <Route path="affiliate/programs" element={<AdminAffiliateProgramsPage />} />
+                <Route path="affiliate/links" element={<AdminAffiliateLinksPage />} />
+                <Route path="affiliate/clicks" element={<AdminAffiliateClicksPage />} />
                 <Route path="settings" element={<AdminSettingsPage />} />
               </Route>
             </Route>

@@ -18,6 +18,7 @@ const articleSelect = `
   views_count,
   author_id,
   category_id,
+  affiliate_link_id,
   video_url,
   software_name,
   software_version,
@@ -225,6 +226,7 @@ function toPublicArticle(
       : null,
     video: toPublicVideo(row, videoLink),
     software: toPublicSoftware(row, downloadLink),
+    affiliateLinkId: row.affiliate_link_id ?? null,
   }
 }
 
@@ -278,6 +280,7 @@ function mapRpcArticle(
     published_at: string | null
     reading_time_minutes: number | null
     views_count: number
+    affiliate_link_id: string | null
     translation: {
       language_code: string
       title: string
@@ -361,6 +364,7 @@ function mapRpcArticle(
             bucket: doc.video.bucket ?? '',
           }
       : null,
+    affiliateLinkId: doc.affiliate_link_id ?? null,
     software: doc.software
       ? {
           name: doc.software.name,
@@ -479,6 +483,7 @@ function mapRpcArticleCards(data: RpcArticleCardDoc[]): PublicArticle[] {
       : null,
     video: null,
     software: null,
+    affiliateLinkId: null,
   }))
 }
 
