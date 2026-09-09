@@ -1183,3 +1183,106 @@
   color: var(--color-text-muted);
   font-size: 0.875rem;
 }
+
+/* ============================================================
+   Embedded content composer (per-translation article embeds)
+   ============================================================ */
+
+.admin-embed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.admin-embed__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-embed__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-2);
+  flex-wrap: wrap;
+}
+
+.admin-embed__item-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.admin-embed__platform {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.admin-embed__url {
+  font-size: 0.875rem;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  direction: ltr;
+  text-align: start;
+}
+
+.admin-embed__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.admin-embed__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.admin-embed__composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.admin-embed__status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
+.admin-embed__status--ok {
+  border: 1px solid rgba(16, 159, 91, 0.4);
+  background-color: rgba(16, 159, 91, 0.08);
+  color: #107e4f;
+}
+
+.admin-embed__status--error {
+  border: 1px solid rgba(217, 45, 32, 0.4);
+  background-color: rgba(217, 45, 32, 0.08);
+  color: #b42318;
+}
+
+.admin-embed__preview {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-bg-alt);
+}
+
+.admin-embed__preview .embed-block {
+  margin-block: 0;
+}

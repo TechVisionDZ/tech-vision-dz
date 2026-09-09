@@ -8,6 +8,7 @@ import type {
   EditorTagOption,
 } from '../../lib/adminQueries'
 import type { EditorFormState, EditorTranslation, LanguageOption } from './types'
+import { EmbedComposer } from './EmbedComposer'
 import {
   ALLOWED_MEDIA_MIME_TYPES,
   getPublicMediaUrl,
@@ -608,6 +609,20 @@ export function ArticleEditorForm({
             />
           </div>
         </div>
+      </section>
+
+      <section className="admin-card">
+        <h2 className="admin-card__title">المحتوى المضمّن (Embed)</h2>
+        {current ? (
+          <EmbedComposer
+            body={current.body}
+            onBodyChange={(body) =>
+              updateTranslation(current.language_code, { body })
+            }
+          />
+        ) : (
+          <p className="admin-editor__placeholder">اختر لغة لإدارة المحتوى المضمّن.</p>
+        )}
       </section>
 
       <section className="admin-card">

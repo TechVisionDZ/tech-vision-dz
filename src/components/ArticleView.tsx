@@ -9,6 +9,8 @@ import { ShareButtons } from './ShareButtons'
 import { SaveButton } from './SaveButton'
 import { AdSlot } from './AdSlot'
 import { AffiliateDisclosure } from './AffiliateDisclosure'
+import { EmbedBlock } from './EmbedBlock'
+import { parseArticleLines } from '../lib/embeds/parse'
 
 interface ArticleViewProps {
   article: Article
@@ -114,9 +116,17 @@ function ArticleSoftware({
 
 export function ArticleView({ article }: ArticleViewProps) {
   const url = articleUrl(article.slug)
-  const paragraphs = article.content
+  const blocks = parseArticleLines(article.content)
+  const paragraphBlockIndexes: number[] = []
+  blocks.forEach((block, index) => {
+    if (block.type === 'paragraph') {
+      paragraphBlockIndexes.push(index)
+    }
+  })
   const midAdIndex =
-    paragraphs.length >= 4 ? Math.floor(paragraphs.length / 2) : -1
+    paragraphBlockIndexes.length >= 4
+      ? paragraphBlockIndexes[Math.floor(paragraphBlockIndexes.length / 2)]
+      : -1
 
   return (
     <article className="article">
@@ -162,12 +172,17 @@ export function ArticleView({ article }: ArticleViewProps) {
       {article.affiliateLinkId && <AffiliateDisclosure />}
 
       <div className="article__content">
-        {paragraphs.map((paragraph, index) => (
-          <Fragment key={index}>
-            <p>{paragraph}</p>
-            {index === midAdIndex && <AdSlot placement="article" />}
-          </Fragment>
-        ))}
+        {blocks.map((block, index) => {
+          if (block.type === 'embed') {
+            return <EmbedBlock key={index} embed={block.embed} />
+          }
+          return (
+            <Fragment key={index}>
+              <p>{block.text}</p>
+              {index === midAdIndex && <AdSlot placement="article" />}
+            </Fragment>
+          )
+        })}
       </div>
 
       {article.software && <ArticleSoftware software={article.software} downloadLink={article.downloadLink} />}

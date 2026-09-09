@@ -665,6 +665,97 @@
   box-shadow: var(--glass-shadow-md);
 }
 
+/* Embedded content blocks (YouTube / Facebook / X / Instagram / TikTok).
+   They sit inside the article flow at the same width as the text column and
+   never overflow horizontally. */
+.embed-block {
+  max-inline-size: 42rem;
+  width: 100%;
+  margin-inline: auto;
+  margin-block: var(--space-6);
+}
+
+.embed-block_placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-2);
+  text-align: center;
+}
+
+.embed-block_placeholder__label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.embed-block_placeholder__button {
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.embed-block_placeholder__button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.embed-block_placeholder__button:hover {
+  border-color: var(--color-text-muted);
+  color: var(--color-primary);
+}
+
+.embed-block_frame {
+  display: block;
+  width: 100%;
+  min-block-size: 440px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-2);
+  box-shadow: var(--glass-shadow-md);
+}
+
+.embed-block_frame--video {
+  aspect-ratio: 16 / 9;
+  min-block-size: 0;
+}
+
+.embed-block_fallback {
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-2);
+  text-align: center;
+}
+
+.embed-block_fallback__title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.embed-block_fallback__link {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+.embed-block_fallback__link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .article-software {
   display: flex;
   align-items: center;
