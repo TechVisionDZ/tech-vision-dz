@@ -51,6 +51,14 @@ const FALLBACK_IMAGE_TYPE = 'image/png'
 const SITE_DESCRIPTION =
   'منصة إخبارية تقنية جزائرية تغطي آخر أخبار التكنولوجيا والذكاء الاصطناعي والشركات الناشئة.'
 
+// og:description / meta description limits. Open Graph descriptions are
+// typically truncated around 200 characters; staying shorter avoids awkward
+// mid-word cuts across platforms.
+const OG_DESCRIPTION_MAX_LENGTH = 160
+
+const HTML_TAG_RE = /<[^>]*>/g
+const WHITESPACE_RE = /\s+/g
+
 // Slugs are used verbatim as a URL path segment and as a filesystem directory
 // name (note: Windows rejects \ / : * ? " < > | in names). Allow Unicode
 // letters/digits (Arabic slugs), spaces, hyphens and underscores only; reject
@@ -131,6 +139,45 @@ function isHttpUrl(value) {
   return typeof value === 'string' && /^https?:\/\//i.test(value)
 }
 
+// Strips HTML tags and collapses whitespace (newlines, tabs, runs of spaces)
+// into a single line of plain text usable in a meta description. Returns null
+// when there is nothing meaningful to keep.
+function extractPlainText(value) {
+  if (typeof value !== 'string' || !value.trim()) return null
+  const text = value
+    .replace(HTML_TAG_RE, ' ')
+    .replace(WHITESPACE_RE, ' ')
+    .trim()
+  return text || null
+}
+
+function truncateDescription(text, maxLength) {
+  if (text.length <= maxLength) return text
+  const cut = text.slice(0, maxLength - 1).replace(/[\s,;:.,،؛—–-]+$/, '')
+  return `${cut.trim()}…`
+}
+
+// Normalizes a single description source: plain text only, no HTML, collapsed
+// whitespace, capped length. Returns null for empty/meaningless input.
+function cleanDescription(value) {
+  const text = extractPlainText(value)
+  return text ? truncateDescription(text, OG_DESCRIPTION_MAX_LENGTH) : null
+}
+
+// Newest-first preference for the og:description / meta description:
+//   1. explicit SEO/meta description
+//   2. article excerpt
+//   3. first meaningful text extracted from the article body
+//   4. site-wide description as the final fallback
+function pickDescription(translation) {
+  return (
+    cleanDescription(translation?.meta_description) ||
+    cleanDescription(translation?.excerpt) ||
+    cleanDescription(translation?.body) ||
+    SITE_DESCRIPTION
+  )
+}
+
 // Fetches published Arabic articles plus their cover media metadata using only
 // the publishable (anon) key, mirroring the app's public queries and RLS. Any
 // failure here is raised to the caller for the fail-open fallback.
@@ -148,6 +195,7 @@ async function loadPublishedArticles(config) {
          title,
          slug,
          excerpt,
+         body,
          seo_title,
          meta_description
        ),
@@ -204,6 +252,16 @@ function buildMetadata(row, webOrigin, supabase) {
   }
 
   const media = coverMedia(row)
+  const cover = {
+    articleId: row.id ?? null,
+    slug,
+    hasCoverMedia: media !== null,
+    mediaId: media?.id ?? null,
+    bucket: media?.bucket ?? null,
+    storagePath: media?.storage_path ?? null,
+    fallbackReason: null,
+  }
+
   let image = null
   if (media?.bucket && media?.storage_path) {
     const publicUrl = supabase.storage
@@ -222,7 +280,14 @@ function buildMetadata(row, webOrigin, supabase) {
   }
 
   if (!image) {
-    // No usable cover image: absolute site-logo fallback, never a data: URI.
+    // Genuine last resort only: no usable cover image. When an article has a
+    // cover media link that failed to resolve, that is reported (fallbackReason
+    // is surfaced as a warning in main) instead of silently hiding a broken
+    // media relationship. The site logo is used only when there is truly
+    // nothing else, and always as an absolute URL, never a data: URI.
+    cover.fallbackReason = cover.hasCoverMedia
+      ? 'cover media present but could not be resolved to a usable public URL'
+      : 'article has no cover media (role="cover")'
     image = `${webOrigin}${FALLBACK_IMAGE_ORIGIN_PATH}`
     imageType = FALLBACK_IMAGE_TYPE
     imageWidth = FALLBACK_IMAGE_WIDTH
@@ -230,8 +295,7 @@ function buildMetadata(row, webOrigin, supabase) {
   }
 
   const title = translation.seo_title || translation.title || SITE_NAME
-  const description =
-    translation.meta_description || translation.excerpt || SITE_DESCRIPTION
+  const description = pickDescription(translation)
   const canonical = `${webOrigin}/article/${slug}`
 
   return {
@@ -241,6 +305,7 @@ function buildMetadata(row, webOrigin, supabase) {
     pageTitle: `${title} | ${SITE_NAME}`,
     ogTitle: title,
     description,
+    cover,
     image,
     imageType,
     imageWidth,
@@ -395,6 +460,16 @@ async function main() {
       continue
     }
     seen.add(meta.slug.toLowerCase())
+
+    if (meta.cover?.fallbackReason) {
+      const c = meta.cover
+      console.warn(
+        `[og] WARNING: using the site logo as og:image for "${c.slug}" ` +
+          `(article id ${c.articleId}; cover media id ${c.mediaId}; ` +
+          `bucket=${c.bucket ?? ''}; storage_path=${c.storagePath ?? ''}) — ` +
+          c.fallbackReason,
+      )
+    }
 
     if (!/^https:\/\/[^\s]+$/.test(meta.image)) {
       throw new Error(

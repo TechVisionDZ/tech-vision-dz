@@ -1,0 +1,76 @@
+# ============================================================================
+# og-deploy.yml
+#
+# Regenerates the build-time SEO artifacts (sitemap + prerendered article OG
+# pages) and redeploys to Cloudflare whenever article content changes.
+#
+# The site is a static Vite SPA whose article-level Open Graph metadata is
+# emitted as static HTML in scripts/generate-og.mjs during `npm run build`.
+# Because social crawlers do not execute JavaScript, a freshly published
+# article only gets a correct preview once a rebuild+deploy has run. This
+# workflow is the regeneration trigger.
+#
+# Triggers:
+#   1. workflow_dispatch      — manual regeneration
+#   2. schedule               — safety net every 45 minutes (catches articles
+#                               published without a dispatch/webhook event)
+#   3. repository_dispatch    — event_type: article-updated (used later by the
+#                               Supabase → GitHub trigger; currently unused by
+#                               any sender, but the workflow is ready)
+#
+# Deployment reuses the repository's existing pipeline: `npm run deploy`
+# (package.json) == `npm run build` (`generate-sitemap.mjs` prebuild +
+# `generate-og.mjs` postbuild) followed by `wrangler deploy`.
+#
+# Secrets required (set in GitHub repo/org secrets, never committed):
+#   - VITE_SUPABASE_URL                 (public Supabase project URL)
+#   - VITE_SUPABASE_PUBLISHABLE_KEY     (publishable/anon key, RLS-restricted)
+#   - CLOUDFLARE_ACCOUNT_ID             (Cloudflare account id)
+#   - CLOUDFLARE_API_TOKEN               (Cloudflare API token with Workers
+#                                        Edit + Workers Assets permissions)
+#
+# No secrets are printed; wrangler uses the CLOUDFLARE_* env vars for auth.
+# ============================================================================
+name: Regenerate SEO & Deploy
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every 45 minutes — a periodic safety net for articles published without
+    # a repository_dispatch/webhook event. Not excessively frequent.
+    - cron: '*/45 * * * *'
+  repository_dispatch:
+    types: [article-updated]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: og-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SITE_URL: https://techvisiondz.com
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and deploy
+        run: npm run deploy
