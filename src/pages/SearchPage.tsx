@@ -3,7 +3,10 @@ import { useSearchParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/Container'
+import { Pagination } from '../components/Pagination'
 import { Button } from '../components/Button'
+import { usePagedList } from '../hooks/usePagedList'
+import { PAGE_SIZE } from '../lib/pagination'
 import type { Article } from '../types'
 import { getPublishedArticles } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
@@ -13,9 +16,11 @@ import { resolveLanguage } from '../lib/locale'
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const lang = resolveLanguage(searchParams.get('lang'))
-  const [query, setQuery] = useState(searchParams.get('q') ?? '')
+  const currentQuery = searchParams.get('q') ?? ''
+  const [query, setQuery] = useState(currentQuery)
   const [allArticles, setAllArticles] = useState<Article[]>([])
   const [ready, setReady] = useState(false)
+  const { page, setPage } = usePagedList({ resetOn: [currentQuery] })
 
   useEffect(() => {
     let active = true
@@ -40,8 +45,6 @@ export function SearchPage() {
     setSearchParams(query ? { q: query } : {})
   }
 
-  const currentQuery = searchParams.get('q') ?? ''
-
   function matches(articleValue: string): boolean {
     const q = currentQuery.trim().toLowerCase()
     if (!q) return true
@@ -55,6 +58,17 @@ export function SearchPage() {
       matches(a.category.name) ||
       a.tags.some((t) => matches(t)),
   )
+
+  const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const visibleResults = results.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  )
+
+  useEffect(() => {
+    if (ready && page > totalPages) setPage(totalPages)
+  }, [ready, page, totalPages, setPage])
 
   usePageMeta({
     title: currentQuery ? `نتائج البحث: ${currentQuery}` : 'البحث',
@@ -95,12 +109,19 @@ export function SearchPage() {
 
         {!ready ? (
           <p className="empty-state">جاري التحميل...</p>
-        ) : results.length > 0 ? (
-          <div className="grid grid--3">
-            {results.map((article) => (
-              <ArticleCard key={article.slug} article={article} />
-            ))}
-          </div>
+        ) : visibleResults.length > 0 ? (
+          <>
+            <div className="grid grid--3">
+              {visibleResults.map((article) => (
+                <ArticleCard key={article.slug} article={article} />
+              ))}
+            </div>
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          </>
         ) : (
           <p className="empty-state">جرب البحث بكلمات أخرى.</p>
         )}

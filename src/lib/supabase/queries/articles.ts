@@ -269,6 +269,42 @@ export async function getPublishedArticles(
   )
 }
 
+export interface PublishedArticlesPageResult {
+  items: PublicArticle[]
+  total: number
+}
+
+// Paginated variant of getPublishedArticles. `page` is 1-based. Uses
+// PostgREST range + count('exact') so one round-trip returns both the page and
+// the total count needed for the pagination control.
+export async function getPublishedArticlesPage(
+  languageCode: string,
+  page: number,
+  pageSize: number,
+): Promise<PublishedArticlesPageResult> {
+  const safePage = Math.max(1, page)
+  const safePageSize = Math.max(1, pageSize)
+  const from = (safePage - 1) * safePageSize
+  const to = from + safePageSize - 1
+  const { data, error, count } = await supabase
+    .from('articles')
+    .select(articleSelect, { count: 'exact' })
+    .eq('status', 'published')
+    .eq('article_translations.language_code', languageCode)
+    .order('published_at', { ascending: false })
+    .range(from, to)
+
+  if (error) {
+    throw error
+  }
+
+  const rows = (data ?? []) as unknown as ArticleRowWithRelations[]
+  const items = rows
+    .map((row) => toPublicArticle(row, languageCode))
+    .filter((article): article is PublicArticle => article !== null)
+  return { items, total: count ?? items.length }
+}
+
 export async function getPublishedArticleBySlug(
   slug: string,
   languageCode = 'ar',

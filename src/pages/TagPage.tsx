@@ -3,10 +3,13 @@ import { Navigate, useParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/Container'
+import { Pagination } from '../components/Pagination'
+import { usePagedList } from '../hooks/usePagedList'
+import { PAGE_SIZE } from '../lib/pagination'
 import type { Article } from '../types'
 import type { PublicTag } from '../lib/supabase/types'
 import {
-  getPublishedArticles,
+  getPublishedArticlesByTag,
   getPublishedTagBySlug,
 } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
@@ -19,6 +22,7 @@ export function TagPage() {
   const [tag, setTag] = useState<PublicTag | null>(null)
   const [tagArticles, setTagArticles] = useState<Article[]>([])
   const [ready, setReady] = useState(false)
+  const { page, setPage } = usePagedList({ resetOn: [slug] })
 
   useEffect(() => {
     let active = true
@@ -27,24 +31,18 @@ export function TagPage() {
         const [tagRow, articleRows] = await Promise.all([
           slug ? getPublishedTagBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
           slug
-            ? getPublishedArticles(DEFAULT_LANGUAGE)
+            ? getPublishedArticlesByTag(slug, DEFAULT_LANGUAGE)
             : Promise.resolve([]),
         ])
         if (!active) return
         setTag(tagRow)
-        setTagArticles(
-          articleRows
-            .map(mapPublicArticle)
-            .filter((article) =>
-              article.tagLinks?.some((tag) => tag.slug === slug),
-            ),
-        )
+        setTagArticles(articleRows.map(mapPublicArticle))
+        setReady(true)
       } catch {
         if (!active) return
         setTag(null)
         setTagArticles([])
-      } finally {
-        if (active) setReady(true)
+        setReady(true)
       }
     }
     load()
@@ -52,6 +50,17 @@ export function TagPage() {
       active = false
     }
   }, [slug])
+
+  const totalPages = Math.max(1, Math.ceil(tagArticles.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const visibleArticles = tagArticles.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  )
+
+  useEffect(() => {
+    if (ready && page > totalPages) setPage(totalPages)
+  }, [ready, page, totalPages, setPage])
 
   usePageMeta(
     tag
@@ -85,19 +94,26 @@ export function TagPage() {
     <div className="page-section">
       <Container>
         <PageTitle title={tag.label} />
-        {tagArticles.length === 0 ? (
+        {visibleArticles.length === 0 ? (
           <p className="empty-state">لا توجد مقالات تحت هذا الوسم بعد.</p>
         ) : (
-          <div className="listing">
-            <ArticleCard article={tagArticles[0]} variant="standard-wide" />
-            {tagArticles.length > 1 && (
-              <div className="grid grid--3 listing__rest">
-                {tagArticles.slice(1).map((article) => (
-                  <ArticleCard key={article.slug} article={article} />
-                ))}
-              </div>
-            )}
-          </div>
+          <>
+            <div className="listing">
+              <ArticleCard article={visibleArticles[0]} variant="standard-wide" />
+              {visibleArticles.length > 1 && (
+                <div className="grid grid--3 listing__rest">
+                  {visibleArticles.slice(1).map((article) => (
+                    <ArticleCard key={article.slug} article={article} />
+                  ))}
+                </div>
+              )}
+            </div>
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          </>
         )}
       </Container>
     </div>

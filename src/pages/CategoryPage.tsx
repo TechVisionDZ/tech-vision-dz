@@ -3,9 +3,12 @@ import { Navigate, useParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/Container'
+import { Pagination } from '../components/Pagination'
+import { usePagedList } from '../hooks/usePagedList'
+import { PAGE_SIZE } from '../lib/pagination'
 import type { Article, Category } from '../types'
 import {
-  getPublishedArticles,
+  getPublishedArticlesByCategory,
   getPublishedCategoryBySlug,
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
@@ -18,6 +21,7 @@ export function CategoryPage() {
   const [category, setCategory] = useState<Category | null>(null)
   const [categoryArticles, setCategoryArticles] = useState<Article[]>([])
   const [ready, setReady] = useState(false)
+  const { page, setPage } = usePagedList({ resetOn: [slug] })
 
   useEffect(() => {
     let active = true
@@ -26,22 +30,18 @@ export function CategoryPage() {
         const [categoryRow, articleRows] = await Promise.all([
           slug ? getPublishedCategoryBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
           slug
-            ? getPublishedArticles(DEFAULT_LANGUAGE)
+            ? getPublishedArticlesByCategory(slug, DEFAULT_LANGUAGE)
             : Promise.resolve([]),
         ])
         if (!active) return
         setCategory(categoryRow ? mapPublicCategory(categoryRow) : null)
-        setCategoryArticles(
-          articleRows
-            .map(mapPublicArticle)
-            .filter((article) => article.category.slug === slug),
-        )
+        setCategoryArticles(articleRows.map(mapPublicArticle))
+        setReady(true)
       } catch {
         if (!active) return
         setCategory(null)
         setCategoryArticles([])
-      } finally {
-        if (active) setReady(true)
+        setReady(true)
       }
     }
     load()
@@ -49,6 +49,17 @@ export function CategoryPage() {
       active = false
     }
   }, [slug])
+
+  const totalPages = Math.max(1, Math.ceil(categoryArticles.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const visibleArticles = categoryArticles.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  )
+
+  useEffect(() => {
+    if (ready && page > totalPages) setPage(totalPages)
+  }, [ready, page, totalPages, setPage])
 
   usePageMeta(
     category
@@ -82,19 +93,26 @@ export function CategoryPage() {
           title={category.name}
           description={category.description}
         />
-        {categoryArticles.length === 0 ? (
+        {visibleArticles.length === 0 ? (
           <p className="empty-state">لا توجد مقالات في هذا التصنيف بعد.</p>
         ) : (
-          <div className="listing">
-            <ArticleCard article={categoryArticles[0]} variant="standard-wide" />
-            {categoryArticles.length > 1 && (
-              <div className="grid grid--3 listing__rest">
-                {categoryArticles.slice(1).map((article) => (
-                  <ArticleCard key={article.slug} article={article} />
-                ))}
-              </div>
-            )}
-          </div>
+          <>
+            <div className="listing">
+              <ArticleCard article={visibleArticles[0]} variant="standard-wide" />
+              {visibleArticles.length > 1 && (
+                <div className="grid grid--3 listing__rest">
+                  {visibleArticles.slice(1).map((article) => (
+                    <ArticleCard key={article.slug} article={article} />
+                  ))}
+                </div>
+              )}
+            </div>
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          </>
         )}
       </Container>
     </div>
