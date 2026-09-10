@@ -111,6 +111,7 @@ describe('public mappers', () => {
     author,
     tags: [{ id: 't1', slug: 'ai', label: 'AI' }],
     cover: null,
+    gallery: [],
     affiliateLinkId: null,
     downloadLink: null,
   }
@@ -138,6 +139,56 @@ describe('public mappers', () => {
   it('provides a local placeholder when no cover exists', () => {
     const out = mapPublicArticle(article)
     expect(out.coverImage.startsWith('data:image/svg+xml,')).toBe(true)
+  })
+
+  it('maps an empty gallery to an empty array', () => {
+    const out = mapPublicArticle(article)
+    expect(out.gallery).toEqual([])
+  })
+
+  it('maps multiple gallery images in order', () => {
+    const withGallery: PublicArticle = {
+      ...article,
+      gallery: [
+        { storagePath: 'img/first.jpg', bucket: 'media', alt: 'الأولى' },
+        { storagePath: 'img/second.jpg', bucket: 'media', alt: null },
+        { storagePath: 'img/third.jpg', bucket: 'media', alt: 'الثالثة' },
+      ],
+    }
+    const out = mapPublicArticle(withGallery)
+    expect(out.gallery).toBeDefined()
+    expect(out.gallery).toHaveLength(3)
+    expect(out.gallery![0]).toContain('first.jpg')
+    expect(out.gallery![1]).toContain('second.jpg')
+    expect(out.gallery![2]).toContain('third.jpg')
+  })
+
+  it('keeps the cover independent of the gallery', () => {
+    const withGallery: PublicArticle = {
+      ...article,
+      cover: { storagePath: 'img/cover.jpg', bucket: 'media', alt: 'الغلاف' },
+      gallery: [
+        { storagePath: 'img/first.jpg', bucket: 'media', alt: null },
+      ],
+    }
+    const out = mapPublicArticle(withGallery)
+    expect(out.coverImage).toContain('cover.jpg')
+    expect(out.coverImage).not.toContain('first.jpg')
+    expect(out.gallery).toHaveLength(1)
+    expect(out.gallery![0]).toContain('first.jpg')
+    expect(out.gallery![0]).not.toContain('cover.jpg')
+  })
+
+  it('keeps the video independent of the gallery', () => {
+    const videoArticle: PublicArticle = {
+      ...article,
+      video: { kind: 'upload', storagePath: 'vid/clip.mp4', bucket: 'media' },
+      gallery: [{ storagePath: 'img/shot.jpg', bucket: 'media', alt: null }],
+    }
+    const out = mapPublicArticle(videoArticle)
+    expect(out.video?.kind).toBe('upload')
+    expect(out.video && 'storagePath' in out.video).toBe(true)
+    expect(out.gallery).toHaveLength(1)
   })
 
   it('does not crash on missing relations', () => {

@@ -70,5 +70,8 @@ export function mapPublicArticle(article: PublicArticle): Article {
       : null,
     affiliateLinkId: article.affiliateLinkId ?? null,
     downloadLink: article.downloadLink ?? null,
+    gallery: (article.gallery ?? [])
+      .map((g) => getPublicMediaUrl(g.bucket, g.storagePath))
+      .filter((url): url is string => url !== null),
   }
 }

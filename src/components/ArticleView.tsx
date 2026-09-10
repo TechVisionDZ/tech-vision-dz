@@ -63,6 +63,25 @@ function ArticleVideo({ video }: { video: NonNullable<Article['video']> }) {
   )
 }
 
+function ArticleGallery({ images, title }: { images: string[]; title: string }) {
+  if (images.length === 0) {
+    return null
+  }
+  return (
+    <div className="article__gallery" role="group" aria-label={`معرض صور: ${title}`}>
+      {images.map((src, index) => (
+        <img
+          key={src}
+          className="article__gallery-img"
+          src={src}
+          alt={`${title} — صورة ${index + 1}`}
+          loading="lazy"
+        />
+      ))}
+    </div>
+  )
+}
+
 function ArticleSoftware({
   software,
   downloadLink,
@@ -158,6 +177,10 @@ export function ArticleView({ article }: ArticleViewProps) {
         alt={article.title}
         onError={(e) => onCoverImageError(e, article.slug)}
       />
+
+      {article.gallery && article.gallery.length > 0 && (
+        <ArticleGallery images={article.gallery} title={article.title} />
+      )}
 
       {article.video && <ArticleVideo video={article.video} />}
 

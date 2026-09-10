@@ -989,6 +989,7 @@ export interface ArticleEditorDraftInput {
   translations: ArticleTranslationInput[]
   tag_ids: string[]
   cover_media_id: string | null
+  gallery_media_ids: string[]
   video_url: string | null
   video_media_id: string | null
   software_name: string | null
@@ -1011,6 +1012,7 @@ export interface ArticleForEdit {
   translations: ArticleTranslationInput[]
   tag_ids: string[]
   cover_media_id: string | null
+  gallery_media_ids: string[]
   video_url: string | null
   video_media_id: string | null
   software_name: string | null
@@ -1053,7 +1055,7 @@ const articleEditSelect = `
     language_code, title, slug, excerpt, body, seo_title, meta_description, keywords
   ),
   article_tags ( tag_id ),
-  article_media ( role, media_id )
+  article_media ( role, media_id, sort_order )
 `
 
 export async function getArticleForEdit(id: string): Promise<ArticleForEdit | null> {
@@ -1069,10 +1071,16 @@ export async function getArticleForEdit(id: string): Promise<ArticleForEdit | nu
   if (!data) {
     return null
   }
+  const allMedia = ((data.article_media as
+    | { role: string; media_id: string; sort_order: number | null }[]
+    | undefined) ?? []).map((m) => ({ ...m, sort_order: m.sort_order ?? 0 }))
   const mediaByRole = new Map(
-    ((data.article_media as { role: string; media_id: string }[] | undefined) ??
-      []).map((m) => [m.role, m.media_id]),
+    allMedia.map((m) => [m.role, m.media_id]),
   )
+  const galleryMediaIds = allMedia
+    .filter((m) => m.role === 'gallery')
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((m) => m.media_id)
   return {
     id: data.id,
     status: data.status,
@@ -1093,6 +1101,7 @@ export async function getArticleForEdit(id: string): Promise<ArticleForEdit | nu
       (t: { tag_id: string }) => t.tag_id,
     ),
     cover_media_id: mediaByRole.get('cover') ?? null,
+    gallery_media_ids: galleryMediaIds,
     video_media_id: mediaByRole.get('video') ?? null,
     download_media_id: mediaByRole.get('download') ?? null,
   }
@@ -1208,6 +1217,33 @@ export async function setArticleMediaRole(
   }
 }
 
+export async function setArticleGallery(
+  articleId: string,
+  mediaIds: string[],
+): Promise<void> {
+  const { error: del } = await supabase
+    .from('article_media')
+    .delete()
+    .eq('article_id', articleId)
+    .eq('role', 'gallery')
+  if (del) {
+    throw del
+  }
+  if (mediaIds.length === 0) {
+    return
+  }
+  const rows = mediaIds.map((mediaId, index) => ({
+    article_id: articleId,
+    media_id: mediaId,
+    role: 'gallery',
+    sort_order: index,
+  }))
+  const { error: ins } = await supabase.from('article_media').insert(rows)
+  if (ins) {
+    throw ins
+  }
+}
+
 export async function setArticleCover(
   articleId: string,
   mediaId: string | null,
@@ -1246,6 +1282,7 @@ export async function createArticleDraft(
   await saveTranslations(data.id, saveableTranslations(input.translations))
   await saveTags(data.id, input.tag_ids)
   await setArticleCover(data.id, input.cover_media_id)
+  await setArticleGallery(data.id, input.gallery_media_ids)
   await setArticleMediaRole(data.id, 'video', input.video_media_id)
   await setArticleMediaRole(data.id, 'download', input.download_media_id)
   return data.id
@@ -1288,6 +1325,7 @@ export async function updateArticleDraft(
   await saveTranslations(id, saveableTranslations(input.translations))
   await saveTags(id, input.tag_ids)
   await setArticleCover(id, input.cover_media_id)
+  await setArticleGallery(id, input.gallery_media_ids)
   await setArticleMediaRole(id, 'video', input.video_media_id)
   await setArticleMediaRole(id, 'download', input.download_media_id)
 }

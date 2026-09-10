@@ -228,6 +228,7 @@ export interface PublicArticle {
     bucket: string | null
     alt: string | null
   } | null
+  gallery: { storagePath: string; bucket: string; alt: string | null }[]
   video?: PublicArticleVideo | null
   software?: PublicArticleSoftware | null
   affiliateLinkId: string | null

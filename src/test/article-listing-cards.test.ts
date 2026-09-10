@@ -102,10 +102,11 @@ describe('article listing cards (migration 0052 RPCs)', () => {
       tags: CARD_DOC.tags,
       cover: CARD_DOC.cover,
     })
-    // Cards never carry body / video / software payload.
+    // Cards never carry body / video / software / gallery payload.
     expect(article.body).toBeNull()
     expect(article.video).toBeNull()
     expect(article.software).toBeNull()
+    expect(article.gallery).toEqual([])
   })
 
   it('maps missing optional relations to null instead of crashing', async () => {

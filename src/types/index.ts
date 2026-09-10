@@ -46,6 +46,7 @@ export interface Article {
   trending?: boolean
   content: string[]
   hero?: boolean
+  gallery?: string[]
   video?: ArticleVideo | ArticleSoftwareVideoUpload | null
   software?: ArticleSoftware | null
   affiliateLinkId?: string | null

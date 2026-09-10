@@ -138,6 +138,41 @@ export function ArticleEditorForm({
     }
   }
 
+  const sortedGalleryMedia = state.galleryMediaIds
+    .map((id) => imageMedia.find((m) => m.id === id))
+    .filter((m): m is EditorMediaOption => m !== undefined)
+
+  const handleGalleryUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) {
+      return
+    }
+    const next = [...state.galleryMediaIds]
+    for (const file of Array.from(files)) {
+      const option = await onUploadMedia(file)
+      if (option) {
+        next.push(option.id)
+      }
+    }
+    updateField({ galleryMediaIds: next })
+  }
+
+  const removeGalleryImage = (mediaId: string) => {
+    updateField({
+      galleryMediaIds: state.galleryMediaIds.filter((id) => id !== mediaId),
+    })
+  }
+
+  const moveGalleryImage = (index: number, delta: number) => {
+    const next = [...state.galleryMediaIds]
+    const target = index + delta
+    if (target < 0 || target >= next.length) {
+      return
+    }
+    const [moved] = next.splice(index, 1)
+    next.splice(target, 0, moved)
+    updateField({ galleryMediaIds: next })
+  }
+
   return (
     <div className="admin-editor">
       <section className="admin-card">
@@ -270,6 +305,81 @@ export function ArticleEditorForm({
             لا غلاف
           </span>
         )}
+      </section>
+
+      <section className="admin-card">
+        <h2 className="admin-card__title">معرض الصور</h2>
+        <span className="admin-field__hint">
+          صور إضافية تُعرض ضمن المقال. الغلاف مستقل عن المعرض ويبقى صورة المشاركة
+          الأساسية.
+        </span>
+        {sortedGalleryMedia.length > 0 && (
+          <div className="admin-editor-gallery">
+            {sortedGalleryMedia.map((item, index) => {
+              const url = getPublicMediaUrl(item.bucket, item.storage_path)
+              return (
+                <div key={item.id} className="admin-editor-gallery__item">
+                  {url ? (
+                    <img
+                      className="admin-editor-gallery__thumb"
+                      src={url}
+                      alt={item.original_name ?? 'صورة المعرض'}
+                    />
+                  ) : (
+                    <span className="admin-editor-gallery__thumb admin-editor-gallery__thumb--empty">
+                      بدون معاينة
+                    </span>
+                  )}
+                  <div className="admin-editor-gallery__actions">
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--sm admin-btn--secondary"
+                      onClick={() => moveGalleryImage(index, -1)}
+                      disabled={index === 0 || mediaUploading}
+                      aria-label="تحريك الصورة إلى الأعلى"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--sm admin-btn--secondary"
+                      onClick={() => moveGalleryImage(index, 1)}
+                      disabled={
+                        index === sortedGalleryMedia.length - 1 || mediaUploading
+                      }
+                      aria-label="تحريك الصورة إلى الأسفل"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--sm admin-btn--danger"
+                      onClick={() => removeGalleryImage(item.id)}
+                      disabled={mediaUploading}
+                      aria-label="إزالة الصورة من المعرض"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        <label className="admin-btn admin-btn--secondary admin-btn--sm admin-editor-gallery__add">
+          {mediaUploading ? 'جاري الرفع...' : 'إضافة صورة'}
+          <input
+            type="file"
+            accept={IMAGE_ACCEPT}
+            multiple
+            hidden
+            disabled={mediaUploading}
+            onChange={(e) => {
+              void handleGalleryUpload(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </label>
       </section>
 
       <section className="admin-card">

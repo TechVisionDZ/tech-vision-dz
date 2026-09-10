@@ -205,6 +205,9 @@ function toPublicArticle(
   const coverLink = (row.article_media ?? []).find((m) => m.role === 'cover')
   const videoLink = (row.article_media ?? []).find((m) => m.role === 'video')
   const downloadLink = (row.article_media ?? []).find((m) => m.role === 'download')
+  const galleryLinks = (row.article_media ?? [])
+    .filter((m) => m.role === 'gallery')
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
   return {
     id: row.id,
     slug: translation.slug,
@@ -225,6 +228,13 @@ function toPublicArticle(
           alt: coverLink.media.alt_text,
         }
       : null,
+    gallery: galleryLinks
+      .map((m) =>
+        m.media
+          ? { storagePath: m.media.storage_path, bucket: m.media.bucket, alt: m.media.alt_text }
+          : null,
+      )
+      .filter((g): g is { storagePath: string; bucket: string; alt: string | null } => g !== null),
     video: toPublicVideo(row, videoLink),
     software: toPublicSoftware(row, downloadLink),
     affiliateLinkId: row.affiliate_link_id ?? null,
@@ -276,7 +286,31 @@ export async function getPublishedArticleBySlug(
   if (!data) {
     return null
   }
-  return mapRpcArticle(data, languageCode)
+  const { data: galleryRows, error: galleryError } = await supabase
+    .from('article_media')
+    .select('media!inner ( storage_path, bucket, alt_text ), sort_order')
+    .eq('article_id', data.id as string)
+    .eq('role', 'gallery')
+    .order('sort_order', { ascending: true })
+  if (galleryError) {
+    throw galleryError
+  }
+  const mappedGallery = ((galleryRows ?? []) as unknown[]).map((r) => {
+    const row = r as {
+      media?:
+        | { storage_path: string; bucket: string; alt_text: string | null }
+        | { storage_path: string; bucket: string; alt_text: string | null }[]
+      sort_order?: number | null
+    }
+    const media = Array.isArray(row.media) ? row.media[0] : row.media
+    return {
+      storage_path: media?.storage_path ?? '',
+      bucket: media?.bucket ?? '',
+      alt_text: media?.alt_text ?? null,
+      sort_order: row.sort_order ?? 0,
+    }
+  })
+  return mapRpcArticle(data, languageCode, mappedGallery)
 }
 
 // Maps the JSONB document returned by get_published_article_by_slug into the
@@ -329,6 +363,7 @@ function mapRpcArticle(
     } | null
   },
   languageCode: string,
+  galleryRows?: { storage_path: string; bucket: string; alt_text: string | null; sort_order: number }[],
 ): PublicArticle | null {
   const translation = doc.translation
   if (!translation || translation.language_code !== languageCode) {
@@ -375,6 +410,14 @@ function mapRpcArticle(
       : null,
     affiliateLinkId: doc.affiliate_link_id ?? null,
     downloadLink: doc.download_link ?? null,
+    gallery: (galleryRows ?? [])
+      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+      .map((g) =>
+        g.bucket && g.storage_path
+          ? { storagePath: g.storage_path, bucket: g.bucket, alt: g.alt_text }
+          : null,
+      )
+      .filter((g): g is { storagePath: string; bucket: string; alt: string | null } => g !== null),
     software: doc.software
       ? {
           name: doc.software.name,
@@ -491,6 +534,7 @@ function mapRpcArticleCards(data: RpcArticleCardDoc[]): PublicArticle[] {
           alt: doc.cover.alt,
         }
       : null,
+    gallery: [],
     video: null,
     software: null,
     affiliateLinkId: null,
