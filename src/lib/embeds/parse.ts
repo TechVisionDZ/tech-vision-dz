@@ -70,7 +70,7 @@ function youtubeEmbed(url: URL): YoutubeEmbed | null {
   }
 }
 
-function youtubeVideoId(url: URL): string | null {
+export function youtubeVideoId(url: URL): string | null {
   if (url.hostname === 'youtu.be') {
     const match = /^\/([A-Za-z0-9_-]{6,20})\/?$/.exec(url.pathname)
     return match ? match[1] : null

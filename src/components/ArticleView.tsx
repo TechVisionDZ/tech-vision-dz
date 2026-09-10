@@ -10,7 +10,7 @@ import { SaveButton } from './SaveButton'
 import { AdSlot } from './AdSlot'
 import { AffiliateDisclosure } from './AffiliateDisclosure'
 import { EmbedBlock } from './EmbedBlock'
-import { parseArticleLines } from '../lib/embeds/parse'
+import { parseArticleLines, youtubeVideoId } from '../lib/embeds/parse'
 
 interface ArticleViewProps {
   article: Article
@@ -18,19 +18,11 @@ interface ArticleViewProps {
 
 function youtubeEmbedUrl(url: string): string | null {
   try {
-    const parsed = new URL(url)
-    if (parsed.hostname === 'youtu.be') {
-      const id = parsed.pathname.slice(1).split('/')[0]
-      return id ? `https://www.youtube.com/embed/${id}` : null
-    }
-    if (parsed.hostname === 'youtube.com' || parsed.hostname.endsWith('.youtube.com')) {
-      const id = parsed.searchParams.get('v')
-      return id ? `https://www.youtube.com/embed/${id}` : null
-    }
+    const id = youtubeVideoId(new URL(url))
+    return id ? `https://www.youtube.com/embed/${id}` : null
   } catch {
     return null
   }
-  return null
 }
 
 function ArticleVideo({ video }: { video: NonNullable<Article['video']> }) {
