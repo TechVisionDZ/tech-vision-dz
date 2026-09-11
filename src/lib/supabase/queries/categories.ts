@@ -1,5 +1,6 @@
 import { supabase } from '../client'
 import type { PublicCategory } from '../types'
+import { DEFAULT_LANGUAGE } from '../../locale'
 
 const categorySelect = `
   id,
@@ -41,7 +42,7 @@ function toPublicCategory(
 }
 
 export async function getPublishedCategories(
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicCategory[]> {
   const { data, error } = await supabase
     .from('categories')
@@ -63,7 +64,7 @@ export async function getPublishedCategories(
 
 export async function getPublishedCategoryBySlug(
   slug: string,
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicCategory | null> {
   // The embedded REST filter on category_translations.slug is unreliable
   // (ignored, returning multiple rows), which breaks .maybeSingle(). Resolve

@@ -1,5 +1,6 @@
 import { supabase } from '../client'
 import type { PublicTag } from '../types'
+import { DEFAULT_LANGUAGE } from '../../locale'
 
 const tagSelect = `
   id,
@@ -38,7 +39,7 @@ function toPublicTag(
 }
 
 export async function getPublishedTags(
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicTag[]> {
   const { data, error } = await supabase
     .from('tags')
@@ -56,7 +57,7 @@ export async function getPublishedTags(
 
 export async function getPublishedTagBySlug(
   slug: string,
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicTag | null> {
   // The embedded REST filter on tag_translations.slug is unreliable (ignored,
   // returning multiple rows), which breaks .maybeSingle(). Resolve the slug in

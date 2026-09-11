@@ -5,8 +5,14 @@ import {
   DEFAULT_LANGUAGE,
   isSupportedLanguage,
   resolveLanguage,
+  seoLanguageCode,
+  ogLocaleCode,
+  htmlDir,
+  htmlLang,
+  isSourceLanguage,
+  languageDisplayName,
 } from '../lib/locale'
-import { articleUrl, getSiteOrigin } from '../lib/origin'
+import { articleUrl, articleLanguageUrl, getSiteOrigin } from '../lib/origin'
 import {
   mapPublicArticle,
   mapPublicAuthor,
@@ -49,22 +55,50 @@ describe('coverPlaceholderUrl', () => {
 })
 
 describe('locale', () => {
-  it('exposes Arabic as the default', () => {
-    expect(DEFAULT_LANGUAGE).toBe('ar')
+  it('exposes Algerian Darija as the default source language', () => {
+    expect(DEFAULT_LANGUAGE).toBe('arq')
+    expect(isSourceLanguage('arq')).toBe(true)
+    expect(isSourceLanguage('ar')).toBe(false)
   })
 
-  it('recognizes the supported language', () => {
+  it('recognizes all supported languages only', () => {
+    expect(isSupportedLanguage('arq')).toBe(true)
     expect(isSupportedLanguage('ar')).toBe(true)
-    expect(isSupportedLanguage('fr')).toBe(false)
+    expect(isSupportedLanguage('en')).toBe(true)
+    expect(isSupportedLanguage('fr')).toBe(true)
+    expect(isSupportedLanguage('de')).toBe(false)
+  })
+
+  it('maps DB language codes to valid SEO/social codes', () => {
+    expect(seoLanguageCode('arq')).toBe('ar-DZ')
+    expect(seoLanguageCode('ar')).toBe('ar')
+    expect(ogLocaleCode('arq')).toBe('ar_DZ')
+    expect(ogLocaleCode('en')).toBe('en_US')
+    expect(ogLocaleCode('fr')).toBe('fr_FR')
+  })
+
+  it('derives html lang and direction per language', () => {
+    expect(htmlLang('arq')).toBe('ar-DZ')
+    expect(htmlDir('arq')).toBe('rtl')
+    expect(htmlDir('ar')).toBe('rtl')
+    expect(htmlDir('en')).toBe('ltr')
+    expect(htmlDir('fr')).toBe('ltr')
+  })
+
+  it('provides localized display names', () => {
+    expect(languageDisplayName('arq')).toBe('الدارجة الجزائرية')
+    expect(languageDisplayName('en')).toBe('English')
+    expect(languageDisplayName('fr')).toBe('Français')
   })
 
   it('resolves a supported ?lang= value', () => {
     expect(resolveLanguage('ar')).toBe('ar')
+    expect(resolveLanguage('fr')).toBe('fr')
   })
 
   it('falls back to the default for unknown/empty values', () => {
-    expect(resolveLanguage(null)).toBe('ar')
-    expect(resolveLanguage('xyz')).toBe('ar')
+    expect(resolveLanguage(null)).toBe('arq')
+    expect(resolveLanguage('xyz')).toBe('arq')
   })
 })
 
@@ -78,6 +112,24 @@ describe('origin helpers', () => {
 
   it('articleUrl embeds the slug', () => {
     expect(articleUrl('hello-world')).toContain('/article/hello-world')
+  })
+
+  it('keeps the source language on the unprefixed URL', () => {
+    expect(articleLanguageUrl('arq', 'hello-world')).toContain(
+      '/article/hello-world',
+    )
+  })
+
+  it('prefixes target languages', () => {
+    expect(articleLanguageUrl('en', 'hello-world')).toContain(
+      '/en/article/hello-world',
+    )
+    expect(articleLanguageUrl('ar', 'hello-world')).toContain(
+      '/ar/article/hello-world',
+    )
+    expect(articleLanguageUrl('fr', 'hello-world')).not.toContain(
+      '/fr/article/hello-icon',
+    )
   })
 })
 

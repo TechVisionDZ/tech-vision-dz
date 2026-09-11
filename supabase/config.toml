@@ -1,0 +1,9 @@
+# Minimal config for supabase CLI operations (db push, functions deploy).
+# Secrets are set via `supabase secrets set` — never committed.
+
+project_id = "cjkfpnblatwnuqfwabwm"
+
+[functions.translate-article]
+# Database Webhook invocations carry the WEBHOOK_SECRET header instead of a JWT;
+# admin invocations carry a session JWT verified by the function code itself.
+verify_jwt = false

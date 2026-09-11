@@ -13,6 +13,7 @@ import {
   ALLOWED_MEDIA_MIME_TYPES,
   getPublicMediaUrl,
 } from '../../../lib/supabase/storage'
+import { DEFAULT_LANGUAGE } from '../../../lib/locale'
 
 // Accept strings derived from the storage bucket allowlist (migrations
 // 0022/0041) so the picker only offers files the upload layer will accept.
@@ -58,7 +59,7 @@ function labelsFor(
 ): string[] {
   const seen = new Set<string>()
   const labels: string[] = []
-  for (const code of [selectedLanguage, 'ar']) {
+  for (const code of [selectedLanguage, DEFAULT_LANGUAGE]) {
     const label = tag.names[code]
     if (label && !seen.has(label)) {
       seen.add(label)
@@ -194,7 +195,7 @@ export function ArticleEditorForm({
               <option value="">— اختر الكاتب —</option>
               {authors.map((author) => (
                 <option key={author.id} value={author.id}>
-                  {author.names['ar'] || author.names[selectedLanguage] || ''}
+                  {author.names[DEFAULT_LANGUAGE] || author.names[selectedLanguage] || ''}
                 </option>
               ))}
             </select>
@@ -210,7 +211,7 @@ export function ArticleEditorForm({
               <option value="">بدون تصنيف</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.names['ar'] || category.names[selectedLanguage] || ''}
+                  {category.names[DEFAULT_LANGUAGE] || category.names[selectedLanguage] || ''}
                 </option>
               ))}
             </select>
@@ -751,7 +752,7 @@ export function ArticleEditorForm({
         ) : (
           <div className="admin-tag-list">
             {filteredTags.map((tag) => {
-              const label = tag.names['ar'] || tag.names[selectedLanguage] || ''
+              const label = tag.names[DEFAULT_LANGUAGE] || tag.names[selectedLanguage] || ''
               const checked = state.tagIds.includes(tag.id)
               return (
                 <label

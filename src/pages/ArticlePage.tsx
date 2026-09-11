@@ -1,67 +1,130 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { ArticleView } from '../components/ArticleView'
+import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { CommentsSection } from '../components/CommentsSection'
 import { Container } from '../components/Container'
 import type { Article } from '../types'
 import type { PublicArticle } from '../lib/supabase/types'
-import { getPublishedArticleBySlug } from '../lib/supabase/queries'
+import {
+  getPublishedArticleBySlug,
+  getArticleTranslationAlternates,
+  type ArticleTranslationAlternate,
+} from '../lib/supabase/queries'
 import { trackArticleView } from '../lib/viewTracker'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
 import { useSite } from '../lib/site'
 import { newsArticleSchema, articleBreadcrumb } from '../lib/seo'
-import { canonicalUrl } from '../lib/origin'
-import { DEFAULT_LANGUAGE } from '../lib/locale'
+import { canonicalUrl, articleLanguageUrl } from '../lib/origin'
+import {
+  DEFAULT_LANGUAGE,
+  isSupportedLanguage,
+  type LanguageCode,
+} from '../lib/locale'
+
+const MISSING_NOTICE: Record<string, string> = {
+  ar: 'لم تتوفّر هذه المقالة بالعربية الفصحى بعد، تعرض النُسخة الأصلية بالدارجة.',
+  en: "This article is not available in English yet. Showing the original Algerian Darija version.",
+  fr: 'Cet article n’est pas encore disponible en français. Affichage de la version originale en darija.',
+}
 
 export function ArticlePage() {
-  const { slug } = useParams<{ slug: string }>()
+  const { slug, lang } = useParams<{ slug: string; lang?: string }>()
   const { settings } = useSite()
   const [rawArticle, setRawArticle] = useState<PublicArticle | null>(null)
   const [article, setArticle] = useState<Article | null>(null)
+  const [alternates, setAlternates] = useState<ArticleTranslationAlternate[]>([])
+  const [activeLanguage, setActiveLanguage] = useState<LanguageCode>(
+    DEFAULT_LANGUAGE,
+  )
+  const [missing, setMissing] = useState(false)
   const [ready, setReady] = useState(false)
   const siteName = settings.site_name || 'TECH VISION DZ'
+
+  const requestedLanguage: LanguageCode =
+    lang && isSupportedLanguage(lang) ? lang : DEFAULT_LANGUAGE
 
   useEffect(() => {
     let active = true
     async function load() {
       try {
-        const row = slug
-          ? await getPublishedArticleBySlug(slug, DEFAULT_LANGUAGE)
+        let row = slug
+          ? await getPublishedArticleBySlug(slug, requestedLanguage)
           : null
+        let languageUsed =
+          row?.id != null ? requestedLanguage : DEFAULT_LANGUAGE
+        let translationMissing = false
+
+        if (!row && requestedLanguage !== DEFAULT_LANGUAGE) {
+          row = slug
+            ? await getPublishedArticleBySlug(slug, DEFAULT_LANGUAGE)
+            : null
+          if (row?.id) {
+            languageUsed = DEFAULT_LANGUAGE
+            translationMissing = true
+          }
+        }
+
         if (!active) return
         setRawArticle(row)
         setArticle(row ? mapPublicArticle(row) : null)
+        setMissing(translationMissing)
+        setActiveLanguage(languageUsed)
+
         if (row?.id) {
+          getArticleTranslationAlternates(row.id)
+            .then((available) => {
+              if (active) setAlternates(available)
+            })
+            .catch(() => {
+              if (active) setAlternates([])
+            })
           trackArticleView(row.id, row.slug)
+        } else {
+          setAlternates([])
         }
       } catch {
         if (active) {
           setRawArticle(null)
           setArticle(null)
+          setAlternates([])
         }
       } finally {
         if (active) setReady(true)
       }
     }
     load()
+
     return () => {
       active = false
     }
-  }, [slug])
+  }, [slug, requestedLanguage])
+
+  const sourceSlug =
+    alternates.find((a) => a.languageCode === DEFAULT_LANGUAGE)?.slug ??
+    article?.slug
 
   usePageMeta(
-    article
+    article && rawArticle
       ? {
           title: article.title,
           description: article.excerpt || undefined,
-          canonicalPath: `/article/${article.slug}`,
+          canonicalPath: sourceSlug ? `/article/${sourceSlug}` : undefined,
           ogType: 'article',
           twitterCard: 'summary_large_image',
           ogImage:
             /^https?:\/\//i.test(article.coverImage)
               ? article.coverImage
               : undefined,
+          languageCode: activeLanguage,
+          alternates: alternates.map((a) => ({
+            languageCode: a.languageCode,
+            href: articleLanguageUrl(a.languageCode, a.slug),
+          })),
+          ...(missing && requestedLanguage !== DEFAULT_LANGUAGE
+            ? { robots: 'noindex,follow' }
+            : {}),
           jsonLd: [
             newsArticleSchema({
               title: article.title,
@@ -77,7 +140,9 @@ export function ArticlePage() {
                 : undefined,
               publisherName: siteName,
               publisherUrl: canonicalUrl('/'),
-              mainEntityOfPage: canonicalUrl(`/article/${article.slug}`),
+              mainEntityOfPage: sourceSlug
+                ? canonicalUrl(`/article/${sourceSlug}`)
+                : canonicalUrl(`/article/${article.slug}`),
             }),
             articleBreadcrumb(article, article.category),
           ],
@@ -95,14 +160,28 @@ export function ArticlePage() {
     )
   }
 
-  if (!article || !rawArticle) {
+  if (!article || !rawArticle || !sourceSlug) {
     return <Navigate to="/404" replace />
   }
+
+  const notice = missing ? MISSING_NOTICE[requestedLanguage] ?? undefined : undefined
 
   return (
     <div className="page-section">
       <Container>
+        {notice && (
+          <div className="article-missing-notice" role="note">
+            {notice}
+          </div>
+        )}
         <div className="article-layout">
+          <LanguageSwitcher
+            currentLanguage={activeLanguage}
+            alternates={alternates.map((a) => ({
+              languageCode: a.languageCode,
+              slug: a.slug,
+            }))}
+          />
           <ArticleView article={article} />
         </div>
         <CommentsSection articleId={rawArticle.id} />

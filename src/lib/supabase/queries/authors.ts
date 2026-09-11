@@ -1,5 +1,6 @@
 import { supabase } from '../client'
 import type { PublicAuthor } from '../types'
+import { DEFAULT_LANGUAGE } from '../../locale'
 
 // The public author surface reads from the public_authors view (migration
 // 0042), which exposes only safe columns (id, slug, avatar_url, is_active) and
@@ -46,7 +47,7 @@ function toPublicAuthor(
 }
 
 export async function getAuthors(
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicAuthor[]> {
   const { data, error } = await supabase
     .from('public_authors')
@@ -65,7 +66,7 @@ export async function getAuthors(
 
 export async function getAuthorBySlug(
   slug: string,
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicAuthor | null> {
   // The view carries translations as a JSON column, so a PostgREST nested
   // filter cannot target translation.slug. Matching the localized slug in JS

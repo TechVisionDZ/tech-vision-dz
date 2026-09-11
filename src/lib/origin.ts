@@ -9,6 +9,8 @@
 // into the production bundle. To keep production canonical/OG/JSON-LD URLs
 // aligned with the deployed hostname, a localhost/dev origin is ignored in a
 // production build and the live `window.location.origin` is used instead.
+import { DEFAULT_LANGUAGE, type LanguageCode } from './locale'
+
 const FALLBACK_ORIGIN = ''
 
 const LOCAL_ORIGIN_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -61,8 +63,21 @@ export function absoluteUrl(value: string): string {
 }
 
 export function articleUrl(slug: string): string {
+  return articleLanguageUrl(DEFAULT_LANGUAGE, slug)
+}
+
+// Per-language article URL. The source language (Algerian Darija) keeps the
+// unprefixed canonical URL `/article/<slug>` so existing URLs stay byte-identical
+// (no redirects); every other language gets `/ar|en|fr/article/<slug>`.
+export function articleLanguageUrl(
+  languageCode: LanguageCode,
+  slug: string,
+): string {
   const origin = getSiteOrigin()
-  const path = `/article/${slug}`
+  const path =
+    languageCode === DEFAULT_LANGUAGE
+      ? `/article/${slug}`
+      : `/${languageCode}/article/${slug}`
   return origin ? `${origin}${path}` : path
 }
 

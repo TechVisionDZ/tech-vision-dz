@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth'
+import { DEFAULT_LANGUAGE } from '../../lib/locale'
 import {
   createAdminTag,
   deleteAdminTag,
@@ -100,12 +101,18 @@ function toTagSaveInput(form: TagFormState): TagSaveInput {
 }
 
 function arComplete(form: TagFormState): boolean {
-  const ar = form.translations.find((t) => t.language_code === 'ar')
-  return Boolean(ar && ar.name.trim().length > 0 && ar.slug.trim().length > 0)
+  const primary = form.translations.find(
+    (t) => t.language_code === DEFAULT_LANGUAGE,
+  )
+  return Boolean(
+    primary && primary.name.trim().length > 0 && primary.slug.trim().length > 0,
+  )
 }
 
 function arCompleteInList(row: AdminTag): boolean {
-  return Boolean(row.translations.find((t) => t.language_code === 'ar' && t.complete))
+  return Boolean(
+    row.translations.find((t) => t.language_code === DEFAULT_LANGUAGE && t.complete),
+  )
 }
 
 export function AdminTagsPage() {
@@ -114,7 +121,7 @@ export function AdminTagsPage() {
   const [languages, setLanguages] = useState<AdminLanguage[]>([])
   const [modal, setModal] = useState<ModalState>(null)
   const [form, setForm] = useState<TagFormState | null>(null)
-  const [selectedLanguage, setSelectedLanguage] = useState('ar')
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(DEFAULT_LANGUAGE)
   const [slugTouched, setSlugTouched] = useState<Record<string, boolean>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
@@ -156,7 +163,9 @@ export function AdminTagsPage() {
     setSlugTouched({})
     setForm(emptyForm(languages))
     setSelectedLanguage(
-      languages.find((l) => l.is_primary)?.code ?? languages[0]?.code ?? 'ar',
+      languages.find((l) => l.is_primary)?.code ??
+        languages[0]?.code ??
+        DEFAULT_LANGUAGE,
     )
     setModal({ mode: 'create' })
   }
@@ -181,9 +190,9 @@ export function AdminTagsPage() {
       setSlugTouched(touched)
       setForm(formFromTag(tag, languages))
       setSelectedLanguage(
-        tag.translations.some((t) => t.language_code === 'ar')
-          ? 'ar'
-          : languages.find((l) => l.is_primary)?.code ?? 'ar',
+        languages.find((l) => l.is_primary)?.code ??
+          languages[0]?.code ??
+          DEFAULT_LANGUAGE,
       )
       setModal({ mode: 'edit', tag })
     } catch (error) {

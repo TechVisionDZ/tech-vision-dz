@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getActiveLanguages } from '../../../lib/supabase/queries'
 import { useAuth } from '../../lib/auth'
+import { DEFAULT_LANGUAGE } from '../../../lib/locale'
 import { AdminLoading } from '../AdminState'
 import {
   createArticleDraft,
@@ -162,14 +163,16 @@ function validatePublish(form: EditorFormState): string | null {
   if (!form.authorId) {
     return 'يجب اختيار الكاتب قبل النشر'
   }
-  const ar = form.translations.find((t) => t.language_code === 'ar')
-  if (!ar) {
+  const primary = form.translations.find(
+    (t) => t.language_code === DEFAULT_LANGUAGE,
+  )
+  if (!primary) {
     return 'يجب إضافة الترجمة العربية قبل النشر'
   }
-  if (ar.title.trim().length === 0) {
+  if (primary.title.trim().length === 0) {
     return 'يجب إدخال العنوان العربي قبل النشر'
   }
-  if (ar.slug.trim().length === 0) {
+  if (primary.slug.trim().length === 0) {
     return 'يجب إدخال الرابط العربي (slug) قبل النشر'
   }
   if (form.scheduledFor) {
@@ -219,7 +222,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
   const [downloadLinks, setDownloadLinks] = useState<EditorDownloadLinkOption[]>([])
   const [formState, setFormState] = useState<EditorFormState | null>(null)
   const [status, setStatus] = useState<ArticleStatus>('draft')
-  const [selectedLanguage, setSelectedLanguage] = useState('ar')
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(DEFAULT_LANGUAGE)
   const [slugTouched, setSlugTouched] = useState<Record<string, boolean>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<Message | null>(
@@ -277,15 +280,17 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
           })
           setSlugTouched(touched)
           setSelectedLanguage(
-            article.translations.some((t) => t.language_code === 'ar')
-              ? 'ar'
-              : langs.find((l) => l.is_primary)?.code ?? langs[0]?.code ?? 'ar',
+            langs.find((l) => l.is_primary)?.code ??
+              langs[0]?.code ??
+              DEFAULT_LANGUAGE,
           )
         } else {
           setStatus('draft')
           setFormState(emptyForm(langs))
           setSelectedLanguage(
-            langs.find((l) => l.is_primary)?.code ?? langs[0]?.code ?? 'ar',
+            langs.find((l) => l.is_primary)?.code ??
+              langs[0]?.code ??
+              DEFAULT_LANGUAGE,
           )
         }
       } catch {
@@ -587,18 +592,22 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
           authors.find((a) => a.id === formState.authorId)?.names[
             selectedLanguage
           ] ??
-          authors.find((a) => a.id === formState.authorId)?.names['ar'] ??
+          authors.find((a) => a.id === formState.authorId)?.names[
+            DEFAULT_LANGUAGE
+          ] ??
           '',
         authorSlug: '',
         categoryName:
           categories.find((c) => c.id === formState.categoryId)?.names[
             selectedLanguage
           ] ??
-          categories.find((c) => c.id === formState.categoryId)?.names['ar'] ??
+          categories.find((c) => c.id === formState.categoryId)?.names[
+            DEFAULT_LANGUAGE
+          ] ??
           '',
         tags: formState.tagIds.map((id) => {
           const tag = tags.find((t) => t.id === id)
-          return tag?.names['ar'] ?? tag?.names[selectedLanguage] ?? ''
+          return tag?.names[DEFAULT_LANGUAGE] ?? tag?.names[selectedLanguage] ?? ''
         }),
         readingTimeMinutes:
           formState.readingTimeMinutes.trim() === ''

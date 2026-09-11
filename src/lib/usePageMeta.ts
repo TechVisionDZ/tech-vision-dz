@@ -1,6 +1,13 @@
 import { useEffect } from 'react'
 import { useSite } from './site'
 import { absoluteUrl, getSiteOrigin } from './origin'
+import {
+  DEFAULT_LANGUAGE,
+  htmlDir,
+  htmlLang,
+  ogLocaleCode,
+  type LanguageCode,
+} from './locale'
 
 // Every SEO meta/link/script tag managed by this hook carries this marker so we
 // can rebuild the head block on each navigation without leaving stale tags from
@@ -12,6 +19,11 @@ export interface JsonLd {
   [key: string]: unknown
 }
 
+export interface LanguageAlternate {
+  languageCode: LanguageCode
+  href: string
+}
+
 interface PageMeta {
   title?: string
   description?: string
@@ -21,6 +33,10 @@ interface PageMeta {
   twitterCard?: string
   robots?: string
   jsonLd?: JsonLd | JsonLd[]
+  /** Active page language code (e.g. 'arq' on the unprefixed URL). */
+  languageCode?: LanguageCode
+  /** hreflang alternates, including the current URL. */
+  alternates?: LanguageAlternate[]
 }
 
 const DEFAULT_OG_IMAGE = '/favicon.png'
@@ -57,6 +73,35 @@ function upsertCanonical(head: HTMLHeadElement, href: string): void {
   el.href = href
 }
 
+function upsertHreflangLinks(
+  head: HTMLHeadElement,
+  alternates: LanguageAlternate[],
+): void {
+  head.querySelectorAll(`link[rel="alternate"][hreflang][${SEO_MARKER}="1"]`).forEach(
+    (el) => el.remove(),
+  )
+  for (const alternate of alternates) {
+    const el = document.createElement('link')
+    el.setAttribute('rel', 'alternate')
+    el.setAttribute(SEO_MARKER, '1')
+    el.setAttribute('hreflang', htmlLang(alternate.languageCode))
+    el.setAttribute('href', absoluteUrl(alternate.href))
+    head.appendChild(el)
+  }
+
+  const defaultAlt = alternates.find(
+    (a) => a.languageCode === DEFAULT_LANGUAGE,
+  )
+  if (defaultAlt) {
+    const el = document.createElement('link')
+    el.setAttribute('rel', 'alternate')
+    el.setAttribute(SEO_MARKER, '1')
+    el.setAttribute('hreflang', 'x-default')
+    el.setAttribute('href', absoluteUrl(defaultAlt.href))
+    head.appendChild(el)
+  }
+}
+
 function injectJsonLd(head: HTMLHeadElement, blocks: JsonLd[]): void {
   for (const block of blocks) {
     const script = document.createElement('script')
@@ -70,6 +115,7 @@ function injectJsonLd(head: HTMLHeadElement, blocks: JsonLd[]): void {
 export function usePageMeta(meta: PageMeta): void {
   const { settings } = useSite()
   const jsonLdSerialized = JSON.stringify(meta.jsonLd ?? null)
+  const alternatesSerialized = JSON.stringify(meta.alternates ?? null)
 
   useEffect(() => {
     const head = document.head
@@ -80,6 +126,7 @@ export function usePageMeta(meta: PageMeta): void {
     removeManagedSeo(head)
 
     const origin = getSiteOrigin()
+    const lang = meta.languageCode ?? DEFAULT_LANGUAGE
     const description = meta.description ? meta.description : siteDescription
     const title = meta.title || siteName
     const ogImage = absoluteUrl(meta.ogImage || DEFAULT_OG_IMAGE)
@@ -91,10 +138,13 @@ export function usePageMeta(meta: PageMeta): void {
       ? `${origin}${meta.canonicalPath}`
       : origin + (window.location?.pathname || '')
 
+    document.documentElement.lang = htmlLang(lang)
+    document.documentElement.dir = htmlDir(lang)
+
     upsertTag(head, 'name', 'description', description)
     upsertTag(head, 'property', 'og:type', ogType)
     upsertTag(head, 'property', 'og:site_name', siteName)
-    upsertTag(head, 'property', 'og:locale', 'ar_DZ')
+    upsertTag(head, 'property', 'og:locale', ogLocaleCode(lang))
     upsertTag(head, 'property', 'og:title', title)
     upsertTag(head, 'property', 'og:description', description)
     upsertTag(head, 'property', 'og:url', pageUrl)
@@ -104,6 +154,11 @@ export function usePageMeta(meta: PageMeta): void {
     upsertTag(head, 'name', 'twitter:title', title)
     upsertTag(head, 'name', 'twitter:description', description)
     upsertTag(head, 'name', 'twitter:image', ogImage)
+
+    if (alternatesSerialized && alternatesSerialized !== 'null' && alternatesSerialized !== '[]') {
+      const parsed = JSON.parse(alternatesSerialized) as LanguageAlternate[]
+      upsertHreflangLinks(head, parsed)
+    }
 
     if (meta.robots) {
       upsertTag(head, 'name', 'robots', meta.robots)
@@ -125,7 +180,9 @@ export function usePageMeta(meta: PageMeta): void {
     meta.ogType,
     meta.twitterCard,
     meta.robots,
+    meta.languageCode,
     jsonLdSerialized,
+    alternatesSerialized,
     settings.site_name,
     settings.description,
   ])

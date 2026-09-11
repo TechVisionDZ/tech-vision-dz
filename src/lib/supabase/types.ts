@@ -91,6 +91,15 @@ export interface ArticleTranslationRow {
   seo_title: string | null
   meta_description: string | null
   keywords: string | null
+  status?: 'pending' | 'translating' | 'completed' | 'failed' | 'outdated'
+  provider?: string | null
+  model?: string | null
+  source_content_hash?: string | null
+  is_machine_generated?: boolean | null
+  error_message?: string | null
+  translated_at?: string | null
+  last_attempt_at?: string | null
+  attempts_count?: number | null
 }
 
 export interface AuthorRow {

@@ -9,6 +9,7 @@ import type {
   PublicSiteSettings,
   SocialPlatform,
 } from '../../lib/supabase/types'
+import { DEFAULT_LANGUAGE } from '../../lib/locale'
 import { slugify } from '../components/ArticleEditor/slug'
 
 export type ArticleStatus = 'draft' | 'published' | 'archived'
@@ -333,7 +334,7 @@ const adminArticleSelect = `
 `
 
 function mapAdminArticle(row: AdminArticleRow): AdminArticle {
-  const tr = row.article_translations.find((t) => t.language_code === 'ar')
+  const tr = row.article_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
   return {
     id: row.id,
     status: row.status,
@@ -346,10 +347,10 @@ function mapAdminArticle(row: AdminArticleRow): AdminArticle {
     title: tr?.title ?? null,
     slug: tr?.slug ?? null,
     authorName:
-      row.authors?.author_translations.find((t) => t.language_code === 'ar')
+      row.authors?.author_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
         ?.display_name ?? null,
     categoryName:
-      row.categories?.category_translations.find((t) => t.language_code === 'ar')
+      row.categories?.category_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
         ?.name ?? null,
   }
 }
@@ -416,12 +417,12 @@ export async function getAdminCategories(): Promise<AdminCategory[]> {
 
   const nameByParent = new Map<string, string>()
   for (const r of rows) {
-    const tr = r.category_translations.find((t) => t.language_code === 'ar')
+    const tr = r.category_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
     if (tr) nameByParent.set(r.id, tr.name)
   }
 
   return rows.map((row) => {
-    const tr = row.category_translations.find((t) => t.language_code === 'ar')
+    const tr = row.category_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
     return {
       id: row.id,
       slug: row.slug,
@@ -489,7 +490,7 @@ export async function getAdminAuthors(): Promise<AdminAuthor[]> {
     created_at: row.created_at,
     updated_at: row.updated_at,
     name:
-      row.author_translations.find((t) => t.language_code === 'ar')
+      row.author_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
         ?.display_name ?? null,
     profileEmail: row.profiles?.email ?? null,
     translations: languageStatus(row.author_translations),
@@ -519,7 +520,7 @@ export async function getAdminTags(): Promise<AdminTag[]> {
   }
   const rows = (data ?? []) as unknown as AdminTagRow[]
   return rows.map((row) => {
-    const tr = row.tag_translations.find((t) => t.language_code === 'ar')
+    const tr = row.tag_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
     return {
       id: row.id,
       slug: row.slug,
@@ -710,7 +711,7 @@ export async function getAdminComments(options: {
     moderated_at: row.moderated_at,
     moderated_by: row.moderated_by,
     articleTitle:
-      row.articles?.article_translations.find((t) => t.language_code === 'ar')
+      row.articles?.article_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
         ?.title ?? null,
     authorEmail: row.author_profiles?.email ?? null,
     moderatorEmail: row.moderated_profiles?.email ?? null,
@@ -862,7 +863,7 @@ function displayName(
   names: Record<string, string>,
   languageCode: string,
 ): string {
-  return names[languageCode] ?? names['ar'] ?? ''
+  return names[languageCode] ?? names[DEFAULT_LANGUAGE] ?? ''
 }
 
 export { displayName }
@@ -1735,7 +1736,7 @@ export async function updateAdminAuthor(
   if (error) {
     throw error
   }
-  await saveAuthorTranslations(id, input.translations, isActive ? ['ar'] : [])
+  await saveAuthorTranslations(id, input.translations, isActive ? [DEFAULT_LANGUAGE] : [])
 }
 
 export async function setAuthorActive(
@@ -2069,7 +2070,7 @@ function mapAdminUser(row: AdminUserRow): AdminUser {
           slug: authorRow.slug,
           name:
             authorRow.author_translations.find(
-              (t) => t.language_code === 'ar',
+              (t) => t.language_code === DEFAULT_LANGUAGE,
             )?.display_name ?? null,
         }
       : null,
@@ -2158,7 +2159,7 @@ export async function getAdminAuthorLinkOptions(): Promise<AdminAuthorLinkOption
     slug: row.slug,
     profile_id: row.profile_id,
     name:
-      row.author_translations.find((t) => t.language_code === 'ar')
+      row.author_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
         ?.display_name ?? null,
   }))
 }
@@ -2773,8 +2774,8 @@ export async function getAdminAffiliateClicks(
     const article = (row.articles as {
       article_translations?: { language_code: string; title: string }[]
     } | null)
-    const arTitle =
-      article?.article_translations?.find((t) => t.language_code === 'ar')?.title ??
+const sourceTitle =
+      article?.article_translations?.find((t) => t.language_code === DEFAULT_LANGUAGE)?.title ??
       ''
     return {
       id: row.id,
@@ -2784,7 +2785,7 @@ export async function getAdminAffiliateClicks(
       link_name: link?.name ?? null,
       link_slug: link?.slug ?? null,
       program_name: link?.affiliate_programs?.name ?? null,
-      article_title: article && arTitle ? arTitle : null,
+      article_title: article && sourceTitle ? sourceTitle : null,
     }
   })
 }
@@ -3046,8 +3047,8 @@ export async function getAdminDownloadClicks(
     const article = (row.articles as {
       article_translations?: { language_code: string; title: string }[]
     } | null)
-    const arTitle =
-      article?.article_translations?.find((t) => t.language_code === 'ar')?.title ??
+const sourceTitle =
+      article?.article_translations?.find((t) => t.language_code === DEFAULT_LANGUAGE)?.title ??
       ''
     return {
       id: row.id,
@@ -3056,7 +3057,7 @@ export async function getAdminDownloadClicks(
       created_at: row.created_at,
       link_name: link?.name ?? null,
       link_slug: link?.slug ?? null,
-      article_title: article && arTitle ? arTitle : null,
+      article_title: article && sourceTitle ? sourceTitle : null,
     }
   })
 }

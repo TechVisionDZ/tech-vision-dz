@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/auth'
+import { DEFAULT_LANGUAGE } from '../../lib/locale'
 import {
   createAdminCategory,
   deleteAdminCategory,
@@ -110,8 +111,12 @@ function toCategorySaveInput(form: CategoryFormState): CategorySaveInput {
 }
 
 function arComplete(form: CategoryFormState): boolean {
-  const ar = form.translations.find((t) => t.language_code === 'ar')
-  return Boolean(ar && ar.name.trim().length > 0 && ar.slug.trim().length > 0)
+  const primary = form.translations.find(
+    (t) => t.language_code === DEFAULT_LANGUAGE,
+  )
+  return Boolean(
+    primary && primary.name.trim().length > 0 && primary.slug.trim().length > 0,
+  )
 }
 
 export function AdminCategoriesPage() {
@@ -120,7 +125,7 @@ export function AdminCategoriesPage() {
   const [languages, setLanguages] = useState<AdminLanguage[]>([])
   const [modal, setModal] = useState<ModalState>(null)
   const [form, setForm] = useState<CategoryFormState | null>(null)
-  const [selectedLanguage, setSelectedLanguage] = useState('ar')
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(DEFAULT_LANGUAGE)
   const [slugTouched, setSlugTouched] = useState<Record<string, boolean>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
@@ -181,7 +186,9 @@ export function AdminCategoriesPage() {
     setSlugTouched({})
     setForm(emptyForm(languages))
     setSelectedLanguage(
-      languages.find((l) => l.is_primary)?.code ?? languages[0]?.code ?? 'ar',
+      languages.find((l) => l.is_primary)?.code ??
+        languages[0]?.code ??
+        DEFAULT_LANGUAGE,
     )
     setModal({ mode: 'create' })
   }
@@ -206,9 +213,9 @@ export function AdminCategoriesPage() {
       setSlugTouched(touched)
       setForm(formFromCategory(category, languages))
       setSelectedLanguage(
-        category.translations.some((t) => t.language_code === 'ar')
-          ? 'ar'
-          : languages.find((l) => l.is_primary)?.code ?? 'ar',
+        languages.find((l) => l.is_primary)?.code ??
+          languages[0]?.code ??
+          DEFAULT_LANGUAGE,
       )
       setModal({ mode: 'edit', category })
     } catch (error) {

@@ -86,21 +86,21 @@ describe('NewsPage pagination', () => {
     expect(
       screen.getByRole('navigation', { name: 'التنقل بين الصفحات' }),
     ).toBeInTheDocument()
-    expect(getPageMock).toHaveBeenCalledWith('ar', 1, 12)
+    expect(getPageMock).toHaveBeenCalledWith('arq', 1, 12)
   })
 
   it('loads the requested page from the URL', async () => {
     renderNews('/news?page=2')
     expect(await screen.findByText('عنوان art-13')).toBeInTheDocument()
     expect(screen.queryByText('عنوان art-12')).not.toBeInTheDocument()
-    expect(getPageMock).toHaveBeenCalledWith('ar', 2, 12)
+    expect(getPageMock).toHaveBeenCalledWith('arq', 2, 12)
   })
 
   it('clamps an out-of-range page to the last valid page', async () => {
     renderNews('/news?page=99')
     expect(await screen.findByText('عنوان art-25')).toBeInTheDocument()
-    expect(getPageMock).toHaveBeenCalledWith('ar', 99, 12)
-    expect(getPageMock).toHaveBeenLastCalledWith('ar', 3, 12)
+    expect(getPageMock).toHaveBeenCalledWith('arq', 99, 12)
+    expect(getPageMock).toHaveBeenLastCalledWith('arq', 3, 12)
   })
 
   it('navigates to another page when a numbered button is clicked', async () => {

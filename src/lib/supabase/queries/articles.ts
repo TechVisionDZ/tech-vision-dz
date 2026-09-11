@@ -8,6 +8,7 @@ import type {
   PublicCategory,
   PublicTag,
 } from '../types'
+import { DEFAULT_LANGUAGE, isSupportedLanguage, type LanguageCode } from '../../locale'
 
 const articleSelect = `
   id,
@@ -32,7 +33,8 @@ const articleSelect = `
     body,
     seo_title,
     meta_description,
-    keywords
+    keywords,
+    status
   ),
   authors (
     id,
@@ -249,12 +251,13 @@ function toPublicArticle(
 }
 
 export async function getPublishedArticles(
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicArticle[]> {
   const { data, error } = await supabase
     .from('articles')
     .select(articleSelect)
     .eq('status', 'published')
+    .eq('article_translations.status', 'completed')
     .eq('article_translations.language_code', languageCode)
     .order('published_at', { ascending: false })
 
@@ -290,6 +293,7 @@ export async function getPublishedArticlesPage(
     .from('articles')
     .select(articleSelect, { count: 'exact' })
     .eq('status', 'published')
+    .eq('article_translations.status', 'completed')
     .eq('article_translations.language_code', languageCode)
     .order('published_at', { ascending: false })
     .range(from, to)
@@ -307,7 +311,7 @@ export async function getPublishedArticlesPage(
 
 export async function getPublishedArticleBySlug(
   slug: string,
-  languageCode = 'ar',
+  languageCode: LanguageCode = DEFAULT_LANGUAGE,
 ): Promise<PublicArticle | null> {
   // Database-level lookup via a dedicated RPC that filters by slug + language
   // and returns a single composed JSON document (see migration 0037). This
@@ -472,13 +476,14 @@ function mapRpcArticle(
 }
 
 export async function getFeaturedArticles(
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicArticle[]> {
   const { data, error } = await supabase
     .from('articles')
     .select(articleSelect)
     .eq('status', 'published')
     .eq('featured', true)
+    .eq('article_translations.status', 'completed')
     .eq('article_translations.language_code', languageCode)
     .order('published_at', { ascending: false })
 
@@ -580,7 +585,7 @@ function mapRpcArticleCards(data: RpcArticleCardDoc[]): PublicArticle[] {
 
 export async function getPublishedArticlesByCategory(
   categorySlug: string,
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicArticle[]> {
   // Database-level card lookup via migration 0052. Resolves the localized
   // category slug through category_translations and returns only published
@@ -597,7 +602,7 @@ export async function getPublishedArticlesByCategory(
 
 export async function getPublishedArticlesByAuthor(
   authorSlug: string,
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicArticle[]> {
   // Database-level card lookup via migration 0052 (localized author slug).
   const { data, error } = await supabase.rpc(
@@ -612,7 +617,7 @@ export async function getPublishedArticlesByAuthor(
 
 export async function getPublishedArticlesByTag(
   tagSlug: string,
-  languageCode = 'ar',
+  languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicArticle[]> {
   // Database-level card lookup via migration 0052 (localized tag slug). The
   // RPC uses EXISTS-based tag matching, so an article appears exactly once
@@ -638,4 +643,32 @@ export async function incrementArticleViews(
   if (error) {
     throw error
   }
+}
+
+export interface ArticleTranslationAlternate {
+  languageCode: LanguageCode
+  slug: string
+}
+
+// Returns the language/slug pairs of all *completed* translations for one
+// article, used to render hreflang alternates and the language switcher.
+// Incomplete machine translations are excluded so we never advertise content
+// that is not ready.
+export async function getArticleTranslationAlternates(
+  articleId: string,
+): Promise<ArticleTranslationAlternate[]> {
+  const { data, error } = await supabase
+    .from('article_translations')
+    .select('language_code, slug')
+    .eq('article_id', articleId)
+    .eq('status', 'completed')
+  if (error) {
+    throw error
+  }
+  const rows = (data ?? []) as { language_code: string; slug: string }[]
+  return rows
+    .filter((r): r is { language_code: LanguageCode; slug: string } =>
+      isSupportedLanguage(r.language_code),
+    )
+    .map((r) => ({ languageCode: r.language_code, slug: r.slug }))
 }

@@ -40,8 +40,24 @@ const OUT = join(ROOT, 'public', 'sitemap.xml')
 // origin (localhost) and belongs only to development.
 const PRODUCTION_ORIGIN = 'https://techvisiondz.com'
 
-// The site currently targets Arabic ("ar") content only.
-const LANGUAGE_CODE = 'ar'
+// Languages. The source language is ALGERIAN DARIJA ('arq'); 'ar' is Modern
+// Standard Arabic, 'en' English, 'fr' French. Only columns/rows in a
+// 'completed' translation status are eligible for sitemap URLs and hreflang
+// alternates.
+const SOURCE_LANGUAGE = 'arq'
+const SEO_LANGUAGE = { arq: 'ar-DZ', ar: 'ar', en: 'en', fr: 'fr' }
+
+// DB codes are internal. hreflang requires valid ISO 639-1 (+ optional region);
+// 'arq' maps to 'ar-DZ'. Returns null for any language we do not emit.
+function seoHreflang(code) {
+  return SEO_LANGUAGE[code] ?? null
+}
+
+// Source (Darija) articles keep the unprefixed canonical URL so existing URLs
+// stay byte-identical; every other language gets a /<code>/article/<slug> path.
+function articlePath(code, slug) {
+  return code === SOURCE_LANGUAGE ? `/article/${slug}` : `/${code}/article/${slug}`
+}
 
 function readEnvFile(fileName) {
   const path = join(ROOT, fileName)
@@ -103,13 +119,27 @@ function lastmodDate(value) {
   return date.toISOString().slice(0, 10)
 }
 
-// Picks the Arabic slug from a translation array's rows. The translation
-// arrays come back as [{ language_code, slug }]. Returns null when there is no
-// Arabic row, so only Arabic URLs can ever be produced.
-function arabicSlug(translations) {
+// Picks the source-language slug from a translation rows array. The
+// translation arrays come back as [{ language_code, slug }]. Returns null when
+// there is no source row, so only valid source-language taxonomy URLs are ever
+// produced.
+function sourceSlug(translations) {
   if (!Array.isArray(translations)) return null
-  const row = translations.find((item) => item?.language_code === LANGUAGE_CODE)
+  const row = translations.find((item) => item?.language_code === SOURCE_LANGUAGE)
   return row?.slug || null
+}
+
+// Returns all completed translations as [{ code, slug }] with a valid slug.
+function completedTranslations(translations) {
+  if (!Array.isArray(translations)) return []
+  return translations
+    .filter(
+      (item) =>
+        item?.language_code &&
+        item.status === 'completed' &&
+        item.slug,
+    )
+    .map((item) => ({ code: item.language_code, slug: item.slug }))
 }
 
 function buildXml(origin, routes) {
@@ -118,15 +148,24 @@ function buildXml(origin, routes) {
       const lastmod = route.lastmod
         ? `\n    <lastmod>${route.lastmod}</lastmod>`
         : ''
+      const alternates = Array.isArray(route.alternates)
+        ? '\n' +
+          route.alternates
+            .map(
+              (a) =>
+                `    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${origin}${xmlEscape(a.path)}" />`,
+            )
+            .join('\n')
+        : ''
       return `  <url>
-    <loc>${origin}${xmlEscape(route.path)}</loc>${lastmod}
+    <loc>${origin}${xmlEscape(route.path)}</loc>${lastmod}${alternates}
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority}</priority>
   </url>`
     })
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${entries}
 </urlset>
 `
@@ -140,7 +179,8 @@ function compareSlugs(a, b) {
 
 // Fetches dynamic public content from Supabase using the publishable (anon)
 // key and builds the sitemap routes for it:
-//   - /article/<slug>        published articles (Arabic)
+//   - /article/<slug> + /ar|en|fr/article/<slug>   completed translations of
+//                                                   published articles
 //   - /category/<slug>       active categories that have >= 1 published article
 //   - /tag/<slug>            active tags that have >= 1 published article
 //   - /author/<slug>         active authors that have >= 1 published article
@@ -170,7 +210,7 @@ async function loadDynamicRoutes() {
     supabase
       .from('articles')
       .select(
-        'id, published_at, updated_at, category_id, author_id, article_translations(language_code, slug), article_tags(tags(id))',
+        'id, published_at, updated_at, category_id, author_id, article_translations(language_code, slug, status), article_tags(tags(id))',
       )
       .eq('status', 'published'),
     supabase
@@ -214,20 +254,41 @@ async function loadDynamicRoutes() {
   const tagIds = new Set()
 
   for (const article of articleRows ?? []) {
-    const slug = arabicSlug(article.article_translations)
-    if (!slug) continue
-    articleRoutes.push({
-      path: `/article/${slug}`,
-      changefreq: 'daily',
-      priority: '0.9',
-      lastmod: lastmodDate(article.updated_at),
-      publishedAt: article.published_at ?? '',
-      sortSlug: slug,
-    })
+    const translations = completedTranslations(article.article_translations)
+    if (translations.length === 0) continue
+    // Only languages we actually emit may become sitemap URLs.
+    const emit = translations.filter((t) => seoHreflang(t.code) !== null)
+    if (emit.length === 0) continue
+
+    const alternates = emit
+      .filter((t) => t.slug)
+      .map((t) => ({
+        hreflang: seoHreflang(t.code),
+        path: articlePath(t.code, t.slug),
+      }))
+    if (alternates.length === 0) continue
+
+    const source = emit.find((t) => t.code === SOURCE_LANGUAGE)
+    const lastmod = lastmodDate(article.updated_at)
+    for (const t of emit) {
+      if (!t.slug) continue
+      articleRoutes.push({
+        path: articlePath(t.code, t.slug),
+        changefreq: 'daily',
+        priority: '0.9',
+        lastmod,
+        publishedAt: article.published_at ?? '',
+        sortSlug: t.slug,
+        alternates,
+      })
+    }
+
     if (article.category_id) categoryIds.add(article.category_id)
     if (article.author_id) authorIds.add(article.author_id)
-    for (const link of article.article_tags ?? []) {
-      if (link?.tags?.id) tagIds.add(link.tags.id)
+    if (source) {
+      for (const link of article.article_tags ?? []) {
+        if (link?.tags?.id) tagIds.add(link.tags.id)
+      }
     }
   }
 
@@ -243,7 +304,7 @@ async function loadDynamicRoutes() {
     rows
       .filter((row) => referencedIds.has(row.id))
       .map((row) => ({
-        slug: arabicSlug(row[translationsKey]),
+        slug: sourceSlug(row[translationsKey]),
         ...row,
       }))
       .filter((row) => row.slug !== null)

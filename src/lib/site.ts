@@ -5,6 +5,7 @@ import type {
   PublicSiteSettings,
 } from './supabase/types'
 import { site as fallbackSite } from '../data/mock'
+import { DEFAULT_LANGUAGE } from './locale'
 
 export interface SiteContextValue {
   settings: PublicSiteSettings
@@ -17,7 +18,7 @@ export const FALLBACK_SETTINGS: PublicSiteSettings = {
   site_name: fallbackSite.name,
   tagline: fallbackSite.tagline,
   description: fallbackSite.description,
-  default_language: fallbackSite.locale.split('-')[0],
+  default_language: DEFAULT_LANGUAGE,
   logo_path: 'images/logo.png',
   logo_dark_path: 'images/logo-dark.png',
   about_content: null,

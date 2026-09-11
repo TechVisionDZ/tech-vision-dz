@@ -1,25 +1,77 @@
 // Centralized language handling.
 //
-// The app currently ships with a single default language (Arabic). Provide a
-// single source of truth and a seam for future multi-language support: pages
-// resolve their active language from this module instead of hard-coding 'ar',
-// so introducing a locale toggle/router later touches one place.
-//
-// `resolveLanguage()` honors an optional `?lang=<code>` query parameter when it
-// is a known language code, and otherwise falls back to the default. When a
-// real locale mechanism (router-based) is introduced, this helper is the single
-// call site to update.
+// TECH VISION DZ uses Algerian Darija ('arq') as the source language. Authors
+// write source content once; the Edge Function translates it to MSA ('ar'),
+// English ('en') and French ('fr'). The DB code 'arq' is internal-only — SEO
+// tags must never expose 'arq' to crawlers; use the helpers in this module.
 
-export const DEFAULT_LANGUAGE = 'ar'
-export const SUPPORTED_LANGUAGES = ['ar'] as const
+export const DEFAULT_LANGUAGE = 'arq' as const
+export const TARGET_LANGUAGES = ['ar', 'en', 'fr'] as const
+export const SUPPORTED_LANGUAGES = [DEFAULT_LANGUAGE, ...TARGET_LANGUAGES] as const
 export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number]
 
 export function isSupportedLanguage(value: string): value is LanguageCode {
   return (SUPPORTED_LANGUAGES as readonly string[]).includes(value)
 }
 
+export function isSourceLanguage(code: string): boolean {
+  return code === DEFAULT_LANGUAGE
+}
+
+// ---- SEO / HTML helpers ----------------------------------------------------
+// Google hreflang requires ISO 639-1 + optional ISO 3166-1 Alpha-2; 'arq' is
+// NOT valid. Map DB codes to their SEO equivalents; og:locale uses underscores.
+
+export function seoLanguageCode(code: LanguageCode): string {
+  switch (code) {
+    case 'arq':
+      return 'ar-DZ'
+    default:
+      return code
+  }
+}
+
+export function ogLocaleCode(code: LanguageCode): string {
+  switch (code) {
+    case 'arq':
+      return 'ar_DZ'
+    case 'ar':
+      return 'ar'
+    case 'en':
+      return 'en_US'
+    case 'fr':
+      return 'fr_FR'
+    default:
+      return code
+  }
+}
+
+export function htmlLang(code: LanguageCode): string {
+  return seoLanguageCode(code)
+}
+
+export function htmlDir(code: LanguageCode): 'rtl' | 'ltr' {
+  return code === 'arq' || code === 'ar' ? 'rtl' : 'ltr'
+}
+
+export function languageDisplayName(code: LanguageCode): string {
+  switch (code) {
+    case 'arq':
+      return 'الدارجة الجزائرية'
+    case 'ar':
+      return 'العربية الفصحى'
+    case 'en':
+      return 'English'
+    case 'fr':
+      return 'Français'
+    default:
+      return code
+  }
+}
+
 // Honors an optional `?lang=` query parameter for supported languages; default
-// is 'ar'. Returns a LanguageCode so callers can feed it straight to queries.
+// is DEFAULT_LANGUAGE (Algerian Darija). Returns a LanguageCode so callers can
+// feed it straight to queries.
 export function resolveLanguage(
   queryLang: string | undefined | null,
 ): LanguageCode {

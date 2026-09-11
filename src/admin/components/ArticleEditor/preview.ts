@@ -1,11 +1,12 @@
 import type { Article, ArticleSoftware } from '../../../types'
 import type { EditorFormState, EditorTranslation, LanguageOption } from './types'
+import { DEFAULT_LANGUAGE } from '../../../lib/locale'
 
 const COVER_IMAGE_BASE = 'https://picsum.photos/seed'
 
 // Pick which translation to show in the preview: the currently selected
-// language, falling back to Arabic, then to the first translation that has a
-// title.
+// language, falling back to the source (primary) language, then to the first
+// translation that has a title.
 export function selectPreviewTranslation(
   translations: EditorTranslation[],
   selectedLanguage: string,
@@ -15,7 +16,7 @@ export function selectPreviewTranslation(
   )
   const chosen =
     byCode.get(selectedLanguage) ??
-    byCode.get('ar') ??
+    byCode.get(DEFAULT_LANGUAGE) ??
     translations.find((t) => t.title.trim().length > 0)
   if (!chosen || chosen.title.trim().length === 0) {
     return null

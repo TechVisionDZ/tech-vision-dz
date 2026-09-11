@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth'
+import { DEFAULT_LANGUAGE } from '../../lib/locale'
 import {
   createAdminAuthor,
   deleteAdminAuthor,
@@ -102,14 +103,18 @@ function toAuthorSaveInput(form: AuthorFormState): AuthorSaveInput {
 }
 
 function arComplete(form: AuthorFormState): boolean {
-  const ar = form.translations.find((t) => t.language_code === 'ar')
-  return Boolean(ar && ar.name.trim().length > 0 && ar.slug.trim().length > 0)
+  const primary = form.translations.find(
+    (t) => t.language_code === DEFAULT_LANGUAGE,
+  )
+  return Boolean(
+    primary && primary.name.trim().length > 0 && primary.slug.trim().length > 0,
+  )
 }
 
 function arCompleteInList(row: AdminAuthor): boolean {
   return Boolean(
     row.translations.find(
-      (t) => t.language_code === 'ar' && t.complete,
+      (t) => t.language_code === DEFAULT_LANGUAGE && t.complete,
     ),
   )
 }
@@ -120,7 +125,7 @@ export function AdminAuthorsPage() {
   const [languages, setLanguages] = useState<AdminLanguage[]>([])
   const [modal, setModal] = useState<ModalState>(null)
   const [form, setForm] = useState<AuthorFormState | null>(null)
-  const [selectedLanguage, setSelectedLanguage] = useState('ar')
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(DEFAULT_LANGUAGE)
   const [slugTouched, setSlugTouched] = useState<Record<string, boolean>>({})
   const [topSlugTouched, setTopSlugTouched] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
@@ -155,7 +160,9 @@ export function AdminAuthorsPage() {
   }
 
   const primaryLang =
-    languages.find((l) => l.is_primary)?.code ?? languages[0]?.code ?? 'ar'
+    languages.find((l) => l.is_primary)?.code ??
+    languages[0]?.code ??
+    DEFAULT_LANGUAGE
 
   const openCreate = () => {
     if (busy) {
@@ -167,7 +174,9 @@ export function AdminAuthorsPage() {
     setTopSlugTouched(false)
     setForm(emptyForm(languages))
     setSelectedLanguage(
-      languages.find((l) => l.is_primary)?.code ?? languages[0]?.code ?? 'ar',
+      languages.find((l) => l.is_primary)?.code ??
+        languages[0]?.code ??
+        DEFAULT_LANGUAGE,
     )
     setModal({ mode: 'create' })
   }
@@ -193,9 +202,9 @@ export function AdminAuthorsPage() {
       setTopSlugTouched(true)
       setForm(formFromAuthor(author, languages))
       setSelectedLanguage(
-        author.translations.some((t) => t.language_code === 'ar')
-          ? 'ar'
-          : languages.find((l) => l.is_primary)?.code ?? 'ar',
+        languages.find((l) => l.is_primary)?.code ??
+          languages[0]?.code ??
+          DEFAULT_LANGUAGE,
       )
       setModal({ mode: 'edit', author })
     } catch (error) {

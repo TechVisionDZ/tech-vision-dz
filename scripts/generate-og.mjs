@@ -2,19 +2,26 @@
 // Build-time prerenderer for article Open Graph / Twitter metadata.
 //
 // The front-end is a static Vite SPA with no server, so the raw HTML returned
-// by Cloudflare for `/article/<slug>` is the app shell and carries only the
+// by Cloudflare for `/article/<slug>` (and the per-language
+// `/ar|en|fr/article/<slug>` URLs) is the app shell and carries only the
 // site-wide metadata baked into index.html. Social crawlers (Facebook,
 // WhatsApp, X/Twitter, LinkedIn, Telegram, Discord) read that raw HTML before
 // (or without) executing JavaScript, so article-specific og:/twitter: tags must
 // exist in the served HTML statically.
 //
 // This script runs AFTER `vite build` (npm `postbuild`), reads the freshly
-// built dist/index.html, and emits `dist/article/<slug>/index.html` for every
-// published article: the same SPA shell with article-specific metadata injected
-// into <head>. The injected tags carry the `data-seo` marker so the runtime SEO
-// manager (src/lib/usePageMeta.ts) rebuilds them on navigation exactly like the
-// baseline tags. Static files in the Workers assets directory naturally take
-// precedence over the SPA fallback, so no wrangler/Cloudflare change is needed.
+// built dist/index.html, and emits `dist/<article|lang>/<slug>/index.html` for
+// every *completed* translation of every published article: the same SPA shell
+// with article-specific metadata injected into <head> and the correct
+// lang/dir on <html>. The injected tags carry the `data-seo` marker so the
+// runtime SEO manager (src/lib/usePageMeta.ts) rebuilds them on navigation
+// exactly like the baseline tags. Static files in the Workers assets directory
+// naturally take precedence over the SPA fallback, so no wrangler/Cloudflare
+// change is needed.
+//
+// Canonical + og:url always point at the source (Algerian Darija) URL for every
+// language, mirroring the runtime SPA's SEO rule; per-language hreflang
+// alternates (including x-default -> source) are embedded in each page's head.
 //
 // Supabase access mirrors scripts/generate-sitemap.mjs: public, publishable
 // (anon) key only — never the service-role secret. The data phase is fail-open:
@@ -41,7 +48,13 @@ const DIST = join(ROOT, 'dist')
 const INDEX_FILE = join(DIST, 'index.html')
 
 const PRODUCTION_ORIGIN = 'https://techvisiondz.com'
-const LANGUAGE_CODE = 'ar'
+
+// Languages. Source content is Algerian Darija ('arq'); 'ar' Modern Standard
+// Arabic, 'en' English, 'fr' French. Only completed translations are emitted.
+const SOURCE_LANGUAGE = 'arq'
+const SEO_LANGUAGE = { arq: 'ar-DZ', ar: 'ar', en: 'en', fr: 'fr' }
+const OG_LOCALE = { arq: 'ar_DZ', ar: 'ar', en: 'en_US', fr: 'fr_FR' }
+const HTML_DIR = { arq: 'rtl', ar: 'rtl', en: 'ltr', fr: 'ltr' }
 const SITE_NAME = 'TECH VISION DZ'
 const FALLBACK_IMAGE_ORIGIN_PATH = '/favicon.png'
 const FALLBACK_IMAGE_WIDTH = 512
@@ -178,9 +191,10 @@ function pickDescription(translation) {
   )
 }
 
-// Fetches published Arabic articles plus their cover media metadata using only
-// the publishable (anon) key, mirroring the app's public queries and RLS. Any
-// failure here is raised to the caller for the fail-open fallback.
+// Fetches published articles and all their translation rows (each with its
+// completion status) plus cover media metadata, using only the publishable
+// (anon) key, mirroring the app's public queries and RLS. Any failure here is
+// raised to the caller for the fail-open fallback.
 async function loadPublishedArticles(config) {
   const supabase = createClient(config.url, config.key)
 
@@ -197,7 +211,8 @@ async function loadPublishedArticles(config) {
          excerpt,
          body,
          seo_title,
-         meta_description
+         meta_description,
+         status
        ),
        article_media (
          role,
@@ -213,7 +228,6 @@ async function loadPublishedArticles(config) {
        )`,
     )
     .eq('status', 'published')
-    .eq('article_translations.language_code', LANGUAGE_CODE)
 
   if (error) {
     throw new Error(`articles query failed: ${error.message ?? 'unknown error'}`)
@@ -222,16 +236,30 @@ async function loadPublishedArticles(config) {
   return { supabase, rows: data ?? [] }
 }
 
-function pickTranslation(row) {
+function pickTranslation(row, code) {
   const translations = Array.isArray(row?.article_translations)
     ? row.article_translations
     : []
   if (translations.length === 0) return null
   return (
-    translations.find((t) => t && t.language_code === LANGUAGE_CODE) ??
-    translations[0] ??
+    translations.find(
+      (t) => t && t.language_code === code && t.status === 'completed',
+    ) ??
+    translations.find(
+      (t) => t && t.language_code === code,
+    ) ??
     null
   )
+}
+
+// The completed source + target translations for a row, as { code, slug }.
+function completedLanguages(row) {
+  const translations = Array.isArray(row?.article_translations)
+    ? row.article_translations
+    : []
+  return translations
+    .filter((t) => t?.language_code && t.status === 'completed' && t.slug)
+    .map((t) => ({ code: t.language_code, slug: t.slug }))
 }
 
 function coverMedia(row) {
@@ -240,10 +268,19 @@ function coverMedia(row) {
   return link?.media ?? null
 }
 
-function buildMetadata(row, webOrigin, supabase) {
-  const translation = pickTranslation(row)
+function buildMetadata(row, languageCode, webOrigin, supabase) {
+  const translation = pickTranslation(row, languageCode)
   if (!translation) {
     return { ok: false }
+  }
+  if (!SEO_LANGUAGE[languageCode]) {
+    return { ok: false, reason: `unsupported language ${languageCode}` }
+  }
+
+  const languages = completedLanguages(row)
+  const source = languages.find((t) => t.code === SOURCE_LANGUAGE)
+  if (!source?.slug) {
+    return { ok: false, reason: 'source translation is missing or not completed' }
   }
 
   const slug = translation.slug
@@ -296,12 +333,29 @@ function buildMetadata(row, webOrigin, supabase) {
 
   const title = translation.seo_title || translation.title || SITE_NAME
   const description = pickDescription(translation)
-  const canonical = `${webOrigin}/article/${slug}`
+  // Canonical and og:url always resolve to the source (Darija) URL — this is
+  // the SEO rule the runtime SPA applies for every language (and where hreflang
+  // x-default points), so the static shell must match it exactly.
+  const canonical = `${webOrigin}/article/${source.slug}`
+  const alternates = languages
+    .filter((t) => SEO_LANGUAGE[t.code])
+    .map((t) => ({
+      hreflang: SEO_LANGUAGE[t.code],
+      href: `${webOrigin}${articlePath(t.code, t.slug)}`,
+    }))
+  const xDefault = `${webOrigin}/article/${source.slug}`
 
   return {
     ok: true,
     slug,
+    languageCode,
+    ogLocale: OG_LOCALE[languageCode],
+    htmlLang: SEO_LANGUAGE[languageCode],
+    htmlDir: HTML_DIR[languageCode],
     canonical,
+    pageUrl: `${webOrigin}${articlePath(languageCode, slug)}`,
+    alternates,
+    xDefault,
     pageTitle: `${title} | ${SITE_NAME}`,
     ogTitle: title,
     description,
@@ -315,15 +369,29 @@ function buildMetadata(row, webOrigin, supabase) {
   }
 }
 
+function articlePath(code, slug) {
+  return code === SOURCE_LANGUAGE ? `/article/${slug}` : `/${code}/article/${slug}`
+}
+
 function buildSeoBlock(meta) {
   const lines = []
   const push = (tag) => lines.push(`    ${tag}`)
 
   push(`<link rel="canonical" data-seo="1" href="${escapeAttr(meta.canonical)}" />`)
+  if (Array.isArray(meta.alternates)) {
+    for (const alt of meta.alternates) {
+      push(
+        `<link rel="alternate" data-seo="1" hreflang="${escapeAttr(alt.hreflang)}" href="${escapeAttr(alt.href)}" />`,
+      )
+    }
+    push(
+      `<link rel="alternate" data-seo="1" hreflang="x-default" href="${escapeAttr(meta.xDefault)}" />`,
+    )
+  }
   push(`<meta data-seo="1" name="description" content="${escapeAttr(meta.description)}" />`)
   push(`<meta data-seo="1" property="og:type" content="article" />`)
   push(`<meta data-seo="1" property="og:site_name" content="${SITE_NAME}" />`)
-  push(`<meta data-seo="1" property="og:locale" content="ar_DZ" />`)
+  push(`<meta data-seo="1" property="og:locale" content="${escapeAttr(meta.ogLocale)}" />`)
   push(`<meta data-seo="1" property="og:title" content="${escapeAttr(meta.ogTitle)}" />`)
   push(
     `<meta data-seo="1" property="og:description" content="${escapeAttr(meta.description)}" />`,
@@ -395,13 +463,24 @@ function renderArticleHtml(baseline, meta) {
     )
   }
 
-  // 3. Guard: the SPA asset tags must survive the surgery, otherwise the
+  // 3. Set the document-level language/direction for this locale.
+  const withLanguage = withTitle.replace(
+    /<html[^>]*>/,
+    `<html lang="${escapeAttr(meta.htmlLang)}" dir="${escapeAttr(meta.htmlDir)}">`,
+  )
+  if (withLanguage === withTitle) {
+    throw new Error(
+      'generate-og: could not locate the <html> element in dist/index.html.',
+    )
+  }
+
+  // 4. Guard: the SPA asset tags must survive the surgery, otherwise the
   // prerendered page would render unstyled and never hydrate.
   if (
-    !withTitle.includes('<div id="root">') ||
-    !/<script\b[^>]*\btype="module"/.test(withTitle) ||
-    !/rel="modulepreload"/.test(withTitle) ||
-    !/rel="stylesheet"/.test(withTitle)
+    !withLanguage.includes('<div id="root">') ||
+    !/<script\b[^>]*\btype="module"/.test(withLanguage) ||
+    !/rel="modulepreload"/.test(withLanguage) ||
+    !/rel="stylesheet"/.test(withLanguage)
   ) {
     throw new Error(
       'generate-og: Vite asset tags (module script / modulepreload / stylesheet) ' +
@@ -409,7 +488,7 @@ function renderArticleHtml(baseline, meta) {
     )
   }
 
-  return withTitle
+  return withLanguage
 }
 
 async function main() {
@@ -450,37 +529,44 @@ async function main() {
   const skipped = []
   const seen = new Set()
   for (const row of rows) {
-    const meta = buildMetadata(row, webOrigin, supabase)
-    if (!meta.ok) {
-      if (meta.reason) skipped.push(meta.reason)
+    const languages = completedLanguages(row)
+    if (languages.length === 0) {
+      skipped.push('no completed translations')
       continue
     }
-    if (seen.has(meta.slug.toLowerCase())) {
-      skipped.push(`duplicate slug ${meta.slug}`)
-      continue
-    }
-    seen.add(meta.slug.toLowerCase())
+    for (const { code } of languages) {
+      const meta = buildMetadata(row, code, webOrigin, supabase)
+      if (!meta.ok) {
+        if (meta.reason) skipped.push(meta.reason)
+        continue
+      }
+      if (seen.has(`${code}/${meta.slug}`.toLowerCase())) {
+        skipped.push(`duplicate slug ${code}/${meta.slug}`)
+        continue
+      }
+      seen.add(`${code}/${meta.slug}`.toLowerCase())
 
-    if (meta.cover?.fallbackReason) {
-      const c = meta.cover
-      console.warn(
-        `[og] WARNING: using the site logo as og:image for "${c.slug}" ` +
-          `(article id ${c.articleId}; cover media id ${c.mediaId}; ` +
-          `bucket=${c.bucket ?? ''}; storage_path=${c.storagePath ?? ''}) — ` +
-          c.fallbackReason,
-      )
-    }
+      if (meta.cover?.fallbackReason) {
+        const c = meta.cover
+        console.warn(
+          `[og] WARNING: using the site logo as og:image for "${c.slug}" ` +
+            `(language ${code}; article id ${c.articleId}; cover media id ${c.mediaId}; ` +
+            `bucket=${c.bucket ?? ''}; storage_path=${c.storagePath ?? ''}) — ` +
+            c.fallbackReason,
+        )
+      }
 
-    if (!/^https:\/\/[^\s]+$/.test(meta.image)) {
-      throw new Error(
-        `generate-og: og:image must be an absolute HTTPS URL (slug ${meta.slug})`,
-      )
-    }
+      if (!/^https:\/\/[^\s]+$/.test(meta.image)) {
+        throw new Error(
+          `generate-og: og:image must be an absolute HTTPS URL (slug ${meta.slug})`,
+        )
+      }
 
-    const outFile = join(DIST, 'article', meta.slug, 'index.html')
-    mkdirSync(dirname(outFile), { recursive: true })
-    writeFileSync(outFile, renderArticleHtml(baseline, meta), 'utf8')
-    written.push(meta.slug)
+      const outFile = join(DIST, ...articlePath(code, meta.slug).split('/'), 'index.html')
+      mkdirSync(dirname(outFile), { recursive: true })
+      writeFileSync(outFile, renderArticleHtml(baseline, meta), 'utf8')
+      written.push(meta.slug)
+    }
   }
 
   for (const reason of skipped) console.warn(`[og] skipped: ${reason}`)
@@ -509,6 +595,7 @@ export {
   buildMetadata,
   buildSeoBlock,
   renderArticleHtml,
+  articlePath,
   escapeAttr,
   isValidSlug,
   SITE_NAME,
