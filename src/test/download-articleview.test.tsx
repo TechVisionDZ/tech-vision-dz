@@ -95,3 +95,62 @@ describe('download redirect buttons', () => {
     expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
   })
 })
+
+describe('standalone download CTA (no software metadata)', () => {
+  it('renders a standalone تحميل CTA when software is absent but a download link exists', () => {
+    renderView(
+      makeArticle({
+        software: null,
+        downloadLink: { id: 'dl1', slug: 'advanced-systemcare' },
+      }),
+    )
+    const link = screen.getByRole('link', { name: 'تحميل' })
+    expect(link).toHaveAttribute('href', '/go/d/advanced-systemcare?article=a1')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('preserves the article UUID attribution in the /go/d/ href', () => {
+    const articleId = '02ebb81f-73be-4506-8be4-b8c7da2e4286'
+    renderView(
+      makeArticle({
+        id: articleId,
+        software: null,
+        downloadLink: {
+          id: '1cbbb622-ace0-4ae7-98e4-b7118b6724b8',
+          slug: 'advanced-systemcare',
+        },
+      }),
+    )
+    const link = screen.getByRole('link', { name: 'تحميل' })
+    expect(link).toHaveAttribute(
+      'href',
+      `/go/d/advanced-systemcare?article=${articleId}`,
+    )
+    expect(link.getAttribute('href')).not.toContain('mega.nz')
+  })
+
+  it('renders no تحميل CTA when software and download link are both absent', () => {
+    renderView(makeArticle({ software: null, downloadLink: null }))
+    expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the software card with the download button when software metadata exists', () => {
+    renderView(
+      makeArticle({
+        software: {
+          name: 'Advanced SystemCare',
+          version: 'Pro',
+          downloadUrl: null,
+          downloadFile: null,
+        },
+        downloadLink: { id: 'dl1', slug: 'advanced-systemcare' },
+      }),
+    )
+    expect(screen.getByText('Advanced SystemCare')).toBeInTheDocument()
+    const link = screen.getByRole('link', { name: 'تحميل' })
+    expect(link).toHaveAttribute('href', '/go/d/advanced-systemcare?article=a1')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+})

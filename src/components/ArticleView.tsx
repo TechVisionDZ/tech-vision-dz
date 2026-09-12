@@ -145,6 +145,38 @@ function AffiliateCta({
   )
 }
 
+function ArticleDownloadButton({
+  downloadLink,
+  articleId,
+  software,
+}: {
+  downloadLink: Article['downloadLink']
+  articleId: string
+  software?: NonNullable<Article['software']> | null
+}) {
+  const file = software?.downloadFile
+  const fileUrl =
+    file?.bucket && file.storagePath
+      ? getPublicMediaUrl(file.bucket, file.storagePath)
+      : null
+  const downloadHref = downloadLink
+    ? `/go/d/${downloadLink.slug}?article=${encodeURIComponent(articleId)}`
+    : fileUrl ?? software?.downloadUrl ?? null
+  if (!downloadHref) {
+    return null
+  }
+  const downloadAttrs = downloadLink
+    ? { target: '_blank', rel: 'noopener noreferrer' }
+    : fileUrl
+      ? { download: true }
+      : { target: '_blank', rel: 'noopener noreferrer' }
+  return (
+    <a className="article-software__download" href={downloadHref} {...downloadAttrs}>
+      تحميل
+    </a>
+  )
+}
+
 function ArticleSoftware({
   software,
   downloadLink,
@@ -154,23 +186,6 @@ function ArticleSoftware({
   downloadLink: Article['downloadLink']
   articleId: string
 }) {
-  const file = software.downloadFile
-  const fileUrl =
-    file?.bucket && file.storagePath
-      ? getPublicMediaUrl(file.bucket, file.storagePath)
-      : null
-  // A download redirect link takes priority and hides the real destination
-  // from the article HTML entirely (the editor enforces exclusivity). The
-  // article id rides along as a query param so click recording can attribute
-  // the click to the article that generated it.
-  const downloadHref = downloadLink
-    ? `/go/d/${downloadLink.slug}?article=${encodeURIComponent(articleId)}`
-    : fileUrl ?? software.downloadUrl
-  const downloadAttrs = downloadLink
-    ? { target: '_blank', rel: 'noopener noreferrer' }
-    : fileUrl
-      ? { download: true }
-      : { target: '_blank', rel: 'noopener noreferrer' }
   return (
     <aside className="article-software">
       <div className="article-software__info">
@@ -183,11 +198,11 @@ function ArticleSoftware({
           </p>
         )}
       </div>
-      {downloadHref && (
-        <a className="article-software__download" href={downloadHref} {...downloadAttrs}>
-          تحميل
-        </a>
-      )}
+      <ArticleDownloadButton
+        downloadLink={downloadLink}
+        articleId={articleId}
+        software={software}
+      />
     </aside>
   )
 }
@@ -267,7 +282,20 @@ export function ArticleView({ article }: ArticleViewProps) {
         })}
       </div>
 
-      {article.software && <ArticleSoftware software={article.software} downloadLink={article.downloadLink} articleId={article.id} />}
+      {article.software ? (
+        <ArticleSoftware
+          software={article.software}
+          downloadLink={article.downloadLink}
+          articleId={article.id}
+        />
+      ) : article.downloadLink ? (
+        <div className="article-software">
+          <ArticleDownloadButton
+            downloadLink={article.downloadLink}
+            articleId={article.id}
+          />
+        </div>
+      ) : null}
 
       {article.affiliateLinkId && (
         <AffiliateCta linkId={article.affiliateLinkId} articleId={article.id} />
