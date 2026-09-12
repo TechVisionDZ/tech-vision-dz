@@ -1,10 +1,11 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { formatDate } from '../lib/format'
 import { onCoverImageError } from '../lib/coverPlaceholder'
 import { articleUrl } from '../lib/origin'
 import { getPublicMediaUrl } from '../lib/supabase/storage'
+import { resolveAffiliateLinkById } from '../lib/supabase/queries'
 import { ShareButtons } from './ShareButtons'
 import { SaveButton } from './SaveButton'
 import { AdSlot } from './AdSlot'
@@ -79,6 +80,68 @@ function ArticleGallery({ images, title }: { images: string[]; title: string }) 
         />
       ))}
     </div>
+  )
+}
+
+// Link ids are always full UUIDs coming from the published-article RPC. A
+// malformed value cannot resolve through the typed RPC and is treated as
+// absent (the CTA simply does not render).
+const AFFILIATE_LINK_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function AffiliateCta({
+  linkId,
+  articleId,
+}: {
+  linkId: string
+  articleId: string
+}) {
+  const [resolved, setResolved] = useState<{ linkId: string; slug: string } | null>(null)
+
+  useEffect(() => {
+    let active = true
+
+    // Only resolve well-formed ids so garbage values never hit the RPC.
+    if (!AFFILIATE_LINK_ID_RE.test(linkId)) {
+      return () => {
+        active = false
+      }
+    }
+
+    async function resolve() {
+      const info = await resolveAffiliateLinkById(linkId)
+      if (active && info) {
+        setResolved({ linkId: info.linkId, slug: info.slug })
+      }
+    }
+
+    void resolve()
+    return () => {
+      active = false
+    }
+  }, [linkId])
+
+  // While resolving, on resolver failure (missing / paused / archived /
+  // errored), or when the resolved link no longer matches the requested id,
+  // render no CTA — never a fabricated link.
+  if (!resolved || resolved.linkId !== linkId) {
+    return null
+  }
+
+  return (
+    <aside className="article-affiliate-cta" role="note">
+      <p className="article-affiliate-cta__text">
+        رابط إحالة لهذا المقال — قد نحصل على عمولة دون أي تكلفة إضافية عليك.
+      </p>
+      <a
+        className="article-affiliate-cta__button"
+        href={`/go/${encodeURIComponent(resolved.slug)}?article=${encodeURIComponent(articleId)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        زيارة الموقع
+      </a>
+    </aside>
   )
 }
 
@@ -205,6 +268,10 @@ export function ArticleView({ article }: ArticleViewProps) {
       </div>
 
       {article.software && <ArticleSoftware software={article.software} downloadLink={article.downloadLink} articleId={article.id} />}
+
+      {article.affiliateLinkId && (
+        <AffiliateCta linkId={article.affiliateLinkId} articleId={article.id} />
+      )}
 
       {article.tagLinks && article.tagLinks.length > 0 ? (
         <div className="article__tags">
