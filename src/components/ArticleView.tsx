@@ -85,9 +85,11 @@ function ArticleGallery({ images, title }: { images: string[]; title: string }) 
 function ArticleSoftware({
   software,
   downloadLink,
+  articleId,
 }: {
   software: NonNullable<Article['software']>
   downloadLink: Article['downloadLink']
+  articleId: string
 }) {
   const file = software.downloadFile
   const fileUrl =
@@ -95,9 +97,11 @@ function ArticleSoftware({
       ? getPublicMediaUrl(file.bucket, file.storagePath)
       : null
   // A download redirect link takes priority and hides the real destination
-  // from the article HTML entirely (the editor enforces exclusivity).
+  // from the article HTML entirely (the editor enforces exclusivity). The
+  // article id rides along as a query param so click recording can attribute
+  // the click to the article that generated it.
   const downloadHref = downloadLink
-    ? `/go/d/${downloadLink.slug}`
+    ? `/go/d/${downloadLink.slug}?article=${encodeURIComponent(articleId)}`
     : fileUrl ?? software.downloadUrl
   const downloadAttrs = downloadLink
     ? { target: '_blank', rel: 'noopener noreferrer' }
@@ -200,7 +204,7 @@ export function ArticleView({ article }: ArticleViewProps) {
         })}
       </div>
 
-      {article.software && <ArticleSoftware software={article.software} downloadLink={article.downloadLink} />}
+      {article.software && <ArticleSoftware software={article.software} downloadLink={article.downloadLink} articleId={article.id} />}
 
       {article.tagLinks && article.tagLinks.length > 0 ? (
         <div className="article__tags">

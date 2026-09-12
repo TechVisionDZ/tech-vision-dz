@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { Container } from '../components/Container'
 import { resolveDownloadLinkBySlug, recordDownloadClick } from '../lib/supabase/queries'
 import { usePageMeta } from '../lib/usePageMeta'
 
+// Loose UUID v4 pattern. Values that don't look like an article id are
+// treated as absent (attribution is best-effort and never authoritative).
+const ARTICLE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export function DownloadRedirectPage() {
   const { slug } = useParams<{ slug: string }>()
+  const [searchParams] = useSearchParams()
   const [state, setState] = useState<'loading' | 'not-found'>('loading')
 
   usePageMeta({ title: 'روابط التحميل', robots: 'noindex,follow' })
@@ -23,8 +28,10 @@ export function DownloadRedirectPage() {
         if (active) setState('not-found')
         return
       }
+      const articleParam = searchParams.get('article')
+      const articleId = articleParam && ARTICLE_ID_RE.test(articleParam) ? articleParam : null
       // Click is recorded best-effort; the redirect proceeds regardless.
-      await recordDownloadClick(link.linkId, null)
+      await recordDownloadClick(link.linkId, articleId)
       if (active) {
         window.location.replace(link.destinationUrl)
       }
@@ -34,7 +41,7 @@ export function DownloadRedirectPage() {
     return () => {
       active = false
     }
-  }, [slug])
+  }, [slug, searchParams])
 
   if (state === 'not-found') {
     return <Navigate to="/404" replace />

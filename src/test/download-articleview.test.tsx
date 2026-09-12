@@ -52,7 +52,7 @@ function renderView(article: Article) {
 }
 
 describe('download redirect buttons', () => {
-  it('renders the button pointing to /go/d/{slug} when a download link is set', () => {
+  it('renders the button pointing to /go/d/{slug} with article attribution when a download link is set', () => {
     renderView(
       makeArticle({
         software: { name: 'App', version: '1.0', downloadUrl: null, downloadFile: null },
@@ -60,7 +60,7 @@ describe('download redirect buttons', () => {
       }),
     )
     const link = screen.getByRole('link', { name: 'تحميل' })
-    expect(link).toHaveAttribute('href', '/go/d/my-app')
+    expect(link).toHaveAttribute('href', '/go/d/my-app?article=a1')
     expect(link.getAttribute('href')).not.toContain('download.example')
   })
 
