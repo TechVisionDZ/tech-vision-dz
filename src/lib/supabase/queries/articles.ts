@@ -372,6 +372,8 @@ function mapRpcArticle(
       body: string | null
     } | null
     author: {
+      id: string | null
+      slug: string | null
       avatar_url: string | null
       name: string | null
       bio: string | null
@@ -424,8 +426,8 @@ function mapRpcArticle(
       : null,
     author: doc.author
       ? {
-          id: '',
-          slug: '',
+          id: doc.author.id ?? '',
+          slug: doc.author.slug ?? '',
           name: doc.author.name ?? '',
           bio: doc.author.bio,
           avatarUrl: doc.author.avatar_url,
