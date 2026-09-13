@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../lib/auth-context'
+import { resolveRedirectDestination } from '../../lib/auth-aal'
 import { registerUser, resendConfirmationEmail } from '../../lib/user-auth'
 import { validateSignUp } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
@@ -8,6 +9,13 @@ import { usePageMeta } from '../../lib/usePageMeta'
 export function RegisterPage() {
   usePageMeta({ title: 'إنشاء حساب', robots: 'noindex,follow' })
   const { loading, session } = useAuth()
+  const location = useLocation()
+
+  const from = resolveRedirectDestination(
+    location.state,
+    new URLSearchParams(location.search),
+    '/account',
+  )
 
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
@@ -19,7 +27,7 @@ export function RegisterPage() {
   const [resent, setResent] = useState(false)
 
   if (!loading && session) {
-    return <Navigate to="/account" replace />
+    return <Navigate to={from} replace />
   }
 
   async function handleSubmit(event: FormEvent) {

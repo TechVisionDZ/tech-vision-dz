@@ -913,10 +913,13 @@ a.language-switcher__item:hover {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-5);
+  border: 0;
   border-radius: var(--radius-md);
   background: var(--gradient-wave-1);
   color: #fff;
+  font: inherit;
   font-weight: 700;
+  cursor: pointer;
   text-decoration: none;
   transition: opacity 0.15s ease;
 }
@@ -924,6 +927,33 @@ a.language-switcher__item:hover {
 .article-software__download:hover {
   opacity: 0.9;
   color: #fff;
+}
+
+.article-software__download-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.article-download-auth {
+  max-inline-size: 20rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+
+.article-download-auth__text {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  margin-block-end: var(--space-3);
+}
+
+.article-download-auth__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .affiliate-disclosure {

@@ -1,26 +1,50 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import type { Session } from '@supabase/supabase-js'
 import { ArticleView } from '../components/ArticleView'
 import { AuthContext, type AuthState } from '../lib/auth-context'
 import type { Article } from '../types'
 
 // ---------------------------------------------------------------------------
-// Download redirect contract: articles carrying a downloadLink render the
-// تحميل button pointing at /go/d/{slug} (the real destination stays hidden);
-// articles without one keep the legacy file/URL behavior and never render a
-// /go/d/ link.
+// Download redirect contract: a signed-in user renders the تحميل button
+// pointing at /go/d/{slug} (the real destination stays hidden); articles
+// without a download link keep the legacy file/URL behavior. Guests never get
+// a navigable download link — they get a تحميل button that reveals a
+// sign-in/register notice instead, and the real enforcement happens at the
+// /go/d/ entry point.
 // ---------------------------------------------------------------------------
 
-const NO_AUTH: AuthState = {
-  loading: false,
-  session: null,
-  isAdmin: false,
-  aal: null,
-  nextAal: 'aal1',
-  mfaNeeded: false,
-  signIn: async () => ({ error: null }),
-  signOut: async () => {},
+function makeSession(): Session {
+  return {
+    access_token: 'access',
+    refresh_token: 'refresh',
+    expires_in: 3600,
+    expires_at: 9999999999,
+    token_type: 'bearer',
+    user: {
+      id: 'user-1',
+      aud: 'authenticated',
+      email: 'user@example.com',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      app_metadata: {},
+      user_metadata: {},
+    },
+  }
+}
+
+function makeAuthState(session: Session | null): AuthState {
+  return {
+    loading: false,
+    session,
+    isAdmin: false,
+    aal: session ? 'aal1' : null,
+    nextAal: session ? 'aal1' : null,
+    mfaNeeded: false,
+    signIn: async () => ({ error: null }),
+    signOut: async () => {},
+  }
 }
 
 function makeArticle(overrides: Partial<Article> = {}): Article {
@@ -41,23 +65,27 @@ function makeArticle(overrides: Partial<Article> = {}): Article {
   }
 }
 
-function renderView(article: Article) {
+function renderView(article: Article, auth: AuthState = makeAuthState(null)) {
   return render(
     <MemoryRouter>
-      <AuthContext.Provider value={NO_AUTH}>
+      <AuthContext.Provider value={auth}>
         <ArticleView article={article} />
       </AuthContext.Provider>
     </MemoryRouter>,
   )
 }
 
-describe('download redirect buttons', () => {
+const AUTH = makeAuthState(makeSession())
+const GUEST = makeAuthState(null)
+
+describe('download redirect buttons (signed-in user)', () => {
   it('renders the button pointing to /go/d/{slug} with article attribution when a download link is set', () => {
     renderView(
       makeArticle({
         software: { name: 'App', version: '1.0', downloadUrl: null, downloadFile: null },
         downloadLink: { id: 'dl1', slug: 'my-app' },
       }),
+      AUTH,
     )
     const link = screen.getByRole('link', { name: 'تحميل' })
     expect(link).toHaveAttribute('href', '/go/d/my-app?article=a1')
@@ -75,6 +103,7 @@ describe('download redirect buttons', () => {
         },
         downloadLink: null,
       }),
+      AUTH,
     )
     expect(screen.getByRole('link', { name: 'تحميل' })).toHaveAttribute(
       'href',
@@ -83,7 +112,7 @@ describe('download redirect buttons', () => {
   })
 
   it('does not render a /go/d/ link when the article has no download link', () => {
-    renderView(makeArticle({ downloadLink: null }))
+    renderView(makeArticle({ downloadLink: null }), AUTH)
     const links = screen.queryAllByRole('link')
     for (const link of links) {
       expect(link.getAttribute('href')).not.toContain('/go/d/')
@@ -91,8 +120,66 @@ describe('download redirect buttons', () => {
   })
 
   it('does not render the download button at all when the software block lacks any source', () => {
-    renderView(makeArticle({ software: null, downloadLink: null }))
+    renderView(makeArticle({ software: null, downloadLink: null }), AUTH)
     expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
+  })
+})
+
+describe('download gating (guest)', () => {
+  it('never gives an unauthenticated visitor a navigable تحميل link', () => {
+    renderView(
+      makeArticle({
+        software: { name: 'App', version: '1.0', downloadUrl: null, downloadFile: null },
+        downloadLink: { id: 'dl1', slug: 'my-app' },
+      }),
+      GUEST,
+    )
+    expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'تحميل' })).toBeInTheDocument()
+    for (const link of screen.queryAllByRole('link')) {
+      expect(link.getAttribute('href')).not.toContain('/go/d/')
+    }
+  })
+
+  it('reveals the sign-in notice with login/register actions when a guest clicks تحميل', () => {
+    renderView(
+      makeArticle({
+        software: { name: 'App', version: '1.0', downloadUrl: null, downloadFile: null },
+        downloadLink: { id: 'dl1', slug: 'my-app' },
+      }),
+      GUEST,
+    )
+    expect(screen.queryByText(/لازم تسجل الدخول/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'تحميل' }))
+
+    const message = screen.getByText(/لازم تسجل الدخول باش تقدر تحمّل البرامج والتطبيقات\./)
+    expect(message).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'تسجيل الدخول' })).toHaveAttribute(
+      'href',
+      '/auth/login',
+    )
+    expect(screen.getByRole('link', { name: 'إنشاء حساب' })).toHaveAttribute(
+      'href',
+      '/auth/register',
+    )
+  })
+
+  it('gates the legacy external download URL for guests too', () => {
+    renderView(
+      makeArticle({
+        software: {
+          name: 'App',
+          version: null,
+          downloadUrl: 'https://direct.example/app.zip',
+          downloadFile: null,
+        },
+        downloadLink: null,
+      }),
+      GUEST,
+    )
+    expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'تحميل' })).toBeInTheDocument()
   })
 })
 
@@ -103,6 +190,7 @@ describe('standalone download CTA (no software metadata)', () => {
         software: null,
         downloadLink: { id: 'dl1', slug: 'advanced-systemcare' },
       }),
+      AUTH,
     )
     const link = screen.getByRole('link', { name: 'تحميل' })
     expect(link).toHaveAttribute('href', '/go/d/advanced-systemcare?article=a1')
@@ -121,6 +209,7 @@ describe('standalone download CTA (no software metadata)', () => {
           slug: 'advanced-systemcare',
         },
       }),
+      AUTH,
     )
     const link = screen.getByRole('link', { name: 'تحميل' })
     expect(link).toHaveAttribute(
@@ -131,8 +220,9 @@ describe('standalone download CTA (no software metadata)', () => {
   })
 
   it('renders no تحميل CTA when software and download link are both absent', () => {
-    renderView(makeArticle({ software: null, downloadLink: null }))
+    renderView(makeArticle({ software: null, downloadLink: null }), AUTH)
     expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'تحميل' })).not.toBeInTheDocument()
   })
 
   it('keeps the software card with the download button when software metadata exists', () => {
@@ -146,6 +236,7 @@ describe('standalone download CTA (no software metadata)', () => {
         },
         downloadLink: { id: 'dl1', slug: 'advanced-systemcare' },
       }),
+      AUTH,
     )
     expect(screen.getByText('Advanced SystemCare')).toBeInTheDocument()
     const link = screen.getByRole('link', { name: 'تحميل' })

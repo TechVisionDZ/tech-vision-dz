@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import type { Session } from '@supabase/supabase-js'
 import { DownloadRedirectPage } from '../pages/DownloadRedirectPage'
+import { AuthContext, type AuthState } from '../lib/auth-context'
 
 const { resolveSpy, recordSpy } = vi.hoisted(() => ({
   resolveSpy: vi.fn(),
@@ -15,6 +17,41 @@ vi.mock('../lib/supabase/queries', () => ({
 
 const VALID_ARTICLE_ID = '7fd0aa49-27c6-4886-86d4-ad3d5587b540'
 
+function makeSession(): Session {
+  return {
+    access_token: 'access',
+    refresh_token: 'refresh',
+    expires_in: 3600,
+    expires_at: 9999999999,
+    token_type: 'bearer',
+    user: {
+      id: 'user-1',
+      aud: 'authenticated',
+      email: 'user@example.com',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      app_metadata: {},
+      user_metadata: {},
+    },
+  }
+}
+
+function makeAuthState(session: Session | null): AuthState {
+  return {
+    loading: false,
+    session,
+    isAdmin: false,
+    aal: session ? 'aal1' : null,
+    nextAal: session ? 'aal1' : null,
+    mfaNeeded: false,
+    signIn: async () => ({ error: null }),
+    signOut: async () => {},
+  }
+}
+
+const AUTH = makeAuthState(makeSession())
+const GUEST = makeAuthState(null)
+
 function stubLocationReplace() {
   const replace = vi.fn()
   Object.defineProperty(window, 'location', {
@@ -25,13 +62,15 @@ function stubLocationReplace() {
   return replace
 }
 
-function renderRedirect(entry: string) {
+function renderRedirect(entry: string, auth: AuthState = AUTH) {
   return render(
-    <MemoryRouter initialEntries={[entry]}>
-      <Routes>
-        <Route path="/go/d/:slug" element={<DownloadRedirectPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <AuthContext.Provider value={auth}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/go/d/:slug" element={<DownloadRedirectPage />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>,
   )
 }
 
@@ -94,5 +133,61 @@ describe('DownloadRedirectPage article attribution', () => {
       expect(recordSpy).not.toHaveBeenCalled()
     })
     expect(container.querySelector('.empty-state')).toBeNull()
+  })
+})
+
+describe('DownloadRedirectPage session gate', () => {
+  beforeEach(() => {
+    resolveSpy.mockReset()
+    recordSpy.mockReset()
+    stubLocationReplace()
+  })
+
+  it('keeps the existing download flow intact for an authenticated user', async () => {
+    const replace = stubLocationReplace()
+    resolveSpy.mockResolvedValue({
+      linkId: 'dl1',
+      destinationUrl: 'https://dl.example/file.zip',
+    })
+    renderRedirect(`/go/d/my-app?article=${VALID_ARTICLE_ID}`, AUTH)
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith('https://dl.example/file.zip')
+    })
+  })
+
+  it('does not let an unauthenticated visitor download: no resolve, no click, no redirect', async () => {
+    const replace = stubLocationReplace()
+    const { container } = renderRedirect(`/go/d/my-app?article=${VALID_ARTICLE_ID}`, GUEST)
+
+    await waitFor(() => {
+      expect(screen.getByText(/لازم تسجل الدخول باش تقدر تحمّل البرامج والتطبيقات\./)).toBeInTheDocument()
+    })
+
+    expect(resolveSpy).not.toHaveBeenCalled()
+    expect(recordSpy).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+    expect(container.querySelector('.empty-state')).toBeNull()
+  })
+
+  it('direct access to /go/d/:slug cannot bypass authentication', async () => {
+    const replace = stubLocationReplace()
+    renderRedirect('/go/d/my-app', GUEST)
+
+    await waitFor(() => {
+      expect(screen.getByText(/لازم تسجل الدخول/)).toBeInTheDocument()
+    })
+
+    expect(resolveSpy).not.toHaveBeenCalled()
+    expect(recordSpy).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('directs an unauthenticated visitor toward sign in and registration', () => {
+    renderRedirect('/go/d/my-app', GUEST)
+
+    const login = screen.getByRole('link', { name: 'تسجيل الدخول' })
+    const register = screen.getByRole('link', { name: 'إنشاء حساب' })
+    expect(login).toHaveAttribute('href', '/auth/login')
+    expect(register).toHaveAttribute('href', '/auth/register')
   })
 })
