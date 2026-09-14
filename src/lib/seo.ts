@@ -115,6 +115,41 @@ export function personSchema(author: Author): JsonLd {
   return schema
 }
 
+interface SoftwareApplicationOptions {
+  name: string
+  url: string
+  downloadUrl: string
+  softwareVersion: string
+  operatingSystem?: string
+  applicationCategory?: string
+  fileSize?: string
+}
+
+export function softwareApplicationSchema(
+  opts: SoftwareApplicationOptions,
+): JsonLd {
+  const schema: JsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: opts.name,
+    url: opts.url,
+    downloadUrl: opts.downloadUrl,
+    applicationCategory: opts.applicationCategory ?? 'NewsApplication',
+    operatingSystem: opts.operatingSystem ?? 'Android',
+    softwareVersion: opts.softwareVersion,
+  }
+  if (opts.fileSize) {
+    schema.fileSize = opts.fileSize
+  }
+  schema.offers = {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+    availability: 'https://schema.org/InStock',
+  }
+  return schema
+}
+
 export function categoryBreadcrumb(category: Category): JsonLd {
   return breadcrumbSchema([
     { name: 'الرئيسية', path: '/' },

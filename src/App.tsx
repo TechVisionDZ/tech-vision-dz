@@ -17,6 +17,7 @@ const CategoryPage = lazy(() =>
 const AuthorPage = lazy(() => import('./pages/AuthorPage').then((m) => ({ default: m.AuthorPage })))
 const TagPage = lazy(() => import('./pages/TagPage').then((m) => ({ default: m.TagPage })))
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })))
+const AppPage = lazy(() => import('./pages/AppPage').then((m) => ({ default: m.AppPage })))
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
 )
@@ -162,6 +163,7 @@ function App() {
               <Route path="/author/:slug" element={<AuthorPage />} />
               <Route path="/tag/:slug" element={<TagPage />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/app" element={<AppPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />
