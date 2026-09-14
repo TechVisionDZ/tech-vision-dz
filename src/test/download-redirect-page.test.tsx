@@ -134,6 +134,19 @@ describe('DownloadRedirectPage article attribution', () => {
     })
     expect(container.querySelector('.empty-state')).toBeNull()
   })
+
+  it('refuses to navigate to a non-http(s) destination (stored-XSS guard)', async () => {
+    const replace = stubLocationReplace()
+    resolveSpy.mockResolvedValue({
+      linkId: 'dl1',
+      destinationUrl: 'javascript:alert(1)',
+    })
+    renderRedirect(`/go/d/my-app?article=${VALID_ARTICLE_ID}`)
+    await waitFor(() => {
+      expect(resolveSpy).toHaveBeenCalledWith('my-app')
+    })
+    expect(replace).not.toHaveBeenCalled()
+  })
 })
 
 describe('DownloadRedirectPage session gate', () => {

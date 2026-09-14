@@ -106,4 +106,17 @@ describe('AffiliateRedirectPage article attribution', () => {
     expect(recordSpy).not.toHaveBeenCalled()
     expect(replace).not.toHaveBeenCalled()
   })
+
+  it('refuses to navigate to a non-http(s) destination (stored-XSS guard)', async () => {
+    const replace = stubLocationReplace()
+    resolveSpy.mockResolvedValue({
+      linkId: 'aff1',
+      destinationUrl: 'javascript:alert(1)',
+    })
+    renderRedirect('/go/my-deal')
+    await waitFor(() => {
+      expect(resolveSpy).toHaveBeenCalledWith('my-deal')
+    })
+    expect(replace).not.toHaveBeenCalled()
+  })
 })

@@ -9,6 +9,19 @@ import { usePageMeta } from '../lib/usePageMeta'
 // treated as absent (attribution is best-effort and never authoritative).
 const ARTICLE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+// Defense-in-depth: ensure the destination URL is http(s) before navigating.
+// Prevents stored XSS if a javascript:/data: URL were ever to reach the DB
+// (the DB CHECK from 0054 already enforces http(s) on download_links; this is
+// the final client-side guard).
+function isSafeRedirectUrl(url: string): boolean {
+  try {
+    const protocol = new URL(url).protocol
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 export function DownloadRedirectPage() {
   const { slug } = useParams<{ slug: string }>()
   const [searchParams] = useSearchParams()
@@ -45,7 +58,11 @@ export function DownloadRedirectPage() {
       // Click is recorded best-effort; the redirect proceeds regardless.
       await recordDownloadClick(link.linkId, articleId)
       if (active) {
-        window.location.replace(link.destinationUrl)
+        if (isSafeRedirectUrl(link.destinationUrl)) {
+          window.location.replace(link.destinationUrl)
+        } else {
+          setState('not-found')
+        }
       }
     }
 

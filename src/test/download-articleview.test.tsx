@@ -123,6 +123,23 @@ describe('download redirect buttons (signed-in user)', () => {
     renderView(makeArticle({ software: null, downloadLink: null }), AUTH)
     expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
   })
+
+  it('never renders a non-http(s) legacy download URL (stored-XSS guard)', () => {
+    renderView(
+      makeArticle({
+        software: {
+          name: 'App',
+          version: null,
+          downloadUrl: 'javascript:alert(1)',
+          downloadFile: null,
+        },
+        downloadLink: null,
+      }),
+      AUTH,
+    )
+    expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'تحميل' })).not.toBeInTheDocument()
+  })
 })
 
 describe('download gating (guest)', () => {

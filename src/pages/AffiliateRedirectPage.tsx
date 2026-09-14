@@ -8,6 +8,19 @@ import { usePageMeta } from '../lib/usePageMeta'
 // treated as absent (attribution is best-effort and never authoritative).
 const ARTICLE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+// Defense-in-depth: ensure the destination URL is http(s) before navigating.
+// Prevents stored XSS if a javascript:/data: URL were ever to reach the DB
+// (the admin UI already validates https; the DB CHECK from 0061 is the
+// server-side guard; this is the final client-side guard).
+function isSafeRedirectUrl(url: string): boolean {
+  try {
+    const protocol = new URL(url).protocol
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 export function AffiliateRedirectPage() {
   const { slug } = useParams<{ slug: string }>()
   const [searchParams] = useSearchParams()
@@ -33,7 +46,11 @@ export function AffiliateRedirectPage() {
       // Click is recorded best-effort; the redirect proceeds regardless.
       await recordAffiliateClick(link.linkId, articleId)
       if (active) {
-        window.location.replace(link.destinationUrl)
+        if (isSafeRedirectUrl(link.destinationUrl)) {
+          window.location.replace(link.destinationUrl)
+        } else {
+          setState('not-found')
+        }
       }
     }
 

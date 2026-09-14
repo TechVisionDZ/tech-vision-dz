@@ -27,6 +27,19 @@ function youtubeEmbedUrl(url: string): string | null {
   }
 }
 
+// Only render http(s) or same-origin relative targets in <a href>. Blocks
+// stored XSS vectors (javascript:/data:) and unknown schemes injected into
+// stored fields like articles.download_url.
+function isSafeHref(url: string): boolean {
+  if (url.startsWith('/')) return true
+  try {
+    const protocol = new URL(url).protocol
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 function ArticleVideo({ video }: { video: NonNullable<Article['video']> }) {
   if (video.kind === 'upload') {
     const src = getPublicMediaUrl(video.bucket, video.storagePath)
@@ -168,7 +181,8 @@ function ArticleDownloadButton({
   const downloadHref = downloadLink
     ? `/go/d/${downloadLink.slug}?article=${encodeURIComponent(articleId)}`
     : fileUrl ?? software?.downloadUrl ?? null
-  if (!downloadHref) {
+  const safeHref = downloadHref && isSafeHref(downloadHref) ? downloadHref : null
+  if (!safeHref) {
     return null
   }
 
@@ -219,7 +233,7 @@ function ArticleDownloadButton({
       ? { download: true }
       : { target: '_blank', rel: 'noopener noreferrer' }
   return (
-    <a className="article-software__download" href={downloadHref} {...downloadAttrs}>
+    <a className="article-software__download" href={safeHref} {...downloadAttrs}>
       تحميل
     </a>
   )
