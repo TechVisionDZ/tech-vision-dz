@@ -32,15 +32,7 @@ const INSTALL_STEPS = [
   'افتح تطبيق TECH VISION DZ وابدأ التصفح.',
 ]
 
-const UPCOMING_STORES = [
-  'Google Play',
-  'Samsung Galaxy Store',
-  'Huawei AppGallery',
-  'Xiaomi GetApps',
-  'HONOR App Market',
-  'OPPO',
-  'vivo',
-]
+const UPCOMING_STORES = ['Google Play']
 
 function CheckMark() {
   return (
