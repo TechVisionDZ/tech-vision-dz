@@ -19,7 +19,7 @@ const FEATURES = [
 const AUTH_POINTS = [
   'إصدار رسمي من TECH VISION DZ',
   'ملف APK أصلي غير معدّل',
-  'يتم تنزيله مباشرة من إطلاق GitHub الرسمي v1.0.1',
+  `يتم تنزيله مباشرة من إطلاق GitHub الرسمي ${appRelease.releaseTag}`,
   'بصمة SHA-256 متاحة للتحقق',
   'لا يوجد أي ملف مخترق أو معدّل (cracked / modded)',
 ]
@@ -56,7 +56,7 @@ export function AppPage() {
   usePageMeta({
     title: 'التطبيق',
     description:
-      'حمّل تطبيق TECH VISION DZ الرسمي لنظام أندرويد (الإصدار 1.0.0). تصفح الأخبار والمقالات وتابع أحدث الأخبار التقنية من هاتفك.',
+      `حمّل تطبيق TECH VISION DZ الرسمي لنظام أندرويد (الإصدار ${appRelease.version}). تصفح الأخبار والمقالات وتابع أحدث الأخبار التقنية من هاتفك.`,
     canonicalPath: '/app',
     jsonLd: [
       softwareApplicationSchema({

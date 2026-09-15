@@ -1,0 +1,146 @@
+# Syncs the website Android release metadata with the official Android GitHub release.
+#
+# SAFETY MODEL
+# - The decision to stage/commit/push is the generator's machine-readable
+#   SYNC_RESULT output (noop | sync | downgrade), PLUS a strict numeric version
+#   gate (candidate versionCode must be > committed versionCode).
+# - Only src/lib/app-release.generated.json may be staged, with an exact path
+#   verification after `git add -- <path>`. Broad staging is never used.
+# - Validations (tests, typecheck, lint, whitespace) run before any staging.
+# - A downgrade or any validation failure aborts with no stage/commit/push.
+# - Triggers are workflow_dispatch + schedule only. There is NO push trigger,
+#   so a synchronization push can never re-invoke this workflow. Commits made
+#   with the default GITHUB_TOKEN also do not re-trigger GitHub Actions.
+# - No PATs, SSH keys, or stored secrets are used.
+
+name: Android app release sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-app-release-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-android-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Evaluate and validate Android release (manifest + API + APK checksum)
+        id: sync
+        run: node scripts/sync-app-release.mjs
+
+      - name: Run targeted tests
+        if: steps.sync.outputs.sync_result == 'sync'
+        run: npx vitest run src/test/sync-app-release.test.mjs src/test/app-page.test.tsx
+
+      - name: Type-check
+        if: steps.sync.outputs.sync_result == 'sync'
+        run: npx tsc -b
+
+      - name: Lint
+        if: steps.sync.outputs.sync_result == 'sync'
+        run: npm run lint
+
+      - name: Whitespace check
+        if: steps.sync.outputs.sync_result == 'sync'
+        run: git diff --check
+
+      - name: Verify only generated metadata changed and show diff
+        run: |
+          echo "::group::Working tree after sync"
+          git status --short
+          echo "::endgroup::"
+          mapfile -t changed < <(git status --porcelain | awk '{print $NF}')
+          for file in "${changed[@]}"; do
+            if [[ "$file" != "src/lib/app-release.generated.json" ]]; then
+              echo "ERROR: unexpected working tree change: $file" >&2
+              exit 1
+            fi
+          done
+          if [[ ${#changed[@]} -eq 0 ]]; then
+            echo "No working tree changes after sync."
+          else
+            echo "::group::Generated metadata diff"
+            git diff -- src/lib/app-release.generated.json
+            echo "::endgroup::"
+          fi
+
+      - name: Enforce strict version gate (commit only when versionCode increases)
+        id: version-gate
+        if: steps.sync.outputs.sync_result == 'sync'
+        env:
+          CANDIDATE: ${{ steps.sync.outputs.candidate_version_code }}
+          CURRENT: ${{ steps.sync.outputs.current_version_code }}
+        run: |
+          if [[ ! "$CANDIDATE" =~ ^[0-9]+$ || ! "$CURRENT" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: invalid version codes candidate='$CANDIDATE' current='$CURRENT'" >&2
+            exit 1
+          fi
+          if [[ "$CANDIDATE" -le "$CURRENT" ]]; then
+            echo "ERROR: version gate failed candidate=$CANDIDATE !> current=$CURRENT" >&2
+            exit 1
+          fi
+          echo "Version gate OK: $CURRENT -> $CANDIDATE"
+
+      - name: Stage only the generated metadata file
+        if: steps.version-gate.result == 'success'
+        run: |
+          git add -- src/lib/app-release.generated.json
+          STAGED="$(git diff --cached --name-only)"
+          echo "::group::Staged paths"
+          printf '%s\n' "$STAGED"
+          echo "::endgroup::"
+          if [[ "$STAGED" != "src/lib/app-release.generated.json" ]]; then
+            echo "ERROR: unexpected staged paths" >&2
+            exit 1
+          fi
+
+      - name: Commit synced release metadata
+        id: commit
+        if: steps.version-gate.result == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(web): sync Android app release metadata"
+
+      - name: Push synced release metadata
+        id: push
+        if: steps.commit.result == 'success'
+        run: |
+          git push origin "refs/heads/${GITHUB_REF_NAME}"
+          echo "Pushed ${GITHUB_REF_NAME} at ${GITHUB_SHA}"
+
+      - name: Sync summary
+        if: always()
+        env:
+          SYNC_RESULT: ${{ steps.sync.outputs.sync_result }}
+          CANDIDATE: ${{ steps.sync.outputs.candidate_version_code }}
+          CURRENT: ${{ steps.sync.outputs.current_version_code }}
+        run: |
+          decision="${SYNC_RESULT:-n/a}"
+          echo "candidate_version_code=${CANDIDATE:-n/a}"
+          echo "current_version_code=${CURRENT:-n/a}"
+          echo "sync_decision=${decision}"
+          {
+            echo "## Android release sync"
+            echo "- **Decision:** \`${decision}\`"
+            echo "- **Candidate versionCode:** \`${CANDIDATE:-n/a}\`"
+            echo "- **Current committed versionCode:** \`${CURRENT:-n/a}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

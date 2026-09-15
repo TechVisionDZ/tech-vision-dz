@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "sitemap": "node scripts/generate-sitemap.mjs",
+    "sync:app-release": "node scripts/sync-app-release.mjs",
     "prebuild": "npm run sitemap",
     "build": "tsc -b && vite build",
     "postbuild": "node scripts/generate-og.mjs",
