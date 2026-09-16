@@ -1,4 +1,5 @@
 import { supabase } from '../client'
+import { DEFAULT_LANGUAGE } from '../../locale'
 
 // Fetch the set of article ids the current user has saved.
 export async function getSavedArticleIds(): Promise<string[]> {
@@ -18,8 +19,10 @@ export async function getSavedArticleIds(): Promise<string[]> {
 }
 
 // Fetch full saved-article rows for the current user, joining published
-// article data. Deleted/unpublished articles are filtered out by RLS on the
-// articles relation (anon/authenticated can only see published rows).
+// article data (title/slug/excerpt come from the localized
+// article_translations; the cover from article_media role='cover' → media).
+// Deleted/unpublished articles are filtered out by RLS on the articles
+// relation (anon/authenticated can only see published rows).
 export async function getSavedArticles(): Promise<
   Array<{
     savedAt: string
@@ -39,37 +42,84 @@ export async function getSavedArticles(): Promise<
   const { data, error } = await supabase
     .from('saved_articles')
     .select(
-      'created_at, article_id, article:articles(slug, title, excerpt, cover, published_at)',
+      `created_at,
+       article_id,
+       article:articles (
+         id,
+         published_at,
+         article_translations (
+           language_code,
+           title,
+           slug,
+           excerpt
+         ),
+         article_media (
+           role,
+           media (
+             storage_path,
+             bucket
+           )
+         )
+       )`,
     )
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
   if (error) {
     return []
   }
-  type ArticleRel = {
-    slug: string | null
+  type TranslationRel = {
+    language_code: string
     title: string | null
+    slug: string | null
     excerpt: string | null
-    cover: { bucket: string | null; storagePath: string | null } | null
-    published_at: string | null
   }
-  return (data ?? []).flatMap((row) => {
-    const article = (row.article as ArticleRel | ArticleRel[] | null) ?? null
-    const rel = Array.isArray(article) ? article[0] : article
-    if (!rel) {
+  type MediaRel = { storage_path: string | null; bucket: string | null }
+  type ArticleRel = {
+    id: string
+    published_at: string | null
+    article_translations?: TranslationRel[] | null
+    article_media?: Array<{
+      role: string | null
+      media?: MediaRel | MediaRel[] | null
+    }> | null
+  }
+  type Row = {
+    created_at: string
+    article_id: string
+    article: ArticleRel | ArticleRel[] | null
+  }
+
+  return (data ?? []).flatMap((raw) => {
+    const row = raw as Row
+    const article = Array.isArray(row.article) ? row.article[0] : row.article
+    if (!article) {
       return []
     }
-    const a = rel as { slug: string; title: string; excerpt: string | null; cover: { bucket: string | null; storagePath: string | null } | null; published_at: string | null }
-    const cover = a.cover ?? null
+    const translations = article.article_translations ?? []
+    const translation =
+      translations.find((t) => t.language_code === DEFAULT_LANGUAGE) ??
+      translations[0]
+    if (!translation) {
+      return []
+    }
+    const coverLink = (article.article_media ?? []).find(
+      (m) => m.role === 'cover',
+    )
+    const media = Array.isArray(coverLink?.media)
+      ? coverLink.media[0]
+      : coverLink?.media
     return [
       {
         savedAt: row.created_at as string,
         id: (row.article_id as string) ?? '',
-        slug: a.slug ?? '',
-        title: a.title ?? '',
-        excerpt: a.excerpt ?? null,
-        cover,
-        publishedAt: a.published_at ?? null,
+        slug: translation.slug ?? '',
+        title: translation.title ?? '',
+        excerpt: translation.excerpt ?? null,
+        cover:
+          media?.bucket && media.storage_path
+            ? { bucket: media.bucket, storagePath: media.storage_path }
+            : null,
+        publishedAt: article.published_at ?? null,
       },
     ]
   })
