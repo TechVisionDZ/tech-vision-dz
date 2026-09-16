@@ -2430,6 +2430,199 @@ export async function deleteNewsletterSubscriber(id: string): Promise<void> {
 }
 
 // ============================================================================
+// Newsletter campaigns (admin)
+// ============================================================================
+
+export type NewsletterCampaignStatus = 'draft' | 'sending' | 'sent' | 'failed'
+
+export interface AdminNewsletterCampaign {
+  id: string
+  subject: string
+  status: NewsletterCampaignStatus
+  created_by: string | null
+  recipient_count: number
+  sent_count: number
+  failed_count: number
+  created_at: string
+  updated_at: string
+  sent_at: string | null
+}
+
+export interface AdminNewsletterCampaignDetail extends AdminNewsletterCampaign {
+  html_content: string
+  text_content: string | null
+}
+
+export interface NewsletterCampaignInput {
+  subject: string
+  html_content: string
+  text_content: string | null
+}
+
+const newsletterCampaignSelect =
+  'id, subject, status, created_by, recipient_count, sent_count, failed_count, created_at, updated_at, sent_at'
+
+export async function getAdminNewsletterCampaigns(): Promise<AdminNewsletterCampaign[]> {
+  const { data, error } = await supabase
+    .from('newsletter_campaigns')
+    .select(newsletterCampaignSelect)
+    .order('created_at', { ascending: false })
+  if (error) {
+    throw error
+  }
+  return (data ?? []) as AdminNewsletterCampaign[]
+}
+
+export async function getAdminNewsletterCampaign(
+  id: string,
+): Promise<AdminNewsletterCampaignDetail | null> {
+  const { data, error } = await supabase
+    .from('newsletter_campaigns')
+    .select(`${newsletterCampaignSelect}, html_content, text_content`)
+    .eq('id', id)
+    .maybeSingle()
+  if (error) {
+    throw error
+  }
+  return (data as AdminNewsletterCampaignDetail | null) ?? null
+}
+
+export async function createNewsletterCampaign(
+  input: NewsletterCampaignInput,
+): Promise<string> {
+  const { data, error } = await supabase
+    .from('newsletter_campaigns')
+    .insert({
+      subject: input.subject,
+      html_content: input.html_content,
+      text_content: input.text_content,
+    })
+    .select('id')
+    .single()
+  if (error) {
+    throw error
+  }
+  return (data as { id: string }).id
+}
+
+export async function updateNewsletterCampaign(
+  id: string,
+  input: NewsletterCampaignInput,
+): Promise<void> {
+  const { error } = await supabase
+    .from('newsletter_campaigns')
+    .update({
+      subject: input.subject,
+      html_content: input.html_content,
+      text_content: input.text_content,
+    })
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function deleteNewsletterCampaign(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('newsletter_campaigns')
+    .delete()
+    .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export interface AdminNewsletterDeliveryRow {
+  id: string
+  subscriber_id: string | null
+  email: string
+  status: 'queued' | 'sent' | 'failed'
+  provider_message_id: string | null
+  error_text: string | null
+  attempted_at: string
+  sent_at: string | null
+  is_test: boolean
+}
+
+export async function getAdminNewsletterDeliveryRows(
+  campaignId: string,
+): Promise<AdminNewsletterDeliveryRow[]> {
+  const { data, error } = await supabase
+    .from('newsletter_delivery_log')
+    .select(
+      'id, subscriber_id, email, status, provider_message_id, error_text, attempted_at, sent_at, is_test',
+    )
+    .eq('campaign_id', campaignId)
+    .order('attempted_at', { ascending: true })
+  if (error) {
+    throw error
+  }
+  return (data ?? []) as AdminNewsletterDeliveryRow[]
+}
+
+export async function getAdminActiveNewsletterSubscriberCount(): Promise<number> {
+  const { count, error } = await supabase
+    .from('newsletter_subscribers')
+    .select('id', { count: 'exact', head: true })
+    .eq('is_active', true)
+    .is('unsubscribed_at', null)
+  if (error) {
+    throw error
+  }
+  return count ?? 0
+}
+
+export interface SendNewsletterCampaignResult {
+  ok: boolean
+  campaign_id: string | null
+  recipients: number
+  sent: number
+  failed: number
+  failures: string[]
+  test_override: boolean
+}
+
+// Invokes the send-newsletter Edge Function with the caller's own session
+// token — the webhook secret never leaves Supabase secrets. With test = true
+// only the server-configured test address receives a message and the campaign
+// is untouched; otherwise it is the real send (draft -> sending -> sent).
+export async function sendNewsletterCampaign(
+  campaignId: string,
+  accessToken: string,
+  test = false,
+): Promise<SendNewsletterCampaignResult> {
+  const { data, error } = await supabase.functions.invoke('send-newsletter', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: { campaign_id: campaignId, test_mode: test },
+  })
+  if (error) {
+    throw await toSendError(error)
+  }
+  return data as SendNewsletterCampaignResult
+}
+
+async function toSendError(error: unknown): Promise<Error> {
+  // @supabase/functions-js surfaces non-2xx responses as FunctionsHttpError
+  // whose `context` is the raw Response; duck-type so no extra import is
+  // needed. The Edge Function body is always { error: string }.
+  const candidate = error as { context?: { json?: () => Promise<unknown> } }
+  if (typeof candidate.context?.json === 'function') {
+    try {
+      const payload = (await candidate.context.json()) as { error?: string }
+      if (typeof payload.error === 'string' && payload.error.trim() !== '') {
+        return new Error(payload.error)
+      }
+    } catch {
+      // fall through to the original error below
+    }
+  }
+  if (error instanceof Error) {
+    return error
+  }
+  return new Error('Failed to reach the newsletter function.')
+}
+
+// ============================================================================
 // Affiliate (Phase 1) — Programs, Links, Clicks
 // ============================================================================
 

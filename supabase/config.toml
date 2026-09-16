@@ -7,3 +7,8 @@ project_id = "cjkfpnblatwnuqfwabwm"
 # Database Webhook invocations carry the WEBHOOK_SECRET header instead of a JWT;
 # admin invocations carry a session JWT verified by the function code itself.
 verify_jwt = false
+
+[functions.send-newsletter]
+# Invoked server-to-server; the function verifies the x-webhook-secret header
+# against NEWSLETTER_WEBHOOK_SECRET itself, so no JWT verification is needed.
+verify_jwt = false

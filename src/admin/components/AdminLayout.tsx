@@ -11,10 +11,14 @@ const adminNav = [
   { label: 'الوسائط', to: '/admin/media' },
   { label: 'التعليقات', to: '/admin/comments' },
   { label: 'الرسائل', to: '/admin/messages' },
-  { label: 'المشتركون', to: '/admin/newsletter' },
   { label: 'المستخدمون', to: '/admin/users' },
   { label: 'سجل التدقيق', to: '/admin/audit-log' },
   { label: 'الإعدادات', to: '/admin/settings' },
+]
+
+const newsletterNav = [
+  { label: 'الحملات', to: '/admin/newsletter/campaigns' },
+  { label: 'المشتركون', to: '/admin/newsletter' },
 ]
 
 const affiliateNav = [
@@ -47,6 +51,18 @@ export function AdminLayout() {
                 `admin-sidebar__link${isActive ? ' admin-sidebar__link--active' : ''}`
               }
               end={item.to === '/admin'}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+          <span className="admin-sidebar__section">النشرة البريدية</span>
+          {newsletterNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `admin-sidebar__link${isActive ? ' admin-sidebar__link--active' : ''}`
+              }
             >
               {item.label}
             </NavLink>

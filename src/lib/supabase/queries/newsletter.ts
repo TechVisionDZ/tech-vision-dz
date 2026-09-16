@@ -48,3 +48,15 @@ export async function subscribeNewsletter(
   }
   return 'subscribed'
 }
+
+// Calls the SECURITY DEFINER RPC owned by the database — no login required.
+// Returns true when an active subscription was deactivated.
+export async function unsubscribeNewsletter(token: string): Promise<boolean> {
+  const clean = token.trim()
+  if (clean.length === 0) return false
+  const { data, error } = await supabase.rpc('newsletter_unsubscribe', {
+    p_token: clean,
+  })
+  if (error) throw error
+  return data === true
+}

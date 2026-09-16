@@ -36,6 +36,10 @@ const DownloadRedirectPage = lazy(() =>
   import('./pages/DownloadRedirectPage').then((m) => ({ default: m.DownloadRedirectPage })),
 )
 
+const NewsletterUnsubscribePage = lazy(() =>
+  import('./pages/NewsletterUnsubscribePage').then((m) => ({ default: m.NewsletterUnsubscribePage })),
+)
+
 const LoginPage = lazy(() =>
   import('./pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
@@ -106,6 +110,15 @@ const AdminSettingsPage = lazy(() =>
 const AdminNewsletterPage = lazy(() =>
   import('./admin/pages/AdminNewsletterPage').then((m) => ({ default: m.AdminNewsletterPage })),
 )
+const AdminNewsletterCampaignsPage = lazy(() =>
+  import('./admin/pages/AdminNewsletterCampaignsPage').then((m) => ({ default: m.AdminNewsletterCampaignsPage })),
+)
+const AdminNewsletterCampaignEditorPage = lazy(() =>
+  import('./admin/pages/AdminNewsletterCampaignEditorPage').then((m) => ({ default: m.AdminNewsletterCampaignEditorPage })),
+)
+const AdminNewsletterCampaignDetailsPage = lazy(() =>
+  import('./admin/pages/AdminNewsletterCampaignDetailsPage').then((m) => ({ default: m.AdminNewsletterCampaignDetailsPage })),
+)
 const AdminAffiliateProgramsPage = lazy(() =>
   import('./admin/pages/AdminAffiliateProgramsPage').then((m) => ({ default: m.AdminAffiliateProgramsPage })),
 )
@@ -171,6 +184,7 @@ function App() {
               <Route path="/go/d/:slug" element={<DownloadRedirectPage />} />
               <Route path="/go/:slug" element={<AffiliateRedirectPage />} />
               <Route path="/404" element={<NotFoundPage />} />
+              <Route path="/newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
 
@@ -201,6 +215,10 @@ function App() {
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="audit-log" element={<AdminAuditLogPage />} />
                 <Route path="newsletter" element={<AdminNewsletterPage />} />
+                <Route path="newsletter/campaigns" element={<AdminNewsletterCampaignsPage />} />
+                <Route path="newsletter/campaigns/new" element={<AdminNewsletterCampaignEditorPage />} />
+                <Route path="newsletter/campaigns/:id" element={<AdminNewsletterCampaignDetailsPage />} />
+                <Route path="newsletter/campaigns/:id/edit" element={<AdminNewsletterCampaignEditorPage />} />
                 <Route path="affiliate/programs" element={<AdminAffiliateProgramsPage />} />
                 <Route path="affiliate/links" element={<AdminAffiliateLinksPage />} />
                 <Route path="affiliate/clicks" element={<AdminAffiliateClicksPage />} />

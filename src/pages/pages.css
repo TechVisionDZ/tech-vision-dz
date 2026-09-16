@@ -2201,3 +2201,31 @@ a.article__tag:hover {
   font-size: 0.75rem;
   font-weight: 700;
 }
+
+/* ==== Newsletter unsubscribe page — Dynamic Wave ==== */
+.unsubscribe {
+  max-inline-size: 30rem;
+  margin-inline: auto;
+  padding: var(--space-7) var(--space-6);
+  text-align: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--glass-shadow-sm);
+}
+
+.unsubscribe h1 {
+  font-size: clamp(1.5rem, 3vw, 1.875rem);
+  line-height: 1.3;
+}
+
+.unsubscribe__message {
+  color: var(--color-text-muted);
+  line-height: 1.85;
+  margin-block: var(--space-4) var(--space-6);
+}
+
+.unsubscribe__link {
+  display: inline-flex;
+  text-decoration: none;
+}

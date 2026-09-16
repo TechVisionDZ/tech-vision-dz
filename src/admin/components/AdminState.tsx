@@ -65,6 +65,9 @@ const STATUS_LABELS: Record<string, string> = {
   deleted: 'محذوف',
   active: 'نشط',
   paused: 'موقوف مؤقتاً',
+  sending: 'قيد الإرسال',
+  sent: 'مرسل',
+  failed: 'فشل',
 }
 
 export function StatusBadge({ status }: { status: string }) {
