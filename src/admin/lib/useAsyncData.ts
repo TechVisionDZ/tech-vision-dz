@@ -25,12 +25,23 @@ export function useAsyncData<T>(loader: () => Promise<T>): AsyncState<T> & {
   const requestId = useRef(0)
   const loadingRef = useRef(true)
 
+  // The latest loader is read through a ref so the load effect can depend on
+  // `tick` alone. A loader passed inline (a new function identity on every
+  // render) must not retrigger the load effect; that caused an infinite
+  // re-fetch / re-render loop on pages that pass closures with per-render
+  // state. The ref is refreshed after every commit (this effect runs before
+  // the load effect below), so the load effect always sees the latest loader.
+  const loaderRef = useRef(loader)
+  useEffect(() => {
+    loaderRef.current = loader
+  })
+
   useEffect(() => {
     loadingRef.current = true
     const id = ++requestId.current
     let active = true
 
-    loader()
+    loaderRef.current()
       .then((data) => {
         if (!active || id !== requestId.current) return
         setState({ data, loading: false, error: false })
@@ -46,7 +57,7 @@ export function useAsyncData<T>(loader: () => Promise<T>): AsyncState<T> & {
     return () => {
       active = false
     }
-  }, [loader, tick])
+  }, [tick])
 
   const reload = useCallback(() => {
     if (loadingRef.current) return
