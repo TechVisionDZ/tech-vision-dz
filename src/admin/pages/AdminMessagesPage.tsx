@@ -30,6 +30,11 @@ interface Message {
   text: string
 }
 
+interface ConfirmAction {
+  id: string
+  kind: 'archive' | 'delete'
+}
+
 const STATUS_ACTIONS: Record<ContactMessageStatus, ContactMessageStatus[]> = {
   new: ['read', 'archived'],
   read: ['new', 'archived'],
@@ -53,7 +58,7 @@ export function AdminMessagesPage() {
   const [status, setStatus] = useState('')
   const [message, setMessage] = useState<Message | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState<ConfirmAction | null>(null)
 
   const list = useAsyncData<AdminContactMessage[]>(() =>
     getContactMessages({
@@ -71,8 +76,8 @@ export function AdminMessagesPage() {
       return
     }
     const destructive = next === 'archived' && entry.status === 'new'
-    if (destructive && confirmId !== entry.id) {
-      setConfirmId(entry.id)
+    if (destructive && confirm?.id !== entry.id) {
+      setConfirm({ id: entry.id, kind: 'archive' })
       return
     }
     setBusy(`${next}:${entry.id}`)
@@ -87,7 +92,7 @@ export function AdminMessagesPage() {
         old_value: { status: entry.status },
         new_value: { status: next },
       })
-      setConfirmId(null)
+      setConfirm(null)
       setMessage({ type: 'success', text: 'تم تحديث حالة الرسالة' })
       list.reload()
     } catch (error) {
@@ -101,8 +106,8 @@ export function AdminMessagesPage() {
     if (busy || !session?.user?.id) {
       return
     }
-    if (confirmId !== entry.id) {
-      setConfirmId(entry.id)
+    if (confirm?.id !== entry.id) {
+      setConfirm({ id: entry.id, kind: 'delete' })
       return
     }
     setBusy(`delete:${entry.id}`)
@@ -116,7 +121,7 @@ export function AdminMessagesPage() {
         row_id: entry.id,
         old_value: { status: entry.status },
       })
-      setConfirmId(null)
+      setConfirm(null)
       setMessage({ type: 'success', text: 'تم حذف الرسالة' })
       list.reload()
     } catch (error) {
@@ -193,26 +198,41 @@ export function AdminMessagesPage() {
                   </td>
                   <td>{formatDateTime(entry.created_at)}</td>
                   <td>
-                    {confirmId === entry.id ? (
+                    {confirm?.id === entry.id ? (
                       <div className="admin-confirm">
                         <p className="admin-confirm__text">
-                          هل أنت متأكد من حذف هذه الرسالة؟
+                          {confirm.kind === 'delete'
+                            ? 'هل أنت متأكد من حذف هذه الرسالة؟'
+                            : 'هل أنت متأكد من أرشفة هذه الرسالة؟'}
                         </p>
                         <div className="admin-confirm__actions">
-                          <button
-                            type="button"
-                            className="admin-btn admin-btn--danger admin-btn--sm"
-                            onClick={() => void handleDelete(entry)}
-                            disabled={busy != null}
-                          >
-                            {busy === `delete:${entry.id}`
-                              ? 'جاري الحذف...'
-                              : 'تأكيد الحذف'}
-                          </button>
+                          {confirm.kind === 'delete' ? (
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn--danger admin-btn--sm"
+                              onClick={() => void handleDelete(entry)}
+                              disabled={busy != null}
+                            >
+                              {busy === `delete:${entry.id}`
+                                ? 'جاري الحذف...'
+                                : 'تأكيد الحذف'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn--secondary admin-btn--sm"
+                              onClick={() => void handleAction(entry, 'archived')}
+                              disabled={busy != null}
+                            >
+                              {busy === `archived:${entry.id}`
+                                ? 'جاري الأرشفة...'
+                                : 'تأكيد الأرشفة'}
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="admin-btn admin-btn--secondary admin-btn--sm"
-                            onClick={() => setConfirmId(null)}
+                            onClick={() => setConfirm(null)}
                             disabled={busy != null}
                           >
                             إلغاء
