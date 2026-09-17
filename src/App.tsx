@@ -169,9 +169,7 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/news" element={<NewsPage />} />
               <Route path="/article/:slug" element={<ArticlePage />} />
-              <Route path="/ar/article/:slug" element={<ArticlePage />} />
-              <Route path="/en/article/:slug" element={<ArticlePage />} />
-              <Route path="/fr/article/:slug" element={<ArticlePage />} />
+              <Route path="/:lang/article/:slug" element={<ArticlePage />} />
               <Route path="/category/:slug" element={<CategoryPage />} />
               <Route path="/author/:slug" element={<AuthorPage />} />
               <Route path="/tag/:slug" element={<TagPage />} />
