@@ -67,8 +67,11 @@ export function articleUrl(slug: string): string {
 }
 
 // Per-language article URL. The source language (Algerian Darija) keeps the
-// unprefixed canonical URL `/article/<slug>` so existing URLs stay byte-identical
-// (no redirects); every other language gets `/ar|en|fr/article/<slug>`.
+// unprefixed canonical URL `/article/<slug>/`; every other language gets
+// `/ar|en|fr/article/<slug>/`. All article URLs use the trailing-slash form so
+// they match the prerendered page served directly by Workers assets; the
+// no-slash form remains a legacy alias handled by Cloudflare's
+// directory-index redirect.
 export function articleLanguageUrl(
   languageCode: LanguageCode,
   slug: string,
@@ -76,8 +79,8 @@ export function articleLanguageUrl(
   const origin = getSiteOrigin()
   const path =
     languageCode === DEFAULT_LANGUAGE
-      ? `/article/${slug}`
-      : `/${languageCode}/article/${slug}`
+      ? `/article/${slug}/`
+      : `/${languageCode}/article/${slug}/`
   return origin ? `${origin}${path}` : path
 }
 

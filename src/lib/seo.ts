@@ -164,6 +164,6 @@ export function articleBreadcrumb(article: Article, category: Category): JsonLd 
   if (category.slug) {
     items.push({ name: category.name, path: `/category/${category.slug}` })
   }
-  items.push({ name: article.title, path: `/article/${article.slug}` })
+  items.push({ name: article.title, path: `/article/${article.slug}/` })
   return breadcrumbSchema(items)
 }

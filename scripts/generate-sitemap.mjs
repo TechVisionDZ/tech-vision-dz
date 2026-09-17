@@ -27,7 +27,7 @@
 //   npm run sitemap
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createClient } from '@supabase/supabase-js'
 
@@ -54,9 +54,14 @@ function seoHreflang(code) {
 }
 
 // Source (Darija) articles keep the unprefixed canonical URL so existing URLs
-// stay byte-identical; every other language gets a /<code>/article/<slug> path.
+// stay byte-identical under the trailing-slash form; every other language gets
+// a /<code>/article/<slug>/ path. Article URLs use the trailing-slash form that
+// matches the prerendered page served directly by Workers assets (the no-slash
+// form remains a legacy alias redirect).
 function articlePath(code, slug) {
-  return code === SOURCE_LANGUAGE ? `/article/${slug}` : `/${code}/article/${slug}`
+  return code === SOURCE_LANGUAGE
+    ? `/article/${slug}/`
+    : `/${code}/article/${slug}/`
 }
 
 function readEnvFile(fileName) {
@@ -180,8 +185,9 @@ function compareSlugs(a, b) {
 
 // Fetches dynamic public content from Supabase using the publishable (anon)
 // key and builds the sitemap routes for it:
-//   - /article/<slug> + /ar|en|fr/article/<slug>   completed translations of
-//                                                   published articles
+//   - /article/<slug>/ + /ar|en|fr/article/<slug>/   completed translations of
+//                                                     published articles (slash
+//                                                     form)
 //   - /category/<slug>       active categories that have >= 1 published article
 //   - /tag/<slug>            active tags that have >= 1 published article
 //   - /author/<slug>         active authors that have >= 1 published article
@@ -402,4 +408,14 @@ async function main() {
   )
 }
 
-main()
+// Run the generator only when executed directly; the module stays importable
+// so the pure helpers (articlePath, buildXml) can be smoke-tested.
+const isDirectRun =
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === resolve(process.argv[1])
+
+if (isDirectRun) {
+  main()
+}
+
+export { articlePath, buildXml }

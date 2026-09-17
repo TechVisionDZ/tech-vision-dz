@@ -110,7 +110,7 @@ export function ArticlePage() {
       ? {
           title: article.title,
           description: article.excerpt || undefined,
-          canonicalPath: sourceSlug ? `/article/${sourceSlug}` : undefined,
+          canonicalPath: sourceSlug ? `/article/${sourceSlug}/` : undefined,
           ogType: 'article',
           twitterCard: 'summary_large_image',
           ogImage:
@@ -141,8 +141,8 @@ export function ArticlePage() {
               publisherName: siteName,
               publisherUrl: canonicalUrl('/'),
               mainEntityOfPage: sourceSlug
-                ? canonicalUrl(`/article/${sourceSlug}`)
-                : canonicalUrl(`/article/${article.slug}`),
+                ? canonicalUrl(`/article/${sourceSlug}/`)
+                : canonicalUrl(`/article/${article.slug}/`),
             }),
             articleBreadcrumb(article, article.category),
           ],

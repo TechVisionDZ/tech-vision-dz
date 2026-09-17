@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Build-time prerenderer for article Open Graph / Twitter metadata.
 //
-// The front-end is a static Vite SPA with no server, so the raw HTML returned
-// by Cloudflare for `/article/<slug>` (and the per-language
-// `/ar|en|fr/article/<slug>` URLs) is the app shell and carries only the
-// site-wide metadata baked into index.html. Social crawlers (Facebook,
-// WhatsApp, X/Twitter, LinkedIn, Telegram, Discord) read that raw HTML before
-// (or without) executing JavaScript, so article-specific og:/twitter: tags must
-// exist in the served HTML statically.
+// The front-end is a static Vite SPA with no server, so the prerendered HTML is
+// served from the Workers assets directory index at the trailing-slash form
+// `/article/<slug>/` (and the per-language `/ar|en|fr/article/<slug>/` URLs);
+// the no-slash form `/article/<slug>` is the legacy alias that Cloudflare
+// redirects to the slash form. Social crawlers (Facebook, WhatsApp, X/Twitter,
+// LinkedIn, Telegram, Discord) read the served HTML before (or without)
+// executing JavaScript, so article-specific og:/twitter: tags must exist in the
+// served HTML statically.
 //
 // This script runs AFTER `vite build` (npm `postbuild`), reads the freshly
 // built dist/index.html, and emits `dist/<article|lang>/<slug>/index.html` for
@@ -22,6 +23,9 @@
 // Canonical + og:url always point at the source (Algerian Darija) URL for every
 // language, mirroring the runtime SPA's SEO rule; per-language hreflang
 // alternates (including x-default -> source) are embedded in each page's head.
+// Every emitted article URL uses the trailing-slash form so it matches the
+// prerendered page served directly by Workers assets (no redirect before the
+// canonical target).
 //
 // Supabase access mirrors scripts/generate-sitemap.mjs: public, publishable
 // (anon) key only — never the service-role secret. The data phase is fail-open:
@@ -335,15 +339,16 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
   const description = pickDescription(translation)
   // Canonical and og:url always resolve to the source (Darija) URL — this is
   // the SEO rule the runtime SPA applies for every language (and where hreflang
-  // x-default points), so the static shell must match it exactly.
-  const canonical = `${webOrigin}/article/${source.slug}`
+  // x-default points), so the static shell must match it exactly. Article URLs
+  // use the trailing-slash form that Workers assets serves directly.
+  const canonical = `${webOrigin}/article/${source.slug}/`
   const alternates = languages
     .filter((t) => SEO_LANGUAGE[t.code])
     .map((t) => ({
       hreflang: SEO_LANGUAGE[t.code],
       href: `${webOrigin}${articlePath(t.code, t.slug)}`,
     }))
-  const xDefault = `${webOrigin}/article/${source.slug}`
+  const xDefault = `${webOrigin}/article/${source.slug}/`
 
   return {
     ok: true,
@@ -370,7 +375,9 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
 }
 
 function articlePath(code, slug) {
-  return code === SOURCE_LANGUAGE ? `/article/${slug}` : `/${code}/article/${slug}`
+  return code === SOURCE_LANGUAGE
+    ? `/article/${slug}/`
+    : `/${code}/article/${slug}/`
 }
 
 function buildSeoBlock(meta) {

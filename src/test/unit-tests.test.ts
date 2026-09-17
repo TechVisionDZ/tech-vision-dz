@@ -110,26 +110,48 @@ describe('origin helpers', () => {
     expect(typeof getSiteOrigin()).toBe('string')
   })
 
-  it('articleUrl embeds the slug', () => {
-    expect(articleUrl('hello-world')).toContain('/article/hello-world')
-  })
-
-  it('keeps the source language on the unprefixed URL', () => {
-    expect(articleLanguageUrl('arq', 'hello-world')).toContain(
-      '/article/hello-world',
+  it('articleUrl embeds the slug with a trailing slash', () => {
+    expect(articleUrl('hello-world').endsWith('/article/hello-world/')).toBe(
+      true,
+    )
+    expect(articleUrl('hello-world').endsWith('/article/hello-world')).toBe(
+      false,
     )
   })
 
-  it('prefixes target languages', () => {
-    expect(articleLanguageUrl('en', 'hello-world')).toContain(
-      '/en/article/hello-world',
-    )
-    expect(articleLanguageUrl('ar', 'hello-world')).toContain(
-      '/ar/article/hello-world',
-    )
+  it('keeps the source language on the unprefixed trailing-slash URL', () => {
+    expect(
+      articleLanguageUrl('arq', 'hello-world').endsWith(
+        '/article/hello-world/',
+      ),
+    ).toBe(true)
+  })
+
+  it('prefixes target languages with trailing-slash URLs', () => {
+    expect(
+      articleLanguageUrl('en', 'hello-world').endsWith('/en/article/hello-world/'),
+    ).toBe(true)
+    expect(
+      articleLanguageUrl('ar', 'hello-world').endsWith('/ar/article/hello-world/'),
+    ).toBe(true)
+    expect(
+      articleLanguageUrl('fr', 'hello-world').endsWith('/fr/article/hello-world/'),
+    ).toBe(true)
     expect(articleLanguageUrl('fr', 'hello-world')).not.toContain(
       '/fr/article/hello-icon',
     )
+  })
+
+  it('never emits the no-slash article URL form', () => {
+    expect(articleUrl('hello-world').endsWith('/article/hello-world')).toBe(
+      false,
+    )
+    expect(
+      articleLanguageUrl('arq', 'hello-world').endsWith('/article/hello-world'),
+    ).toBe(false)
+    expect(
+      articleLanguageUrl('en', 'hello-world').endsWith('/en/article/hello-world'),
+    ).toBe(false)
   })
 })
 

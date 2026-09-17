@@ -61,9 +61,9 @@ describe('usePageMeta (multilingual)', () => {
         meta={{
           languageCode: 'en',
           alternates: [
-            { languageCode: 'arq', href: '/article/hello-world' },
-            { languageCode: 'en', href: '/en/article/hello-world' },
-            { languageCode: 'fr', href: '/fr/article/bonjour-monde' },
+            { languageCode: 'arq', href: '/article/hello-world/' },
+            { languageCode: 'en', href: '/en/article/hello-world/' },
+            { languageCode: 'fr', href: '/fr/article/bonjour-monde/' },
           ],
         }}
       />,
@@ -77,22 +77,22 @@ describe('usePageMeta (multilingual)', () => {
       )
       return el?.getAttribute('hreflang') ?? null
     }
-    expect(hrefFor('/article/hello-world')).toBe('ar-DZ')
-    expect(hrefFor('/en/article/hello-world')).toBe('en')
-    expect(hrefFor('/fr/article/bonjour-monde')).toBe('fr')
+    expect(hrefFor('/article/hello-world/')).toBe('ar-DZ')
+    expect(hrefFor('/en/article/hello-world/')).toBe('en')
+    expect(hrefFor('/fr/article/bonjour-monde/')).toBe('fr')
     expect(
       Array.from(links).some(
         (el) =>
           el.getAttribute('hreflang') === 'x-default' &&
-          el.getAttribute('href')?.endsWith('/article/hello-world'),
+          el.getAttribute('href')?.endsWith('/article/hello-world/'),
       ),
     ).toBe(true)
   })
 
   it('emits a canonical link when a canonical path is provided', () => {
-    render(<MetaTester meta={{ canonicalPath: '/article/hello-world' }} />)
+    render(<MetaTester meta={{ canonicalPath: '/article/hello-world/' }} />)
     expect(
       document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'),
-    ).toContain('/article/hello-world')
+    ).toContain('/article/hello-world/')
   })
 })
