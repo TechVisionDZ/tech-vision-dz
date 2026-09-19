@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
 import { PrayerTimesWidget } from '../components/PrayerTimesWidget'
+import { AppDownloadWidget } from '../components/AppDownloadWidget'
 import { SiteProvider } from '../lib/useSiteSettings'
 
 export function PublicLayout() {
@@ -16,6 +17,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
+      <AppDownloadWidget />
     </SiteProvider>
   )
 }
