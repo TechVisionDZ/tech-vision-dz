@@ -81,6 +81,12 @@ export interface DownloadClickRow {
   created_at: string
 }
 
+export interface AppDownloadStatRow {
+  app_key: string
+  download_count: number
+  updated_at: string
+}
+
 export interface ArticleTranslationRow {
   article_id: string
   language_code: string

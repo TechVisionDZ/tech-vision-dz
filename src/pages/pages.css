@@ -1964,6 +1964,25 @@ a.article__tag:hover {
   color: var(--color-primary-contrast);
 }
 
+.app-hero__download-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  color: var(--color-text-faint);
+  font-size: 0.9063rem;
+  font-weight: 650;
+}
+
+.app-hero__download-count__icon {
+  line-height: 1;
+}
+
+.app-hero__download-count--loading {
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
 .app-hero__meta {
   color: var(--color-text-faint);
   font-size: 0.8438rem;

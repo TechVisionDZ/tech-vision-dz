@@ -1,6 +1,12 @@
+import { useEffect, useState } from 'react'
 import { ButtonLink } from '../components/Button'
 import { Container } from '../components/Container'
 import { appRelease } from '../lib/app-release'
+import { isSupabaseConfigured } from '../lib/supabase/client'
+import {
+  getAppDownloadTotal,
+  recordAppDownload,
+} from '../lib/supabase/queries/appDownloadStats'
 import { canonicalUrl } from '../lib/origin'
 import { breadcrumbSchema, softwareApplicationSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -53,6 +59,13 @@ function CheckMark() {
 }
 
 export function AppPage() {
+  // Supabase is not configured (local dev / tests): there is no real counter
+  // to show, so start unavailable synchronously and never fetch.
+  const [downloadTotal, setDownloadTotal] = useState<number | null>(null)
+  const [totalState, setTotalState] = useState<'loading' | 'ready' | 'unavailable'>(
+    isSupabaseConfigured ? 'loading' : 'unavailable',
+  )
+
   usePageMeta({
     title: 'التطبيق',
     description:
@@ -74,6 +87,29 @@ export function AppPage() {
     ],
   })
 
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      return
+    }
+    let active = true
+    void getAppDownloadTotal()
+      .then((total) => {
+        if (!active) {
+          return
+        }
+        setDownloadTotal(total)
+        setTotalState(total === null ? 'unavailable' : 'ready')
+      })
+      .catch(() => {
+        if (active) {
+          setTotalState('unavailable')
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
   return (
     <div className="page-section app-page">
       <Container>
@@ -85,10 +121,34 @@ export function AppPage() {
             والذكاء الاصطناعي مباشرة من هاتفك.
           </p>
           <div className="app-hero__actions">
-            <ButtonLink size="lg" to={appRelease.downloadUrl}>
+            <ButtonLink
+              size="lg"
+              to={appRelease.downloadUrl}
+              onClick={() => {
+                void recordAppDownload()
+              }}
+            >
               تحميل التطبيق الرسمي
             </ButtonLink>
           </div>
+          {totalState === 'ready' && downloadTotal !== null ? (
+            <p className="app-hero__download-count" aria-live="polite">
+              <span className="app-hero__download-count__icon" aria-hidden="true">
+                📥
+              </span>
+              <span className="app-hero__download-count__number" dir="ltr">
+                {downloadTotal.toLocaleString('en-US')}
+              </span>
+              <span>تحميل</span>
+            </p>
+          ) : totalState === 'loading' ? (
+            <p
+              className="app-hero__download-count app-hero__download-count--loading"
+              aria-hidden="true"
+            >
+              …
+            </p>
+          ) : null}
           <p className="app-hero__meta" dir="ltr">
             الإصدار {appRelease.version} • {appRelease.minAndroid}+ •
             حجم الملف {appRelease.apkSizeLabel}

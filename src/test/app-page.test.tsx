@@ -1,8 +1,17 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, cleanup, screen } from '@testing-library/react'
 import { AppPage } from '../pages/AppPage'
 import { appRelease } from '../lib/app-release'
 import generatedAppRelease from '../lib/app-release.generated.json'
+
+// The /app counter is fetched from Supabase on mount. Keep this suite focused
+// on the landing-page contract by disabling the Supabase-backed stats fetch
+// (no real network I/O in tests). With isSupabaseConfigured false the AppPage
+// renders no counter — the download URL/CTA assertions below are unaffected.
+vi.mock('../lib/supabase/client', () => ({
+  isSupabaseConfigured: false,
+  supabase: {},
+}))
 
 const STABLE_APK_URL =
   'https://github.com/nnou64396/tech-vision-dz-android/releases/latest/download/app-release.apk'
