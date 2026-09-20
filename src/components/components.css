@@ -80,6 +80,90 @@
   font-weight: 800;
 }
 
+/* Fennec mascot — companion perched beside the wordmark */
+.brand__fennec {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  aspect-ratio: 540 / 639;
+  height: 2.5rem;
+  margin-block-start: -0.4rem;
+  margin-inline-end: -0.35rem;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  will-change: transform;
+  animation:
+    fennec-in 1.1s cubic-bezier(0.22, 0.9, 0.3, 1) 0.25s forwards,
+    fennec-perk 11s ease-in-out 1.9s infinite;
+}
+
+.brand__fennec-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+  transform-origin: 50% 88%;
+  will-change: transform;
+  animation: fennec-idle 4.8s ease-in-out infinite;
+}
+
+@keyframes fennec-in {
+  0% {
+    opacity: 0;
+    transform: translateY(1.4rem);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fennec-idle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  33% {
+    transform: translateY(-0.14rem) rotate(-1.2deg);
+  }
+  66% {
+    transform: translateY(-0.08rem) rotate(0.8deg);
+  }
+}
+
+@keyframes fennec-perk {
+  0%,
+  6%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  2% {
+    transform: translateY(-0.3rem) rotate(1.6deg);
+  }
+  4% {
+    transform: translateY(-0.3rem) rotate(1.6deg);
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .brand__fennec {
+    height: 2.1rem;
+    margin-block-start: -0.3rem;
+    margin-inline-end: -0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand__fennec,
+  .brand__fennec-art {
+    animation: none;
+    opacity: 1;
+    will-change: auto;
+  }
+}
+
 .header__nav {
   display: none;
   align-items: center;

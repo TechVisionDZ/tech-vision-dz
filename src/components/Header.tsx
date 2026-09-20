@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth-context'
 import { ThemeToggle } from './ThemeToggle'
 import { MobileNavigation } from './MobileNavigation'
 import { BrandLogo } from './BrandLogo'
+import { FennecMascot } from './FennecMascot'
 import { UserActions } from './UserActions'
 
 export function Header() {
@@ -18,6 +19,7 @@ export function Header() {
     <header className="header">
       <div className="container header__inner">
         <Link to="/" className="brand" aria-label={settings.site_name}>
+          <FennecMascot />
           <BrandLogo
             siteName={settings.site_name}
             logoPath={settings.logo_path}
