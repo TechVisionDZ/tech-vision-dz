@@ -149,7 +149,7 @@
   border-block-end: 0;
 }
 
-/* ==== Featured editorial grid ==== */
+/* ==== Featured editorial grid — homepage "مختارات التحرير" ==== */
 .featured-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -166,7 +166,48 @@
 .featured-grid__stack {
   display: grid;
   grid-template-columns: 1fr;
+  grid-auto-rows: 1fr;
   gap: var(--space-6);
+}
+
+/* Scoped to the homepage editor's picks only: keep the cover as a dedicated
+   visual area and place the headline in its own text block underneath, so
+   long Arabic titles never sit over or crowd the image. */
+.featured-grid .article-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.featured-grid .article-card .article-card__media {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  min-block-size: 0;
+}
+
+.featured-grid .article-card .article-card__body {
+  flex: 1;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.featured-grid .article-card .article-card__title {
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  line-height: 1.7;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.featured-grid .article-card .article-card__excerpt {
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 36rem) {
+  .featured-grid .article-card .article-card__body {
+    padding: var(--space-4);
+  }
 }
 
 /* ==== Listing pages — featured lead + grid ==== */
