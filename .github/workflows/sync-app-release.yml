@@ -100,7 +100,7 @@ jobs:
           echo "Version gate OK: $CURRENT -> $CANDIDATE"
 
       - name: Stage only the generated metadata file
-        if: steps['version-gate'].result == 'success'
+        if: steps['version-gate'].conclusion == 'success'
         run: |
           git add -- src/lib/app-release.generated.json
           STAGED="$(git diff --cached --name-only)"
@@ -114,7 +114,7 @@ jobs:
 
       - name: Commit synced release metadata
         id: commit
-        if: steps['version-gate'].result == 'success'
+        if: steps['version-gate'].conclusion == 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -122,7 +122,7 @@ jobs:
 
       - name: Push synced release metadata
         id: push
-        if: steps.commit.result == 'success'
+        if: steps.commit.conclusion == 'success'
         run: |
           git push origin "refs/heads/${GITHUB_REF_NAME}"
           echo "Pushed ${GITHUB_REF_NAME} at ${GITHUB_SHA}"
