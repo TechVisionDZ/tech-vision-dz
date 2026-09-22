@@ -204,10 +204,12 @@ export function validateManifest(manifest) {
     manifest.downloadUrl,
     'manifest.downloadUrl',
   )
-  if (typeof manifest.releaseNotes !== 'string') {
-    fail('manifest.releaseNotes must be a string')
+  if (manifest.releaseNotes !== undefined && typeof manifest.releaseNotes !== 'string') {
+    fail('manifest.releaseNotes must be a string when present')
   }
-  requirePositiveInteger(manifest.minimumVersionCode, 'manifest.minimumVersionCode')
+  if (manifest.minimumVersionCode !== undefined) {
+    requirePositiveInteger(manifest.minimumVersionCode, 'manifest.minimumVersionCode')
+  }
   const sha256 = requireSha256(manifest.sha256, 'manifest.sha256')
 
   return { ...manifest, downloadUrl, sha256, versionCode: manifest.versionCode }

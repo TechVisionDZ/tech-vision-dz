@@ -123,6 +123,35 @@ describe('sync-app-release security rules', () => {
       expect(validateManifest(goodManifest).versionCode).toBe(2)
     })
 
+    it('accepts the real v1.1.4 manifest without releaseNotes/minimumVersionCode', () => {
+      const v114Manifest = {
+        versionCode: 7,
+        versionName: '1.1.4',
+        downloadUrl: `https://github.com/${OFFICIAL_OWNER}/${OFFICIAL_REPO}/releases/download/v1.1.4/${APK_ASSET}`,
+        sha256: '0ced03e2a78d06d194bbaa5d6c8dbe9f84fe6f0af158942642bebc4876390428',
+      }
+      const validated = validateManifest(v114Manifest)
+      expect(validated.versionCode).toBe(7)
+      expect(validated.releaseNotes).toBeUndefined()
+      expect(validated.minimumVersionCode).toBeUndefined()
+    })
+
+    it('still rejects a non-string releaseNotes when present', () => {
+      for (const bad of [null, 42, [], {}]) {
+        expect(() => validateManifest({ ...goodManifest, releaseNotes: bad })).toThrow(
+          /string when present/,
+        )
+      }
+    })
+
+    it('still rejects a non-positive minimumVersionCode when present', () => {
+      for (const bad of [0, -1, 1.5, '2']) {
+        expect(() => validateManifest({ ...goodManifest, minimumVersionCode: bad })).toThrow(
+          /positive integer/,
+        )
+      }
+    })
+
     it('rejects a non-positive integer versionCode', () => {
       for (const bad of [0, -1, 1.5, '2']) {
         expect(() => validateManifest({ ...goodManifest, versionCode: bad })).toThrow(
