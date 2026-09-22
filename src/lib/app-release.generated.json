@@ -1,10 +1,10 @@
 {
-  "version": "1.1.3",
-  "versionCode": 6,
-  "releaseTag": "v1.1.3",
-  "apkSizeBytes": 3368623,
+  "version": "1.1.4",
+  "versionCode": 7,
+  "releaseTag": "v1.1.4",
+  "apkSizeBytes": 3370375,
   "apkSizeLabel": "~3.21 م.ب",
-  "sha256": "3F88830E8F56282B55119A22CC5C12A1A1E52C28FDBF5176B5BC58D591C9BC1C",
+  "sha256": "0CED03E2A78D06D194BBAA5D6C8DBE9F84FE6F0AF158942642BEBC4876390428",
   "downloadUrl": "https://github.com/nnou64396/tech-vision-dz-android/releases/latest/download/app-release.apk",
-  "releaseUrl": "https://github.com/nnou64396/tech-vision-dz-android/releases/tag/v1.1.3"
+  "releaseUrl": "https://github.com/nnou64396/tech-vision-dz-android/releases/tag/v1.1.4"
 }
