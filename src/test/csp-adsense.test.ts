@@ -83,4 +83,35 @@ describe('production CSP (public/_headers)', () => {
     expect(parseDirective('font-src')).toContain('https://fonts.gstatic.com')
     expect(parseDirective('media-src')).toContain('https://www.youtube.com')
   })
+
+  it('allows the Monetag In-Page Push loader origin in script-src', () => {
+    const scriptSrc = parseDirective('script-src')
+    expect(scriptSrc).toContain('https://nap5k.com')
+  })
+
+  it('allows only the exact Monetag bootstrap via hash, never unsafe-inline', () => {
+    const scriptSrc = parseDirective('script-src')
+    expect(scriptSrc).toContain(
+      "'sha256-JBq/F2kgvbUjlKiNz6ZUbKVPyc3SX1OJAYMI73xJ7fo='",
+    )
+    expect(scriptSrc).not.toContain("'unsafe-inline'")
+  })
+
+  it('uses strict-dynamic so the trusted Monetag loader may inject its runtime scripts', () => {
+    expect(parseDirective('script-src')).toContain("'strict-dynamic'")
+  })
+
+  it('keeps the Monetag origin scoped to script-src without broadening other directives', () => {
+    const occurrences = cspValue().match(/https:\/\/nap5k\.com/g) ?? []
+    expect(occurrences).toHaveLength(1)
+    const unrelated = [
+      parseDirective('connect-src'),
+      parseDirective('img-src'),
+      parseDirective('media-src'),
+      parseDirective('frame-src'),
+    ]
+    for (const directive of unrelated) {
+      expect(directive).not.toContain('https://nap5k.com')
+    }
+  })
 })
