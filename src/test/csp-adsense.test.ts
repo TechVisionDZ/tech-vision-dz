@@ -1,10 +1,13 @@
 /// <reference types="node" />
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const headersPath = resolve(process.cwd(), 'public/_headers')
 const headersText = readFileSync(headersPath, 'utf8')
+const indexPath = resolve(process.cwd(), 'index.html')
+const htmlText = readFileSync(indexPath, 'utf8')
 
 function cspValue(): string {
   const line = headersText
@@ -23,6 +26,19 @@ function parseDirective(name: string): string[] {
     .find((entry) => entry.startsWith(`${name} `))
   expect(directive, `CSP must contain the ${name} directive`).toBeDefined()
   return directive!.slice(name.length).trim().split(/\s+/)
+}
+
+function monetagBootstrapScript(): string {
+  const match = htmlText.match(/<script data-cfasync="false">([\s\S]*?)<\/script>/)
+  expect(
+    match,
+    'index.html must contain the Monetag bootstrap with data-cfasync="false"',
+  ).toBeDefined()
+  return match![1]
+}
+
+function sha256Base64(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('base64')
 }
 
 describe('production CSP (public/_headers)', () => {
@@ -139,5 +155,18 @@ describe('production CSP (public/_headers)', () => {
     for (const directive of excluded) {
       expect(directive).not.toContain('https://my.rtmark.net')
     }
+  })
+
+  it('marks the Monetag bootstrap with data-cfasync="false"', () => {
+    expect(htmlText).toMatch(/<script data-cfasync="false">/)
+  })
+
+  it('keeps CSP delivery header-only with no http-equiv CSP meta', () => {
+    expect(htmlText).not.toMatch(/http-equiv\s*=\s*"Content-Security-Policy"/)
+  })
+
+  it('keeps the script-src hash in sync with the exact Monetag bootstrap in index.html', () => {
+    const expected = `'sha256-${sha256Base64(monetagBootstrapScript())}'`
+    expect(parseDirective('script-src')).toContain(expected)
   })
 })
