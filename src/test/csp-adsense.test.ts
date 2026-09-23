@@ -114,4 +114,17 @@ describe('production CSP (public/_headers)', () => {
       expect(directive).not.toContain('https://nap5k.com')
     }
   })
+
+  it('allows the Monetag runtime endpoint only in connect-src', () => {
+    expect(parseDirective('connect-src')).toContain('https://jhnwr.com')
+    const excluded = [
+      parseDirective('script-src'),
+      parseDirective('img-src'),
+      parseDirective('media-src'),
+      parseDirective('frame-src'),
+    ]
+    for (const directive of excluded) {
+      expect(directive).not.toContain('https://jhnwr.com')
+    }
+  })
 })
