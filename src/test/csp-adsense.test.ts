@@ -97,8 +97,8 @@ describe('production CSP (public/_headers)', () => {
     expect(scriptSrc).not.toContain("'unsafe-inline'")
   })
 
-  it('uses strict-dynamic so the trusted Monetag loader may inject its runtime scripts', () => {
-    expect(parseDirective('script-src')).toContain("'strict-dynamic'")
+  it('does not use strict-dynamic in script-src', () => {
+    expect(parseDirective('script-src')).not.toContain("'strict-dynamic'")
   })
 
   it('keeps the Monetag origin scoped to script-src without broadening other directives', () => {
