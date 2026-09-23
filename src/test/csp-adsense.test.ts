@@ -37,6 +37,18 @@ function monetagBootstrapScript(): string {
   return match![1]
 }
 
+function onclickBootstrapScript(): string {
+  const match = htmlText.match(/<script>([\s\S]*?)<\/script>/)
+  expect(
+    match,
+    'index.html must contain the Monetag Onclick bootstrap (zone 11874276)',
+  ).toBeDefined()
+  const body = match![1]
+  expect(body).toContain("s.dataset.zone='11874276'")
+  expect(body).toContain("s.src='https://al5sm.com/tag.min.js'")
+  return body
+}
+
 function sha256Base64(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('base64')
 }
@@ -168,5 +180,49 @@ describe('production CSP (public/_headers)', () => {
   it('keeps the script-src hash in sync with the exact Monetag bootstrap in index.html', () => {
     const expected = `'sha256-${sha256Base64(monetagBootstrapScript())}'`
     expect(parseDirective('script-src')).toContain(expected)
+  })
+
+  it('allows the Monetag Onclick (popunder) loader origin in script-src', () => {
+    const scriptSrc = parseDirective('script-src')
+    expect(scriptSrc).toContain('https://al5sm.com')
+  })
+
+  it('keeps the Onclick origin scoped to script-src without broadening other directives', () => {
+    const occurrences = cspValue().match(/https:\/\/al5sm\.com/g) ?? []
+    expect(occurrences).toHaveLength(1)
+    const unrelated = [
+      parseDirective('connect-src'),
+      parseDirective('img-src'),
+      parseDirective('media-src'),
+      parseDirective('frame-src'),
+    ]
+    for (const directive of unrelated) {
+      expect(directive).not.toContain('https://al5sm.com')
+    }
+  })
+
+  it('allows the Monetag Onclick SSP endpoint only in connect-src', () => {
+    expect(parseDirective('connect-src')).toContain('https://255md.com')
+    const excluded = [
+      parseDirective('script-src'),
+      parseDirective('img-src'),
+      parseDirective('media-src'),
+      parseDirective('frame-src'),
+    ]
+    for (const directive of excluded) {
+      expect(directive).not.toContain('https://255md.com')
+    }
+  })
+
+  it('keeps the script-src hash in sync with the exact Onclick bootstrap in index.html', () => {
+    const expected = `'sha256-${sha256Base64(onclickBootstrapScript())}'`
+    expect(parseDirective('script-src')).toContain(expected)
+  })
+
+  it('keeps both Monetag zones intact in index.html', () => {
+    expect(htmlText).toContain("s.dataset.zone='11865371'")
+    expect(htmlText).toContain("s.src='https://nap5k.com/tag.min.js'")
+    expect(htmlText).toContain("s.dataset.zone='11874276'")
+    expect(htmlText).toContain("s.src='https://al5sm.com/tag.min.js'")
   })
 })
