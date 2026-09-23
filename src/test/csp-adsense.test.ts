@@ -127,4 +127,17 @@ describe('production CSP (public/_headers)', () => {
       expect(directive).not.toContain('https://jhnwr.com')
     }
   })
+
+  it('allows the Monetag tracking endpoint only in connect-src', () => {
+    expect(parseDirective('connect-src')).toContain('https://my.rtmark.net')
+    const excluded = [
+      parseDirective('script-src'),
+      parseDirective('img-src'),
+      parseDirective('media-src'),
+      parseDirective('frame-src'),
+    ]
+    for (const directive of excluded) {
+      expect(directive).not.toContain('https://my.rtmark.net')
+    }
+  })
 })
