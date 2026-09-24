@@ -20,6 +20,24 @@
 // naturally take precedence over the SPA fallback, so no wrangler/Cloudflare
 // change is needed.
 //
+// Long slugs (>= MAX_SLUG_DIR_BYTES, the ext4/NTFS filesystem limit for a
+// single directory component) cannot exist verbatim as `dist/article/<slug>/`,
+// but they ARE emitted in the sitemap (scripts/generate-sitemap.mjs has no byte
+// cap). To keep sitemap and prerender in sync without changing the public URL,
+// each long-slug page is written to a collision-safe hashed directory under
+// dist/_og/<hash>/ and a `dist/_redirects` rule rewrites (HTTP 200 proxy) the
+// exact public URL `/article/<slug>/` to it. `_redirects` is parsed by Workers
+// Static Assets and only affects the listed paths, so the SPA fallback and all
+// other routes are untouched. The rewritten page keeps the real article
+// slug in its own canonical/og:url tags (the dedup signal Cloudflare documents
+// for proxied pages), so crawlers keep indexing the original long URL.
+//
+// Video articles get og:video metadata (see resolveVideoMeta): either a
+// <video_url> embed (YouTube -> og:video type text/html, and if the article
+// has no cover the deterministic `https://img.youtube.com/vi/<id>/maxresdefault.jpg`
+// thumbnail is used as og:image) or an uploaded role="video" media row
+// (Supabase public URL, og:video type from its mime_type).
+//
 // Canonical + og:url always point at the source (Algerian Darija) URL for every
 // language, mirroring the runtime SPA's SEO rule; per-language hreflang
 // alternates (including x-default -> source) are embedded in each page's head.
@@ -43,6 +61,7 @@
 //   node scripts/generate-og.mjs
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createClient } from '@supabase/supabase-js'
@@ -76,11 +95,43 @@ const OG_DESCRIPTION_MAX_LENGTH = 160
 const HTML_TAG_RE = /<[^>]*>/g
 const WHITESPACE_RE = /\s+/g
 
-// Slugs are used verbatim as a URL path segment and as a filesystem directory
-// name (note: Windows rejects \ / : * ? " < > | in names). Allow Unicode
-// letters/digits (Arabic slugs), spaces, hyphens and underscores only; reject
-// path traversal, control characters and anything URL-hostile.
+// Slugs are used verbatim as a URL path segment and (when short enough) as a
+// filesystem directory name (note: Windows rejects \ / : * ? " < > | in
+// names). Allow Unicode letters/digits (Arabic slugs), spaces, hyphens and
+// underscores only; reject path traversal, control characters and anything
+// URL-hostile.
 const VALID_SLUG_PATTERN = /^[\p{L}\p{N}\s_-]+$/u
+
+// A CJK/emoji character can be 3-4 UTF-8 bytes, Arabic is 2; ext4/APFS cap a
+// path component at 255 UTF-8 bytes and NTFS at 255 UTF-16 code units. Byte
+// length is always >= code-unit length, so a 250-byte cap keeps a slug legal
+// as a single directory component everywhere (Linux is what Cloudflare serves
+// from). Longer URL-safe slugs are NOT skipped: they get a hashed storage
+// directory plus a Cloudflare _redirects rewrite so the public URL still maps
+// to a prerendered page (see articleStorageDir / buildRedirectLine).
+const MAX_SLUG_DIR_BYTES = 250
+
+// A slug that is safe to use as a URL path segment and, when within
+// MAX_SLUG_DIR_BYTES, as a directory name. No byte-cap here: long slugs are
+// redirected, not rejected.
+function isUrlSafeSlug(slug) {
+  if (typeof slug !== 'string' || !slug) return false
+  if (slug.trim() !== slug) return false
+  if (slug === '.' || slug === '..') return false
+  return VALID_SLUG_PATTERN.test(slug)
+}
+
+// Backwards-compatible helper: was the old `isValidSlug`. A slug passes only
+// when it is URL-safe AND short enough to be written verbatim as a
+// directory. Non-directory-safe slugs are still valid URLs — they are mapped
+// via the _redirects table instead of being skipped.
+function canUseSlugAsDir(slug) {
+  return isUrlSafeSlug(slug) && Buffer.byteLength(slug, 'utf8') <= MAX_SLUG_DIR_BYTES
+}
+
+function isValidSlug(slug) {
+  return canUseSlugAsDir(slug)
+}
 
 // Reads a single KEY from a given env file. Used only for the public
 // (publishable) Supabase credentials and the production origin, mirroring how
@@ -125,19 +176,6 @@ function escapeAttr(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
-}
-
-function isValidSlug(slug) {
-  if (typeof slug !== 'string' || !slug) return false
-  if (slug.trim() !== slug) return false
-  if (slug === '.' || slug === '..') return false
-  if (!VALID_SLUG_PATTERN.test(slug)) return false
-  // A slug becomes a single filesystem directory name. ext4/APFS cap a path
-  // component at 255 UTF-8 bytes; NTFS at 255 UTF-16 code units. Byte length
-  // is always >= code-unit length, so a 250-byte cap keeps the directory legal
-  // everywhere (slugs over that cannot exist as static files on Linux, which
-  // is what Cloudflare serves from).
-  return Buffer.byteLength(slug, 'utf8') <= 250
 }
 
 function toIso(value) {
@@ -208,6 +246,7 @@ async function loadPublishedArticles(config) {
       `id,
        published_at,
        updated_at,
+       video_url,
        article_translations (
          language_code,
          title,
@@ -272,6 +311,144 @@ function coverMedia(row) {
   return link?.media ?? null
 }
 
+function videoMedia(row) {
+  const links = Array.isArray(row?.article_media) ? row.article_media : []
+  const link = links.find((item) => item?.role === 'video')
+  return link?.media ?? null
+}
+
+// The article's embedded video URL (articles.video_url). Only https is a
+// usable og:video; anything else is ignored, never fabricated.
+function articleEmbedUrl(row) {
+  const url = typeof row?.video_url === 'string' ? row.video_url.trim() : ''
+  return isHttpUrl(url) ? url : null
+}
+
+// Deterministic YouTube ID extraction, mirroring src/lib/embeds/parse.ts
+// (youtubeVideoId) so the build-time prerender resolves the same IDs the
+// runtime player does. Returns null for anything that is not a strict,
+// https YouTube URL.
+function youtubeVideoId(value) {
+  if (typeof value !== 'string' || !value.trim()) return null
+  let url
+  try {
+    url = new URL(value.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:') return null
+  const host = url.hostname
+  if (host !== 'youtube.com' && host !== 'www.youtube.com' && host !== 'm.youtube.com' && host !== 'youtu.be') {
+    return null
+  }
+  if (host === 'youtu.be') {
+    const match = /^\/([A-Za-z0-9_-]{6,20})\/?$/.exec(url.pathname)
+    return match ? match[1] : null
+  }
+  const path = url.pathname
+  if (path === '/watch' || path === '/watch/') {
+    const v = url.searchParams.get('v')
+    return v && /^[A-Za-z0-9_-]{6,20}$/.test(v) ? v : null
+  }
+  const match = /^\/(shorts|embed|live)\/([A-Za-z0-9_-]{6,20})\/?$/.exec(path)
+  return match ? match[2] : null
+}
+
+// Deterministic YouTube thumbnail for an embed ID (no scraping, no request).
+// maxresdefault.jpg is only used as an og:image fallback when the article has
+// no cover media, so a missing maxres frame never replaces a real cover.
+function youtubeThumbnail(id) {
+  return `https://img.youtube.com/vi/${id}/maxresdefault.jpg`
+}
+
+// Resolves the og:video metadata for an article:
+//   1. articles.video_url (embed)  -> og:video = the embed URL, type text/html
+//      (YouTube embed URLs first, mirroring runtime rendering). No width/height.
+//   2. article_media role="video"  -> Supabase public storage URL, type from the
+//      stored mime_type (video/*).
+// Returns null (no tags emitted) otherwise.
+function resolveVideoMeta(row, webOrigin, supabase) {
+  const embedUrl = articleEmbedUrl(row)
+  if (embedUrl) {
+    const id = youtubeVideoId(embedUrl)
+    const url = id ? `https://www.youtube.com/embed/${id}` : embedUrl
+    return {
+      url,
+      type: 'text/html',
+      thumbnail: id ? youtubeThumbnail(id) : null,
+    }
+  }
+  const media = videoMedia(row)
+  if (media?.bucket && media?.storage_path) {
+    const publicUrl = supabase.storage
+      .from(media.bucket)
+      .getPublicUrl(media.storage_path).data?.publicUrl
+    if (isHttpUrl(publicUrl)) {
+      const type = /^video\//i.test(media?.mime_type ?? '')
+        ? media.mime_type
+        : 'video/mp4'
+      return { url: publicUrl, type, thumbnail: null }
+    }
+  }
+  return null
+}
+
+// Percent-encodes a single URL path segment (the slug). `_redirects` matches
+// against the raw incoming URL path, where Unicode and spaces arrive
+// percent-encoded exactly as the browser sent them, so the source rules are
+// written percent-encoded to match byte-for-byte. Slugs only contain letters,
+// digits, whitespace, `-` and `_` (per VALID_SLUG_PATTERN), so
+// encodeURIComponent is lossless for them.
+function encodeSlugSegment(value) {
+  return encodeURIComponent(value)
+}
+
+// Where an article's prerendered page is written relative to DIST, always with
+// a trailing slash. Directory-safe slugs keep the public path verbatim;
+// long (>= MAX_SLUG_DIR_BYTES) slugs go into a collision-safe hashed namespace
+// dist/_og/<sha256>/ so multiple languages and repeated builds never clash,
+// and the public URL is preserved via a _redirects rewrite.
+function articleStorageDir(languageCode, slug) {
+  if (canUseSlugAsDir(slug)) {
+    return articlePath(languageCode, slug)
+  }
+  const hash = createHash('sha256')
+    .update(`article:${languageCode}:${slug}`)
+    .digest('hex')
+  return `/_og/${hash}/`
+}
+
+// A `_redirects` line (source destination code) that rewrites the EXACT public
+// URL of a long-slug article to its hashed page. Returns null for
+// directory-safe slugs (served directly, nothing to rewrite). The public URL
+// byte-for-byte is the source; only the on-disk location is remapped.
+function buildRedirectLine(languageCode, slug) {
+  if (canUseSlugAsDir(slug)) return null
+  const encoded = articlePath(languageCode, slug)
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => encodeSlugSegment(segment))
+    .join('/')
+  return {
+    from: `/${encoded}/`,
+    to: articleStorageDir(languageCode, slug),
+    code: 200,
+    slug,
+    languageCode,
+  }
+}
+
+function buildRedirectsFile(redirects) {
+  const lines = redirects.map((r) => `${r.from} ${r.to} ${r.code}`)
+  return lines.length
+    ? `# Auto-generated by scripts/generate-og.mjs — long-slug article\n` +
+      `# rewrites keeping the exact public URL while the prerendered page\n` +
+      `# lives in a hashed directory. Parsed by Workers Static Assets.\n` +
+      lines.join('\n') +
+      '\n'
+    : ''
+}
+
 function buildMetadata(row, languageCode, webOrigin, supabase) {
   const translation = pickTranslation(row, languageCode)
   if (!translation) {
@@ -288,7 +465,9 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
   }
 
   const slug = translation.slug
-  if (!isValidSlug(slug)) {
+  // URL-safety only: very long slugs are still emitted (via a _redirects
+  // rewrite, see main), so isUrlSafeSlug is used instead of isValidSlug.
+  if (!isUrlSafeSlug(slug)) {
     return { ok: false, reason: `invalid slug ${JSON.stringify(slug)}` }
   }
 
@@ -301,7 +480,10 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
     bucket: media?.bucket ?? null,
     storagePath: media?.storage_path ?? null,
     fallbackReason: null,
+    fallbackKind: null,
   }
+
+  const video = resolveVideoMeta(row, webOrigin, supabase)
 
   let image = null
   if (media?.bucket && media?.storage_path) {
@@ -320,15 +502,31 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
     imageHeight = positiveInt(media.height)
   }
 
+  // Image priority: cover -> embedded video thumbnail -> site logo. The video
+  // thumbnail is used only when there is genuinely no usable cover, so a
+  // fallback frame never masks a broken cover relationship.
+  if (!image && video?.thumbnail) {
+    image = video.thumbnail
+    imageType = 'image/jpeg'
+    imageWidth = 1280
+    imageHeight = 720
+    cover.fallbackReason = cover.hasCoverMedia
+      ? 'cover media present but could not be resolved; using video thumbnail'
+      : 'article has no cover media (role="cover"); using video thumbnail'
+    cover.fallbackKind = 'video-thumbnail'
+  }
+
   if (!image) {
-    // Genuine last resort only: no usable cover image. When an article has a
-    // cover media link that failed to resolve, that is reported (fallbackReason
-    // is surfaced as a warning in main) instead of silently hiding a broken
-    // media relationship. The site logo is used only when there is truly
-    // nothing else, and always as an absolute URL, never a data: URI.
+    // Genuine last resort only: no usable cover image and no video thumbnail.
+    // When an article has a cover media link that failed to resolve, that is
+    // reported (fallbackReason is surfaced as a warning in main) instead of
+    // silently hiding a broken media relationship. The site logo is used only
+    // when there is truly nothing else, and always as an absolute URL, never a
+    // data: URI.
+    cover.fallbackKind = 'logo'
     cover.fallbackReason = cover.hasCoverMedia
       ? 'cover media present but could not be resolved to a usable public URL'
-      : 'article has no cover media (role="cover")'
+      : 'article has no cover media (role="cover") and no embed video thumbnail'
     image = `${webOrigin}${FALLBACK_IMAGE_ORIGIN_PATH}`
     imageType = FALLBACK_IMAGE_TYPE
     imageWidth = FALLBACK_IMAGE_WIDTH
@@ -354,6 +552,8 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
     ok: true,
     slug,
     languageCode,
+    storageDir: articleStorageDir(languageCode, slug),
+    redirect: buildRedirectLine(languageCode, slug),
     ogLocale: OG_LOCALE[languageCode],
     htmlLang: SEO_LANGUAGE[languageCode],
     htmlDir: HTML_DIR[languageCode],
@@ -365,6 +565,7 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
     ogTitle: title,
     description,
     cover,
+    video,
     image,
     imageType,
     imageWidth,
@@ -413,6 +614,12 @@ function buildSeoBlock(meta) {
   }
   if (meta.imageType) {
     push(`<meta data-seo="1" property="og:image:type" content="${escapeAttr(meta.imageType)}" />`)
+  }
+  if (meta.video) {
+    push(`<meta data-seo="1" property="og:video" content="${escapeAttr(meta.video.url)}" />`)
+    push(`<meta data-seo="1" property="og:video:url" content="${escapeAttr(meta.video.url)}" />`)
+    push(`<meta data-seo="1" property="og:video:secure_url" content="${escapeAttr(meta.video.url)}" />`)
+    push(`<meta data-seo="1" property="og:video:type" content="${escapeAttr(meta.video.type)}" />`)
   }
   if (meta.publishedAt) {
     push(`<meta data-seo="1" property="article:published_time" content="${meta.publishedAt}" />`)
@@ -535,6 +742,7 @@ async function main() {
   const written = []
   const skipped = []
   const seen = new Set()
+  const redirects = new Map()
   for (const row of rows) {
     const languages = completedLanguages(row)
     if (languages.length === 0) {
@@ -556,7 +764,7 @@ async function main() {
       if (meta.cover?.fallbackReason) {
         const c = meta.cover
         console.warn(
-          `[og] WARNING: using the site logo as og:image for "${c.slug}" ` +
+          `[og] WARNING: using the site ${c.fallbackKind === 'video-thumbnail' ? 'video thumbnail' : 'logo'} as og:image for "${c.slug}" ` +
             `(language ${code}; article id ${c.articleId}; cover media id ${c.mediaId}; ` +
             `bucket=${c.bucket ?? ''}; storage_path=${c.storagePath ?? ''}) — ` +
             c.fallbackReason,
@@ -569,16 +777,27 @@ async function main() {
         )
       }
 
-      const outFile = join(DIST, ...articlePath(code, meta.slug).split('/'), 'index.html')
+      const outFile = join(DIST, ...meta.storageDir.split('/'), 'index.html')
       mkdirSync(dirname(outFile), { recursive: true })
       writeFileSync(outFile, renderArticleHtml(baseline, meta), 'utf8')
+      if (meta.redirect) {
+        // source is unique per language/slug; a Map keyed on the source keeps
+        // the file small and deterministic even if rows repeat.
+        redirects.set(meta.redirect.from, meta.redirect)
+      }
       written.push(meta.slug)
     }
   }
 
+  const redirectsFileText = buildRedirectsFile([...redirects.values()])
+  if (redirectsFileText) {
+    writeFileSync(join(DIST, '_redirects'), redirectsFileText, 'utf8')
+  }
+
   for (const reason of skipped) console.warn(`[og] skipped: ${reason}`)
   console.log(
-    `[og] wrote ${written.length} article metadata page(s) (origin: ${webOrigin})`,
+    `[og] wrote ${written.length} article metadata page(s) (origin: ${webOrigin}, ` +
+      `redirects: ${redirects.size})`,
   )
 }
 
@@ -603,7 +822,15 @@ export {
   buildSeoBlock,
   renderArticleHtml,
   articlePath,
+  articleStorageDir,
+  buildRedirectLine,
+  buildRedirectsFile,
+  resolveVideoMeta,
+  youtubeVideoId,
+  encodeSlugSegment,
   escapeAttr,
+  isUrlSafeSlug,
+  canUseSlugAsDir,
   isValidSlug,
   SITE_NAME,
   PRODUCTION_ORIGIN,

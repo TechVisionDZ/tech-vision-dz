@@ -14,9 +14,17 @@
 #   1. workflow_dispatch      — manual regeneration
 #   2. schedule               — safety net every 45 minutes (catches articles
 #                               published without a dispatch/webhook event)
-#   3. repository_dispatch    — event_type: article-updated (used later by the
-#                               Supabase → GitHub trigger; currently unused by
-#                               any sender, but the workflow is ready)
+#   3. repository_dispatch    — event_type: article-updated (reserved for the
+#                               Supabase → GitHub trigger).
+#
+# Remaining wiring (NOT done on purpose, requires a secret token + backend):
+#   A sender that can authenticate to GitHub with `contents: read` is required
+#   to POST a repository_dispatch for `article-updated` (e.g. a Supabase
+#   Serverless Function/webhook relay holding a fine-grained PAT or a GitHub
+#   App). No application code or build artifact ships with such a token, and no
+#   webhook receiver exists in this repo yet, so this trigger stays unused for
+#   now. Until a sender is added, the 45-minute cron is the regeneration
+#   mechanism and must be left intact.
 #
 # Deployment reuses the repository's existing pipeline: `npm run deploy`
 # (package.json) == `npm run build` (`generate-sitemap.mjs` prebuild +
