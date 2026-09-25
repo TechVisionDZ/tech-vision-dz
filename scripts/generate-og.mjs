@@ -678,15 +678,18 @@ function renderArticleHtml(baseline, meta) {
   }
 
   // 3. Set the document-level language/direction for this locale.
-  const withLanguage = withTitle.replace(
-    /<html[^>]*>/,
-    `<html lang="${escapeAttr(meta.htmlLang)}" dir="${escapeAttr(meta.htmlDir)}">`,
-  )
-  if (withLanguage === withTitle) {
+  const htmlTag = /<html[^>]*>/
+
+  if (!htmlTag.test(withTitle)) {
     throw new Error(
       'generate-og: could not locate the <html> element in dist/index.html.',
     )
   }
+
+  const withLanguage = withTitle.replace(
+    htmlTag,
+    `<html lang="${escapeAttr(meta.htmlLang)}" dir="${escapeAttr(meta.htmlDir)}">`,
+  )
 
   // 4. Guard: the SPA asset tags must survive the surgery, otherwise the
   // prerendered page would render unstyled and never hydrate.
