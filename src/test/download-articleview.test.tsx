@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { ArticleView } from '../components/ArticleView'
@@ -7,12 +7,11 @@ import { AuthContext, type AuthState } from '../lib/auth-context'
 import type { Article } from '../types'
 
 // ---------------------------------------------------------------------------
-// Download redirect contract: a signed-in user renders the تحميل button
-// pointing at /go/d/{slug} (the real destination stays hidden); articles
-// without a download link keep the legacy file/URL behavior. Guests never get
-// a navigable download link — they get a تحميل button that reveals a
-// sign-in/register notice instead, and the real enforcement happens at the
-// /go/d/ entry point.
+// Download contract: every visitor — signed in or not — renders the تحميل
+// link pointing at /go/d/{slug} (the real destination stays hidden behind the
+// slug); articles without a download link keep the legacy file/URL behavior.
+// The auth context is supplied only to prove the button no longer depends on
+// the session.
 // ---------------------------------------------------------------------------
 
 function makeSession(): Session {
@@ -142,8 +141,8 @@ describe('download redirect buttons (signed-in user)', () => {
   })
 })
 
-describe('download gating (guest)', () => {
-  it('never gives an unauthenticated visitor a navigable تحميل link', () => {
+describe('download links for an unauthenticated visitor', () => {
+  it('gives a guest the same navigable /go/d/{slug} link as a signed-in user', () => {
     renderView(
       makeArticle({
         software: { name: 'App', version: '1.0', downloadUrl: null, downloadFile: null },
@@ -151,14 +150,12 @@ describe('download gating (guest)', () => {
       }),
       GUEST,
     )
-    expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'تحميل' })).toBeInTheDocument()
-    for (const link of screen.queryAllByRole('link')) {
-      expect(link.getAttribute('href')).not.toContain('/go/d/')
-    }
+    const link = screen.getByRole('link', { name: 'تحميل' })
+    expect(link).toHaveAttribute('href', '/go/d/my-app?article=a1')
+    expect(screen.queryByRole('button', { name: 'تحميل' })).not.toBeInTheDocument()
   })
 
-  it('reveals the sign-in notice with login/register actions when a guest clicks تحميل', () => {
+  it('never asks a guest to sign in or register', () => {
     renderView(
       makeArticle({
         software: { name: 'App', version: '1.0', downloadUrl: null, downloadFile: null },
@@ -167,22 +164,11 @@ describe('download gating (guest)', () => {
       GUEST,
     )
     expect(screen.queryByText(/لازم تسجل الدخول/)).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'تحميل' }))
-
-    const message = screen.getByText(/لازم تسجل الدخول باش تقدر تحمّل البرامج والتطبيقات\./)
-    expect(message).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'تسجيل الدخول' })).toHaveAttribute(
-      'href',
-      '/auth/login',
-    )
-    expect(screen.getByRole('link', { name: 'إنشاء حساب' })).toHaveAttribute(
-      'href',
-      '/auth/register',
-    )
+    expect(screen.queryByRole('link', { name: 'تسجيل الدخول' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'إنشاء حساب' })).not.toBeInTheDocument()
   })
 
-  it('gates the legacy external download URL for guests too', () => {
+  it('exposes the legacy external download URL to guests as well', () => {
     renderView(
       makeArticle({
         software: {
@@ -195,8 +181,27 @@ describe('download gating (guest)', () => {
       }),
       GUEST,
     )
+    expect(screen.getByRole('link', { name: 'تحميل' })).toHaveAttribute(
+      'href',
+      'https://direct.example/app.zip',
+    )
+  })
+
+  it('still hides a non-http(s) download URL from guests (stored-XSS guard)', () => {
+    renderView(
+      makeArticle({
+        software: {
+          name: 'App',
+          version: null,
+          downloadUrl: 'javascript:alert(1)',
+          downloadFile: null,
+        },
+        downloadLink: null,
+      }),
+      GUEST,
+    )
     expect(screen.queryByRole('link', { name: 'تحميل' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'تحميل' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'تحميل' })).not.toBeInTheDocument()
   })
 })
 

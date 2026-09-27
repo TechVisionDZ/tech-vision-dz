@@ -149,7 +149,7 @@ describe('DownloadRedirectPage article attribution', () => {
   })
 })
 
-describe('DownloadRedirectPage session gate', () => {
+describe('DownloadRedirectPage public access (no login required)', () => {
   beforeEach(() => {
     resolveSpy.mockReset()
     recordSpy.mockReset()
@@ -168,39 +168,53 @@ describe('DownloadRedirectPage session gate', () => {
     })
   })
 
-  it('does not let an unauthenticated visitor download: no resolve, no click, no redirect', async () => {
+  it('lets an unauthenticated visitor download: resolve, click and redirect', async () => {
     const replace = stubLocationReplace()
-    const { container } = renderRedirect(`/go/d/my-app?article=${VALID_ARTICLE_ID}`, GUEST)
+    resolveSpy.mockResolvedValue({
+      linkId: 'dl1',
+      destinationUrl: 'https://dl.example/file.zip',
+    })
+    renderRedirect(`/go/d/my-app?article=${VALID_ARTICLE_ID}`, GUEST)
 
     await waitFor(() => {
-      expect(screen.getByText(/لازم تسجل الدخول باش تقدر تحمّل البرامج والتطبيقات\./)).toBeInTheDocument()
+      expect(replace).toHaveBeenCalledWith('https://dl.example/file.zip')
     })
-
-    expect(resolveSpy).not.toHaveBeenCalled()
-    expect(recordSpy).not.toHaveBeenCalled()
-    expect(replace).not.toHaveBeenCalled()
-    expect(container.querySelector('.empty-state')).toBeNull()
+    expect(resolveSpy).toHaveBeenCalledWith('my-app')
+    expect(recordSpy).toHaveBeenCalledWith('dl1', VALID_ARTICLE_ID)
   })
 
-  it('direct access to /go/d/:slug cannot bypass authentication', async () => {
+  it('resolves a direct /go/d/:slug visit for a signed-out visitor', async () => {
     const replace = stubLocationReplace()
+    resolveSpy.mockResolvedValue({
+      linkId: 'dl1',
+      destinationUrl: 'https://dl.example/file.zip',
+    })
     renderRedirect('/go/d/my-app', GUEST)
 
     await waitFor(() => {
-      expect(screen.getByText(/لازم تسجل الدخول/)).toBeInTheDocument()
+      expect(replace).toHaveBeenCalledWith('https://dl.example/file.zip')
     })
-
-    expect(resolveSpy).not.toHaveBeenCalled()
-    expect(recordSpy).not.toHaveBeenCalled()
-    expect(replace).not.toHaveBeenCalled()
+    expect(recordSpy).toHaveBeenCalledWith('dl1', null)
   })
 
-  it('directs an unauthenticated visitor toward sign in and registration', () => {
+  it('never asks a visitor to sign in to download', async () => {
     renderRedirect('/go/d/my-app', GUEST)
+    await waitFor(() => {
+      expect(resolveSpy).toHaveBeenCalledWith('my-app')
+    })
+    expect(screen.queryByText(/لازم تسجل الدخول/)).not.toBeInTheDocument()
+  })
 
-    const login = screen.getByRole('link', { name: 'تسجيل الدخول' })
-    const register = screen.getByRole('link', { name: 'إنشاء حساب' })
-    expect(login).toHaveAttribute('href', '/auth/login')
-    expect(register).toHaveAttribute('href', '/auth/register')
+  it('still refuses a non-http(s) destination for a guest (stored-XSS guard)', async () => {
+    const replace = stubLocationReplace()
+    resolveSpy.mockResolvedValue({
+      linkId: 'dl1',
+      destinationUrl: 'javascript:alert(1)',
+    })
+    renderRedirect('/go/d/my-app', GUEST)
+    await waitFor(() => {
+      expect(resolveSpy).toHaveBeenCalledWith('my-app')
+    })
+    expect(replace).not.toHaveBeenCalled()
   })
 })

@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import type { Article } from '../types'
-import { useAuth } from '../lib/auth-context'
 import { formatDate } from '../lib/format'
 import { onCoverImageError } from '../lib/coverPlaceholder'
 import { articleUrl } from '../lib/origin'
@@ -163,16 +162,11 @@ function ArticleDownloadButton({
   downloadLink,
   articleId,
   software,
-  articlePath,
 }: {
   downloadLink: Article['downloadLink']
   articleId: string
   software?: NonNullable<Article['software']> | null
-  articlePath: string
 }) {
-  const { session } = useAuth()
-  const [showAuthNotice, setShowAuthNotice] = useState(false)
-
   const file = software?.downloadFile
   const fileUrl =
     file?.bucket && file.storagePath
@@ -186,47 +180,8 @@ function ArticleDownloadButton({
     return null
   }
 
-  // Guests must sign in before downloading. The button never navigates for
-  // them; instead it reveals a notice with login/register actions. The real
-  // enforcement lives server-side in the /go/d/ redirect entry point.
-  if (!session) {
-    return (
-      <span className="article-software__download-wrap">
-        <button
-          type="button"
-          className="article-software__download"
-          aria-expanded={showAuthNotice}
-          onClick={() => setShowAuthNotice((visible) => !visible)}
-        >
-          تحميل
-        </button>
-        {showAuthNotice && (
-          <div className="article-download-auth" role="note">
-            <p className="article-download-auth__text">
-              لازم تسجل الدخول باش تقدر تحمّل البرامج والتطبيقات.
-            </p>
-            <div className="article-download-auth__actions">
-              <Link
-                className="button button--sm"
-                to="/auth/login"
-                state={{ from: articlePath }}
-              >
-                تسجيل الدخول
-              </Link>
-              <Link
-                className="button button--sm button--secondary"
-                to="/auth/register"
-                state={{ from: articlePath }}
-              >
-                إنشاء حساب
-              </Link>
-            </div>
-          </div>
-        )}
-      </span>
-    )
-  }
-
+  // Public download: every visitor gets a real, navigable link. Authenticated
+  // visitors resolve it exactly the same way, through /go/d/{slug}.
   const downloadAttrs = downloadLink
     ? { target: '_blank', rel: 'noopener noreferrer' }
     : fileUrl
@@ -243,12 +198,10 @@ function ArticleSoftware({
   software,
   downloadLink,
   articleId,
-  articlePath,
 }: {
   software: NonNullable<Article['software']>
   downloadLink: Article['downloadLink']
   articleId: string
-  articlePath: string
 }) {
   return (
     <aside className="article-software">
@@ -266,14 +219,12 @@ function ArticleSoftware({
         downloadLink={downloadLink}
         articleId={articleId}
         software={software}
-        articlePath={articlePath}
       />
     </aside>
   )
 }
 
 export function ArticleView({ article }: ArticleViewProps) {
-  const location = useLocation()
   const url = articleUrl(article.slug)
   const blocks = parseArticleLines(article.content)
   const paragraphBlockIndexes: number[] = []
@@ -353,14 +304,12 @@ export function ArticleView({ article }: ArticleViewProps) {
           software={article.software}
           downloadLink={article.downloadLink}
           articleId={article.id}
-          articlePath={location.pathname}
         />
       ) : article.downloadLink ? (
         <div className="article-software">
           <ArticleDownloadButton
             downloadLink={article.downloadLink}
             articleId={article.id}
-            articlePath={location.pathname}
           />
         </div>
       ) : null}

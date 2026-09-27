@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { Container } from '../components/Container'
-import { useAuth } from '../lib/auth-context'
 import { resolveDownloadLinkBySlug, recordDownloadClick } from '../lib/supabase/queries'
 import { usePageMeta } from '../lib/usePageMeta'
 
@@ -25,22 +24,16 @@ function isSafeRedirectUrl(url: string): boolean {
 export function DownloadRedirectPage() {
   const { slug } = useParams<{ slug: string }>()
   const [searchParams] = useSearchParams()
-  const location = useLocation()
-  const { loading, session } = useAuth()
   const [state, setState] = useState<'loading' | 'not-found'>('loading')
 
   usePageMeta({ title: 'روابط التحميل', robots: 'noindex,follow' })
 
-  // The download must be gated by the authenticated Supabase session, not just
-  // the UI. Direct access to /go/d/:slug never resolves the destination or
-  // records a click for a signed-out visitor — it only offers login/register.
-  const canDownload = !loading && session !== null
-  const returnUrl = `${location.pathname}${location.search}`
-
+  // Downloads are public: any visitor, signed in or not, resolves the link and
+  // is redirected. The resolving RPC is granted to the anon role, so no session
+  // is required and none is awaited. The destination stays server-owned (the
+  // slug is public, the destination is not) and the http(s) guard below still
+  // refuses to navigate anywhere unsafe.
   useEffect(() => {
-    if (!canDownload) {
-      return
-    }
     let active = true
 
     async function redirect() {
@@ -70,41 +63,10 @@ export function DownloadRedirectPage() {
     return () => {
       active = false
     }
-  }, [slug, searchParams, canDownload])
+  }, [slug, searchParams])
 
-  if (canDownload && state === 'not-found') {
+  if (state === 'not-found') {
     return <Navigate to="/404" replace />
-  }
-
-  if (!loading && !session) {
-    return (
-      <div className="page-section">
-        <Container>
-          <div className="auth-card">
-            <h1 className="auth-card__title">تسجيل الدخول للتحميل</h1>
-            <p className="auth-card__subtitle">
-              لازم تسجل الدخول باش تقدر تحمّل البرامج والتطبيقات.
-            </p>
-            <div className="auth-card__actions">
-              <Link
-                className="button button--primary"
-                to="/auth/login"
-                state={{ from: returnUrl }}
-              >
-                تسجيل الدخول
-              </Link>
-              <Link
-                className="button button--secondary"
-                to="/auth/register"
-                state={{ from: returnUrl }}
-              >
-                إنشاء حساب
-              </Link>
-            </div>
-          </div>
-        </Container>
-      </div>
-    )
   }
 
   return (
