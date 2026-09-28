@@ -11,6 +11,22 @@ export function formatDateTime(dateString: string | null): string {
   }).format(new Date(dateString))
 }
 
+// Formats a bare calendar day (YYYY-MM-DD) that the database bucketed in
+// 'Africa/Algiers'. Parsed as UTC midnight and formatted in the same zone, so
+// the rendered day never shifts for a browser west or east of UTC.
+export function formatVisitDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) {
+    return day
+  }
+  return new Intl.DateTimeFormat('ar-DZ', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Algiers',
+  }).format(date)
+}
+
 export function formatBytes(bytes: number | null): string {
   if (bytes == null) {
     return '—'

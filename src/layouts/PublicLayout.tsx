@@ -3,6 +3,7 @@ import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
 import { PrayerTimesWidget } from '../components/PrayerTimesWidget'
 import { AppDownloadWidget } from '../components/AppDownloadWidget'
+import { SiteVisitBeacon } from '../components/SiteVisitBeacon'
 import { SiteProvider } from '../lib/useSiteSettings'
 
 export function PublicLayout() {
@@ -18,6 +19,7 @@ export function PublicLayout() {
       </main>
       <Footer />
       <AppDownloadWidget />
+      <SiteVisitBeacon />
     </SiteProvider>
   )
 }

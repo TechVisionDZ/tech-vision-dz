@@ -13,6 +13,7 @@ const adminNav = [
   { label: 'الرسائل', to: '/admin/messages' },
   { label: 'المستخدمون', to: '/admin/users' },
   { label: 'سجل التدقيق', to: '/admin/audit-log' },
+  { label: 'إحصائيات الزيارات', to: '/admin/site-analytics' },
   { label: 'الإعدادات', to: '/admin/settings' },
 ]
 

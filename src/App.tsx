@@ -134,6 +134,9 @@ const AdminDownloadLinksPage = lazy(() =>
 const AdminDownloadClicksPage = lazy(() =>
   import('./admin/pages/AdminDownloadClicksPage').then((m) => ({ default: m.AdminDownloadClicksPage })),
 )
+const AdminSiteAnalyticsPage = lazy(() =>
+  import('./admin/pages/AdminSiteAnalyticsPage').then((m) => ({ default: m.AdminSiteAnalyticsPage })),
+)
 
 function PageFallback() {
   return <div className="route-fallback">...</div>
@@ -212,6 +215,7 @@ function App() {
                 <Route path="messages" element={<AdminMessagesPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="audit-log" element={<AdminAuditLogPage />} />
+                <Route path="site-analytics" element={<AdminSiteAnalyticsPage />} />
                 <Route path="newsletter" element={<AdminNewsletterPage />} />
                 <Route path="newsletter/campaigns" element={<AdminNewsletterCampaignsPage />} />
                 <Route path="newsletter/campaigns/new" element={<AdminNewsletterCampaignEditorPage />} />
