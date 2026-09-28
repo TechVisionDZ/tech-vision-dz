@@ -646,8 +646,8 @@ const DATA_SEO_META_RE = /<\s*meta\b[^>]*\bdata-seo="1"[^>]*>\s*/gi
 
 // Returns the whole article HTML: the SPA shell with the managed SEO block
 // replaced by article-specific metadata. Only the title and data-seo meta/link
-// tags change; favicon links, viewport, fonts, AdSense script, CSP and the Vite
-// app scripts/CSS remain exactly as in dist/index.html.
+// tags change; favicon links, viewport, fonts, CSP and the Vite app
+// scripts/CSS remain exactly as in dist/index.html.
 function renderArticleHtml(baseline, meta) {
   const block =
     `    <!--\n` +

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { formatDate } from '../lib/format'
@@ -8,7 +8,6 @@ import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { resolveAffiliateLinkById } from '../lib/supabase/queries'
 import { ShareButtons } from './ShareButtons'
 import { SaveButton } from './SaveButton'
-import { AdSlot } from './AdSlot'
 import { AffiliateDisclosure } from './AffiliateDisclosure'
 import { EmbedBlock } from './EmbedBlock'
 import { parseArticleLines, youtubeVideoId } from '../lib/embeds/parse'
@@ -227,16 +226,6 @@ function ArticleSoftware({
 export function ArticleView({ article }: ArticleViewProps) {
   const url = articleUrl(article.slug)
   const blocks = parseArticleLines(article.content)
-  const paragraphBlockIndexes: number[] = []
-  blocks.forEach((block, index) => {
-    if (block.type === 'paragraph') {
-      paragraphBlockIndexes.push(index)
-    }
-  })
-  const midAdIndex =
-    paragraphBlockIndexes.length >= 4
-      ? paragraphBlockIndexes[Math.floor(paragraphBlockIndexes.length / 2)]
-      : -1
 
   return (
     <article className="article">
@@ -290,12 +279,7 @@ export function ArticleView({ article }: ArticleViewProps) {
           if (block.type === 'embed') {
             return <EmbedBlock key={index} embed={block.embed} />
           }
-          return (
-            <Fragment key={index}>
-              <p>{block.text}</p>
-              {index === midAdIndex && <AdSlot placement="article" />}
-            </Fragment>
-          )
+          return <p key={index}>{block.text}</p>
         })}
       </div>
 
