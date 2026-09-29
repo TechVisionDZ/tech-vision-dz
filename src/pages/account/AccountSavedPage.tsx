@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { getSavedArticles, unsaveArticle } from '../../lib/supabase/queries/savedArticles'
 import { getPublicMediaUrl } from '../../lib/supabase/storage'
 import { coverPlaceholderUrl } from '../../lib/coverPlaceholder'
-import { formatDate } from '../../lib/format'
 import { usePageMeta } from '../../lib/usePageMeta'
 
 interface SavedRow {
@@ -13,7 +12,6 @@ interface SavedRow {
   title: string
   excerpt: string | null
   cover: { bucket: string | null; storagePath: string | null } | null
-  publishedAt: string | null
 }
 
 export function AccountSavedPage() {
@@ -70,11 +68,6 @@ export function AccountSavedPage() {
                     <span className="saved-item__title">{row.title}</span>
                     {row.excerpt && (
                       <span className="saved-item__excerpt">{row.excerpt}</span>
-                    )}
-                    {row.publishedAt && (
-                      <span className="saved-item__date">
-                        {formatDate(row.publishedAt)}
-                      </span>
                     )}
                   </span>
                 </Link>

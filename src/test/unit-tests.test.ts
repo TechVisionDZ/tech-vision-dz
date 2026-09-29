@@ -180,7 +180,6 @@ describe('public mappers', () => {
     publishedAt: '2026-08-25T09:00:00Z',
     featured: true,
     readingTimeMinutes: 6,
-    viewsCount: 42,
     category,
     author,
     tags: [{ id: 't1', slug: 'ai', label: 'AI' }],
@@ -207,7 +206,10 @@ describe('public mappers', () => {
     const out = mapPublicArticle(article)
     expect(out.content).toEqual(['فقرة أولى', 'فقرة ثانية'])
     expect(out.tagLinks).toEqual([{ slug: 'ai', label: 'AI' }])
-    expect(out.viewsCount).toBe(42)
+  })
+
+  it('never carries view statistics into the public article shape', () => {
+    expect(mapPublicArticle(article)).not.toHaveProperty('viewsCount')
   })
 
   it('provides a local placeholder when no cover exists', () => {

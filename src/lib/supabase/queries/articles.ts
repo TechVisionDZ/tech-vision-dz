@@ -16,7 +16,6 @@ const articleSelect = `
   featured,
   published_at,
   reading_time_minutes,
-  views_count,
   author_id,
   category_id,
   affiliate_link_id,
@@ -219,7 +218,6 @@ function toPublicArticle(
     publishedAt: row.published_at ?? '',
     featured: row.featured,
     readingTimeMinutes: row.reading_time_minutes,
-    viewsCount: row.views_count ?? 0,
     category: toPublicCategory(row, languageCode),
     author: toPublicAuthor(row, languageCode),
     tags: toPublicTags(row, languageCode),
@@ -361,7 +359,6 @@ function mapRpcArticle(
     featured: boolean
     published_at: string | null
     reading_time_minutes: number | null
-    views_count: number
     affiliate_link_id: string | null
     download_link: { id: string; slug: string } | null
     translation: {
@@ -420,7 +417,6 @@ function mapRpcArticle(
     publishedAt: doc.published_at ?? '',
     featured: doc.featured,
     readingTimeMinutes: doc.reading_time_minutes,
-    viewsCount: doc.views_count ?? 0,
     category: doc.category
       ? { id: '', slug: doc.category.slug, name: doc.category.name, description: doc.category.description }
       : null,
@@ -511,7 +507,6 @@ interface RpcArticleCardDoc {
   publishedAt: string | null
   featured: boolean
   readingTimeMinutes: number | null
-  viewsCount: number
   category: {
     id: string
     slug: string
@@ -547,7 +542,6 @@ function mapRpcArticleCards(data: RpcArticleCardDoc[]): PublicArticle[] {
     publishedAt: doc.publishedAt ?? '',
     featured: doc.featured,
     readingTimeMinutes: doc.readingTimeMinutes ?? null,
-    viewsCount: doc.viewsCount ?? 0,
     category: doc.category
       ? {
           id: doc.category.id,

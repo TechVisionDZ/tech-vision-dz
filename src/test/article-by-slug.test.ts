@@ -23,7 +23,6 @@ const DOC = {
   featured: true,
   published_at: '2026-08-25T09:00:00Z',
   reading_time_minutes: 6,
-  views_count: 42,
   affiliate_link_id: null,
   download_link: null,
   translation: {
@@ -119,5 +118,12 @@ describe('mapRpcArticle (article by slug)', () => {
     rpcMock.mockResolvedValue({ data: null, error: null })
     const article = await getPublishedArticleBySlug('missing', 'ar')
     expect(article).toBeNull()
+  })
+
+  it('never carries view statistics into the public article shape', async () => {
+    rpcMock.mockResolvedValue({ data: DOC, error: null })
+    mockGalleryQuery([])
+    const article = await getPublishedArticleBySlug('my-article', 'ar')
+    expect(article).not.toHaveProperty('viewsCount')
   })
 })

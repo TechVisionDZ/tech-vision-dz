@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Article } from '../types'
-import { formatDate } from '../lib/format'
 import { onCoverImageError } from '../lib/coverPlaceholder'
 import { articleUrl } from '../lib/origin'
 import { getPublicMediaUrl } from '../lib/supabase/storage'
@@ -237,6 +236,10 @@ export function ArticleView({ article }: ArticleViewProps) {
         {article.excerpt && (
           <p className="article__lead">{article.excerpt}</p>
         )}
+        {/* Publication date and view count are admin-only by design and are
+            never rendered to visitors. `publishedAt` still exists on the
+            public payload because it feeds SEO (datePublished / sitemap / OG);
+            `viewsCount` is not part of it at all (see migration 0068). */}
         <div className="article__byline">
           <Link
             className="article__author"
@@ -245,17 +248,7 @@ export function ArticleView({ article }: ArticleViewProps) {
             {article.author.name}
           </Link>
           <span aria-hidden="true">·</span>
-          <time dateTime={article.publishedAt}>
-            {formatDate(article.publishedAt)}
-          </time>
-          <span aria-hidden="true">·</span>
           <span>{article.readingTimeMinutes} دقائق قراءة</span>
-          {article.viewsCount != null && article.viewsCount > 0 && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{article.viewsCount} مشاهدة</span>
-            </>
-          )}
         </div>
       </header>
 

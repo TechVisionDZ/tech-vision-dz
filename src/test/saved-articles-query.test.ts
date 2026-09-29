@@ -44,10 +44,9 @@ function savedRow(overrides: Record<string, unknown> = {}) {
   return {
     created_at: '2026-08-25T09:00:00Z',
     article_id: 'art-1',
-    article: {
-      id: 'art-1',
-      published_at: '2026-08-24T09:00:00Z',
-      article_translations: [
+          article: {
+            id: 'art-1',
+            article_translations: [
         {
           language_code: DEFAULT_LANGUAGE,
           title: 'عنوان بالدارجة',
@@ -92,7 +91,6 @@ describe('getSavedArticles query layer (P0-B2 regression)', () => {
       title: 'عنوان بالدارجة',
       excerpt: 'ملخص بالدارجة',
       cover: { bucket: 'media', storagePath: 'covers/dz.jpg' },
-      publishedAt: '2026-08-24T09:00:00Z',
     })
   })
 
@@ -103,7 +101,6 @@ describe('getSavedArticles query layer (P0-B2 regression)', () => {
         savedRow({
           article: {
             id: 'art-1',
-            published_at: '2026-08-24T09:00:00Z',
             article_translations: [
               {
                 language_code: 'fr',
@@ -142,7 +139,7 @@ describe('getSavedArticles query layer (P0-B2 regression)', () => {
     getUserMock.mockResolvedValue({ data: { user: { id: 'user-1' } } })
     fromMock.mockReturnValue(
       chainResolve([
-        savedRow({ article: { id: 'art-1', published_at: null, article_translations: [], article_media: [] } }),
+        savedRow({ article: { id: 'art-1', article_translations: [], article_media: [] } }),
       ]),
     )
 
@@ -156,7 +153,6 @@ describe('getSavedArticles query layer (P0-B2 regression)', () => {
         savedRow({
           article: {
             id: 'art-1',
-            published_at: '2026-08-24T09:00:00Z',
             article_translations: [
               {
                 language_code: DEFAULT_LANGUAGE,
@@ -187,10 +183,21 @@ describe('getSavedArticles query layer (P0-B2 regression)', () => {
     const selectArg = (chain.select as ReturnType<typeof vi.fn>).mock.calls[0][0] as string
     expect(selectArg).toContain('article_translations')
     expect(selectArg).toContain('article_media')
-    expect(selectArg).toContain('published_at')
     // The embedded relation select is `article:articles (...)`, and the content
     // fields must come from the nested relations only.
     expect(selectArg).toMatch(/article:articles\s*\(/)
     expect(selectArg).not.toMatch(/article:articles\s*\(\s*slug/)
+  })
+
+  it('never requests the publication date, which the saved list does not display', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'user-1' } } })
+    const chain = chainResolve([])
+    fromMock.mockReturnValue(chain)
+
+    await getSavedArticles()
+
+    const selectArg = (chain.select as ReturnType<typeof vi.fn>).mock.calls[0][0] as string
+    expect(selectArg).not.toMatch(/published_at/)
+    expect(selectArg).not.toMatch(/views_count/)
   })
 })

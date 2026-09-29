@@ -18,7 +18,6 @@ const ROW = {
   featured: false,
   published_at: '2026-09-01T00:00:00Z',
   reading_time_minutes: 5,
-  views_count: 3,
   author_id: null,
   category_id: null,
   affiliate_link_id: null,
@@ -47,11 +46,13 @@ function mockQuery(result: {
   data?: unknown
   error?: unknown
   count?: number | null
-}): string[] {
+}): { calls: string[]; selectArgs: string[] } {
   const calls: string[] = []
+  const selectArgs: string[] = []
   const chain: Record<string, unknown> = {
     select: vi.fn((_select: string, opts?: { count?: string }) => {
       calls.push(`select:${opts?.count ?? 'plain'}`)
+      selectArgs.push(_select)
       return chain
     }),
     eq: vi.fn((column: string, value: unknown) => {
@@ -83,7 +84,7 @@ function mockQuery(result: {
     },
   })
   fromMock.mockReturnValue(chain)
-  return calls
+  return { calls, selectArgs }
 }
 
 describe('getPublishedArticlesPage', () => {
@@ -92,7 +93,7 @@ describe('getPublishedArticlesPage', () => {
   })
 
   it('fetches page 1 with count, published filter and published_at DESC', async () => {
-    const calls = mockQuery({ data: [ROW], count: 25 })
+    const { calls, selectArgs } = mockQuery({ data: [ROW], count: 25 })
     const result = await getPublishedArticlesPage('ar', 1, 12)
 
     expect(fromMock).toHaveBeenCalledWith('articles')
@@ -104,17 +105,21 @@ describe('getPublishedArticlesPage', () => {
     expect(result.total).toBe(25)
     expect(result.items).toHaveLength(1)
     expect(result.items[0].slug).toBe('slug-1')
+    // The public column list must never request the admin-only counter.
+    expect(selectArgs[0]).not.toMatch(/views_count/)
+    expect(selectArgs[0]).toMatch(/\bpublished_at\b/)
+    expect(result.items[0]).not.toHaveProperty('viewsCount')
   })
 
   it('computes the range for later 1-based pages', async () => {
-    const calls = mockQuery({ data: [], count: 120 })
+    const { calls } = mockQuery({ data: [], count: 120 })
     const result = await getPublishedArticlesPage('ar', 3, 12)
     expect(calls).toContain('range:24-35')
     expect(result).toEqual({ items: [], total: 120 })
   })
 
   it('clamps non-positive pages and page sizes to a valid window', async () => {
-    const calls = mockQuery({ data: [], count: 8 })
+    const { calls } = mockQuery({ data: [], count: 8 })
     await getPublishedArticlesPage('ar', 0, 0)
     expect(calls).toContain('range:0-0')
   })

@@ -3,12 +3,17 @@ import migration0052 from '../../supabase/migrations/0052_article_listing_cards.
 import migration0051 from '../../supabase/migrations/0051_fix_public_profile_identity.sql?raw'
 
 // ---------------------------------------------------------------------------
-// Structural contract test for migration 0052.
-// The public listing pages depend on the three card RPCs returning exactly
-// published article cards resolved through the localized slug in the requested
-// language, ordered published_at DESC, with no security-definer or dynamic
-// SQL, and granted to anon/authenticated. These assertions pin that contract
-// against the migration's SQL.
+// Structural contract test for the public article-card RPCs (introduced in
+// migration 0052, narrowed by migration 0068). The public listing pages depend
+// on the three card RPCs returning exactly published article cards resolved
+// through the localized slug in the requested language, ordered published_at
+// DESC, with no security-definer or dynamic SQL, and granted to
+// anon/authenticated. These assertions pin that contract against the SQL.
+//
+// The "effective definition" tests scan ALL migrations in numeric order and
+// take the LAST `create or replace` of each function, so a later migration
+// (0068) cannot silently widen or narrow the deployed payload. The remaining
+// tests are historical checks against the immutable 0052 file itself.
 //
 // NOTE: This is structural coverage. Live verification against a real
 // Supabase project is not exercised here.
@@ -34,6 +39,37 @@ const RPC_NAMES = [
   'get_published_article_cards_by_author',
   'get_published_article_cards_by_tag',
 ]
+
+// ---- effective (latest) definitions across all migrations -------------------
+
+function migrationsInOrder(): { name: string; content: string }[] {
+  const files = import.meta.glob('../../supabase/migrations/*.sql', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }) as unknown as Record<string, string>
+  return Object.entries(files)
+    .map(([path, content]) => ({
+      name: path.split(/[\\/]/).pop() ?? path,
+      content,
+    }))
+    .sort((a, b) => Number.parseInt(a.name, 10) - Number.parseInt(b.name, 10))
+}
+
+function lastFunctionBody(functionName: string): string {
+  const pattern = new RegExp(
+    `create\\s+or\\s+replace\\s+function\\s+public\\.${functionName}\\([\\s\\S]*?\\$\\$([\\s\\S]*?)\\$\\$;`,
+    'gi',
+  )
+  let last = ''
+  for (const migration of migrationsInOrder()) {
+    const matches = [...migration.content.matchAll(pattern)]
+    if (matches.length > 0) {
+      last = matches[matches.length - 1][1]
+    }
+  }
+  return last
+}
 
 describe('article_listing_cards migration 0052 contract', () => {
   it('exists and is ordered after migration 0051', () => {
@@ -108,10 +144,10 @@ describe('article_listing_cards migration 0052 contract', () => {
     }
   })
 
-  it('returns only article-card fields (no body/seo/video/software/download payload)', () => {
-    const bodies = functionBodies(migration0052)
-    expect(bodies.length).toBe(3)
-    for (const body of bodies) {
+  it('returns only article-card fields in the effective definitions (no body/seo/video/software/download payload)', () => {
+    for (const name of RPC_NAMES) {
+      const body = lastFunctionBody(name)
+      expect(body.length).toBeGreaterThan(0)
       for (const key of [
         "'body'",
         "'seo_title'",
@@ -126,13 +162,21 @@ describe('article_listing_cards migration 0052 contract', () => {
       }
       for (const key of [
         "'publishedAt'",
-        "'viewsCount'",
         "'readingTimeMinutes'",
         "'cover'",
         "'tags'",
       ]) {
         expect(body.includes(key), `card RPC should emit JSON key ${key}`).toBe(true)
       }
+    }
+  })
+
+  it('never emits the admin-only view counter in the effective definitions', () => {
+    for (const name of RPC_NAMES) {
+      const body = lastFunctionBody(name)
+      expect(body.length).toBeGreaterThan(0)
+      expect(body).not.toContain("'viewsCount'")
+      expect(body).not.toContain('views_count')
     }
   })
 

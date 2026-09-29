@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Article } from '../types'
-import { formatDate } from '../lib/format'
 import { onCoverImageError } from '../lib/coverPlaceholder'
 import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { SaveButton } from './SaveButton'
@@ -241,6 +240,8 @@ function ArticleMeta({
   article: Article
   compact?: boolean
 }) {
+  // Publication date is intentionally absent: it is admin/SEO data, not
+  // visitor-facing article information.
   return (
     <div className="article-card__meta">
       <Link
@@ -249,10 +250,6 @@ function ArticleMeta({
       >
         {article.author.name}
       </Link>
-      <span aria-hidden="true">·</span>
-      <time dateTime={article.publishedAt}>
-        {formatDate(article.publishedAt)}
-      </time>
       {!compact && (
         <>
           <span aria-hidden="true">·</span>

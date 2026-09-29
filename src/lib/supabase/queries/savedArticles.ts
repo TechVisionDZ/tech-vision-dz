@@ -23,6 +23,8 @@ export async function getSavedArticleIds(): Promise<string[]> {
 // article_translations; the cover from article_media role='cover' → media).
 // Deleted/unpublished articles are filtered out by RLS on the articles
 // relation (anon/authenticated can only see published rows).
+// The publication date is deliberately not selected: it is not displayed in
+// the saved list, so requesting it would only widen the exposed surface.
 export async function getSavedArticles(): Promise<
   Array<{
     savedAt: string
@@ -31,7 +33,6 @@ export async function getSavedArticles(): Promise<
     title: string
     excerpt: string | null
     cover: { bucket: string | null; storagePath: string | null } | null
-    publishedAt: string | null
   }>
 > {
   const user = await supabase.auth.getUser()
@@ -46,7 +47,6 @@ export async function getSavedArticles(): Promise<
        article_id,
        article:articles (
          id,
-         published_at,
          article_translations (
            language_code,
            title,
@@ -76,7 +76,6 @@ export async function getSavedArticles(): Promise<
   type MediaRel = { storage_path: string | null; bucket: string | null }
   type ArticleRel = {
     id: string
-    published_at: string | null
     article_translations?: TranslationRel[] | null
     article_media?: Array<{
       role: string | null
@@ -119,7 +118,6 @@ export async function getSavedArticles(): Promise<
           media?.bucket && media.storage_path
             ? { bucket: media.bucket, storagePath: media.storage_path }
             : null,
-        publishedAt: article.published_at ?? null,
       },
     ]
   })

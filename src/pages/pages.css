@@ -1904,11 +1904,6 @@ a.article__tag:hover {
   overflow: hidden;
 }
 
-.saved-item__date {
-  color: var(--color-text-muted);
-  font-size: 0.7813rem;
-}
-
 .saved-item__remove {
   flex: none;
 }

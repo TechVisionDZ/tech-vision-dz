@@ -28,7 +28,6 @@ const CARD_DOC = {
   publishedAt: '2026-08-25T09:00:00Z',
   featured: true,
   readingTimeMinutes: 6,
-  viewsCount: 42,
   category: {
     id: 'cat-1',
     slug: 'ai-ar',
@@ -96,7 +95,6 @@ describe('article listing cards (migration 0052 RPCs)', () => {
       publishedAt: '2026-08-25T09:00:00Z',
       featured: true,
       readingTimeMinutes: 6,
-      viewsCount: 42,
       category: CARD_DOC.category,
       author: CARD_DOC.author,
       tags: CARD_DOC.tags,
@@ -107,6 +105,8 @@ describe('article listing cards (migration 0052 RPCs)', () => {
     expect(article.video).toBeNull()
     expect(article.software).toBeNull()
     expect(article.gallery).toEqual([])
+    // View statistics are admin-only and are not part of the public payload.
+    expect(article).not.toHaveProperty('viewsCount')
   })
 
   it('maps missing optional relations to null instead of crashing', async () => {

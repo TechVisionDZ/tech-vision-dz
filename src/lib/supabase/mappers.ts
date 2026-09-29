@@ -46,7 +46,6 @@ export function mapPublicArticle(article: PublicArticle): Article {
     tags: article.tags.map((tag) => tag.label),
     tagLinks: article.tags.map((tag) => ({ slug: tag.slug, label: tag.label })),
     readingTimeMinutes: article.readingTimeMinutes ?? 0,
-    viewsCount: article.viewsCount ?? 0,
     featured: article.featured,
     trending: false,
     hero: false,

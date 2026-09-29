@@ -33,7 +33,6 @@ function article(id: string, slug: string) {
     publishedAt: '2026-09-01T00:00:00Z',
     featured: false,
     readingTimeMinutes: 3,
-    viewsCount: 0,
     category: { id: 'c1', slug: 'tech', name: 'تقنية', description: '' },
     author: {
       id: 'a1',

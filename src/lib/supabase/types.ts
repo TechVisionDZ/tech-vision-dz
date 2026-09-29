@@ -13,6 +13,12 @@ export interface LanguageRow {
   sort_order: number
 }
 
+// Public-surface projection of public.articles. Internal/admin columns are
+// deliberately absent: `views_count` (audience statistics) and `scheduled_for`
+// (publish scheduling) are not granted to the anon role by migration 0068 and
+// are declared by AdminArticleRow in src/admin/lib/adminQueries.ts instead.
+// `published_at` stays public because it drives feed ordering, the sitemap, the
+// OG generator and the NewsArticle `datePublished` JSON-LD.
 export interface ArticleRow {
   id: string
   status: 'draft' | 'published' | 'archived'
@@ -20,9 +26,7 @@ export interface ArticleRow {
   category_id: string | null
   featured: boolean
   published_at: string | null
-  scheduled_for: string | null
   reading_time_minutes: number | null
-  views_count: number
   affiliate_link_id: string | null
   download_link_id: string | null
 }
@@ -225,6 +229,9 @@ export interface PublicArticleSoftware {
   downloadFile: { storagePath: string; bucket: string } | null
 }
 
+// The document every public article read returns. Contains public content and
+// SEO/system metadata only: view statistics are internal and never reach this
+// shape (see migration 0068).
 export interface PublicArticle {
   id: string
   slug: string
@@ -234,7 +241,6 @@ export interface PublicArticle {
   publishedAt: string
   featured: boolean
   readingTimeMinutes: number | null
-  viewsCount: number
   category: PublicCategory | null
   author: PublicAuthor | null
   tags: PublicTag[]

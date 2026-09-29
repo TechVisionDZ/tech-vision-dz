@@ -16,6 +16,10 @@ import { describe, expect, it } from 'vitest'
 // the complete canonical key set. Any future CREATE OR REPLACE FUNCTION that
 // forgets a key fails here before it can be deployed.
 //
+// Migration 0068 intentionally REMOVED `views_count` from the document: view
+// statistics are admin-only and must never be serialized to public clients.
+// The key set below therefore lists exactly the public + SEO keys.
+//
 // NOTE: This is structural coverage. Live verification against a real Supabase
 // project is not exercised here.
 // ---------------------------------------------------------------------------
@@ -30,7 +34,6 @@ const CONTRACT_KEYS = [
   'featured',
   'published_at',
   'reading_time_minutes',
-  'views_count',
   'author_id',
   'category_id',
   'affiliate_link_id',
@@ -198,6 +201,18 @@ describe('published article RPC contract', () => {
     expect(definition).not.toBeNull()
     expect(re('from\\s+public\\.get_download_link_slug\\(a\\.download_link_id\\)').test(definition ?? '')).toBe(true)
     expect(re('destination_url').test(definition ?? '')).toBe(false)
+  })
+
+  it('never reads or emits the admin-only view counter', () => {
+    const definition = lastFunctionDefinition(migrationsInOrder(), RPC)
+    expect(definition).not.toBeNull()
+    expect(re('views_count').test(definition ?? '')).toBe(false)
+  })
+
+  it('keeps published_at for feed ordering and SEO', () => {
+    const definition = lastFunctionDefinition(migrationsInOrder(), RPC)
+    expect(definition).not.toBeNull()
+    expect(re("'published_at',\\s*a\\.published_at").test(definition ?? '')).toBe(true)
   })
 
   it('restates the public execute grants on the final migration', () => {

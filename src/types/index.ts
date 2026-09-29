@@ -41,7 +41,6 @@ export interface Article {
   tags: string[]
   tagLinks?: ArticleTagLink[]
   readingTimeMinutes: number
-  viewsCount?: number
   featured?: boolean
   trending?: boolean
   content: string[]
