@@ -13,6 +13,7 @@ import { usePageMeta } from '../lib/usePageMeta'
 
 const FEATURES = [
   'تصفح أخبار ومقالات TECH VISION DZ',
+  'تبديل لغة المقالات',
   'البحث في المحتوى',
   'الأقسام',
   'المؤلفون',
