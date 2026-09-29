@@ -45,6 +45,19 @@
 // prerendered page served directly by Workers assets (no redirect before the
 // canonical target).
 //
+// Static <h1> for no-JS crawlers. The SPA shell ships an empty
+// `<div id="root"></div>`, so a crawler that does not execute JavaScript sees
+// no <h1> anywhere on the site — on the homepage and on every article alike.
+// Each generated page therefore gets exactly ONE static <h1> inside #root: the
+// article's own translation title on article pages (the exact text ArticleView
+// renders, so the served heading and the live heading agree) and the site name
+// on the homepage (the same value the app falls back to and already published
+// as og:site_name). The element reuses the class the React tree applies to the
+// same heading, so the fallback inherits the app's own styling and the visual
+// design is unchanged. createRoot() clears #root on mount, so the live DOM
+// never ends up with two <h1> elements and the app's own heading is the only
+// one a browser ever sees.
+//
 // Supabase access mirrors scripts/generate-sitemap.mjs: public, publishable
 // (anon) key only — never the service-role secret. The data phase is fail-open:
 // if credentials are missing or a query fails, the script logs a warning and
@@ -534,6 +547,12 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
   }
 
   const title = translation.seo_title || translation.title || SITE_NAME
+  // The static <h1> must match the heading the React app actually renders.
+  // ArticleView.tsx renders `<h1>{article.title}</h1>`, and mappers.ts maps
+  // `title` to the *translation* title — deliberately NOT `seo_title`, which is
+  // only a <title>/og:title override. Using the SEO title here would make the
+  // served heading differ from the live one after hydration.
+  const h1 = translation.title || SITE_NAME
   const description = pickDescription(translation)
   // Canonical and og:url always resolve to the source (Darija) URL — this is
   // the SEO rule the runtime SPA applies for every language (and where hreflang
@@ -563,6 +582,7 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
     xDefault,
     pageTitle: `${title} | ${SITE_NAME}`,
     ogTitle: title,
+    h1,
     description,
     cover,
     video,
@@ -644,6 +664,85 @@ const SEO_COMMENT_RE =
   /<!--\s*The meta\/link tags below carry the `data-seo` marker[\s\S]*?-->\s*/i
 const DATA_SEO_META_RE = /<\s*meta\b[^>]*\bdata-seo="1"[^>]*>\s*/gi
 
+// Static, no-JS <h1> fallback.
+// Crawlers that do not execute JavaScript receive the raw SPA shell, whose
+// #root is empty, so they would otherwise see no <h1> on any page. Every page
+// this script emits therefore carries exactly ONE static <h1> inside #root,
+// reusing the same element, class and text the React tree renders for that
+// page. createRoot() clears the #root children on mount, so the live DOM is
+// unchanged and never ends up with two <h1> elements.
+//
+// The `data-seo-h1` marker makes the injection idempotent: the baseline read
+// from dist/index.html may already contain a heading from a previous run, so
+// the previous one is stripped before the new one is written. Without this a
+// second run would stack two <h1> elements in the homepage.
+const PRERENDERED_H1_RE = /<h1\b[^>]*\bdata-seo-h1="1"[^>]*>[\s\S]*?<\/h1>\s*/gi
+const EMPTY_ROOT_DIV_RE = /<div id="root"><\/div>/
+
+// The class the React tree puts on the same heading, so the no-JS fallback is
+// styled by the app's own CSS instead of browser defaults (no design change:
+// these classes already exist and are applied by the live page).
+const HOMEPAGE_H1_CLASS = 'page-title'
+const ARTICLE_H1_CLASS = 'article__title'
+
+// The prerendered page is only useful if the SPA shell survived the surgery
+// intact: without the module script it never boots, without modulepreload /
+// stylesheet it renders unstyled. Shared by the homepage and article paths so
+// both fail the build loudly on a changed body/head layout.
+function assertSpaShell(html) {
+  if (
+    !html.includes('<div id="root">') ||
+    !/<script\b[^>]*\btype="module"/.test(html) ||
+    !/rel="modulepreload"/.test(html) ||
+    !/rel="stylesheet"/.test(html)
+  ) {
+    throw new Error(
+      'generate-og: Vite asset tags (module script / modulepreload / stylesheet) ' +
+        'went missing during head surgery in dist/index.html — update scripts/generate-og.mjs.',
+    )
+  }
+}
+
+// Injects the single static <h1> into the SPA shell's empty #root. `className`
+// must be the class the React tree renders for the same heading, so the no-JS
+// fallback is visually identical to the live page (the element is discarded by
+// createRoot() on mount, so this never affects the running app).
+function renderStaticH1(html, h1Text, className) {
+  const text = typeof h1Text === 'string' ? h1Text.trim() : ''
+  if (!text) {
+    throw new Error(
+      'generate-og: refusing to emit a page whose static <h1> text is empty ' +
+        '(check the article title / site name).',
+    )
+  }
+
+  // Idempotency: drop a heading written by a previous run, since the baseline
+  // may be an already-prerendered dist/index.html.
+  const cleaned = html.replace(PRERENDERED_H1_RE, '')
+
+  if (!EMPTY_ROOT_DIV_RE.test(cleaned)) {
+    throw new Error(
+      'generate-og: could not locate the empty <div id="root"></div> insertion ' +
+        'point in dist/index.html; the body layout may have changed — update ' +
+        'scripts/generate-og.mjs.',
+    )
+  }
+
+  // escapeAttr is reused deliberately: it also escapes &, < and >, which is
+  // what makes the title safe as text content, not just as an attribute value.
+  const h1 = `<h1 class="${className}" data-seo-h1="1">${escapeAttr(text)}</h1>`
+  const withH1 = cleaned.replace(EMPTY_ROOT_DIV_RE, `<div id="root">${h1}</div>`)
+
+  const h1Count = (withH1.match(/<h1\b/gi) || []).length
+  if (h1Count !== 1) {
+    throw new Error(
+      `generate-og: expected exactly one static <h1> in the generated page, found ${h1Count}.`,
+    )
+  }
+
+  return withH1
+}
+
 // Returns the whole article HTML: the SPA shell with the managed SEO block
 // replaced by article-specific metadata. Only the title and data-seo meta/link
 // tags change; favicon links, viewport, fonts, CSP and the Vite app
@@ -693,19 +792,12 @@ function renderArticleHtml(baseline, meta) {
 
   // 4. Guard: the SPA asset tags must survive the surgery, otherwise the
   // prerendered page would render unstyled and never hydrate.
-  if (
-    !withLanguage.includes('<div id="root">') ||
-    !/<script\b[^>]*\btype="module"/.test(withLanguage) ||
-    !/rel="modulepreload"/.test(withLanguage) ||
-    !/rel="stylesheet"/.test(withLanguage)
-  ) {
-    throw new Error(
-      'generate-og: Vite asset tags (module script / modulepreload / stylesheet) ' +
-        'went missing during head surgery in dist/index.html — update scripts/generate-og.mjs.',
-    )
-  }
+  assertSpaShell(withLanguage)
 
-  return withLanguage
+  // 5. Static <h1> for no-JS crawlers. `meta.h1` is the translation title the
+  //    React ArticleView renders in its own <h1>, so the served HTML and the
+  //    live DOM carry the identical heading — never a generic site-wide one.
+  return renderStaticH1(withLanguage, meta.h1, ARTICLE_H1_CLASS)
 }
 
 async function main() {
@@ -721,6 +813,18 @@ async function main() {
 
   const webOrigin = resolveOrigin()
   const config = resolveSupabaseConfig()
+
+  // Homepage. `dist/index.html` IS the SPA shell that Workers serves for `/`,
+  // so the no-JS <h1> is injected there in place (the article loop below uses
+  // the pristine in-memory `baseline`, so it can never inherit this heading).
+  // SITE_NAME is the site name the app itself falls back to
+  // (HomePage.tsx: `settings.site_name || 'TECH VISION DZ'`) and is already
+  // emitted as this document's og:site_name, so the heading needs no new
+  // translation or invented copy. Done before the data phase so the homepage
+  // still gets its heading when Supabase is unavailable.
+  const homeHtml = renderStaticH1(baseline, SITE_NAME, HOMEPAGE_H1_CLASS)
+  assertSpaShell(homeHtml)
+  writeFileSync(INDEX_FILE, homeHtml, 'utf8')
 
   let rows = []
   let supabase = null
@@ -799,8 +903,8 @@ async function main() {
 
   for (const reason of skipped) console.warn(`[og] skipped: ${reason}`)
   console.log(
-    `[og] wrote ${written.length} article metadata page(s) (origin: ${webOrigin}, ` +
-      `redirects: ${redirects.size})`,
+    `[og] wrote ${written.length} article metadata page(s) + the static <h1> on the ` +
+      `homepage (origin: ${webOrigin}, redirects: ${redirects.size})`,
   )
 }
 
@@ -824,6 +928,10 @@ export {
   buildMetadata,
   buildSeoBlock,
   renderArticleHtml,
+  renderStaticH1,
+  assertSpaShell,
+  HOMEPAGE_H1_CLASS,
+  ARTICLE_H1_CLASS,
   articlePath,
   articleStorageDir,
   buildRedirectLine,
