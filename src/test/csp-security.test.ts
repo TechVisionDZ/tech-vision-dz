@@ -28,8 +28,8 @@ function parseDirective(name: string): string[] {
 }
 
 describe('production CSP (public/_headers)', () => {
-  it('restricts script-src to self only, with no third-party or inline exceptions', () => {
-    expect(parseDirective('script-src')).toEqual(["'self'"])
+  it('allows only self and the Monetag script origin in script-src', () => {
+    expect(parseDirective('script-src')).toEqual(["'self'", 'https://nap5k.com'])
   })
 
   it('keeps the app origins and embed platforms out of script-src', () => {
@@ -37,9 +37,7 @@ describe('production CSP (public/_headers)', () => {
     expect(scriptSrc).not.toContain("'unsafe-inline'")
     expect(scriptSrc).not.toContain("'unsafe-eval'")
     expect(scriptSrc).not.toContain("'strict-dynamic'")
-    for (const token of scriptSrc) {
-      expect(token.startsWith("'") || token === "'self'").toBe(true)
-    }
+    expect(scriptSrc.filter((token) => token !== "'self'" && token !== 'https://nap5k.com')).toEqual([])
   })
 
   it('keeps all existing embed frame-src hosts', () => {
@@ -64,6 +62,7 @@ describe('production CSP (public/_headers)', () => {
     expect(parseDirective('base-uri')).toEqual(["'self'"])
     expect(parseDirective('frame-ancestors')).toEqual(["'self'"])
     expect(parseDirective('form-action')).toEqual(["'self'"])
+    expect(parseDirective('worker-src')).toEqual(["'self'", 'blob:'])
   })
 
   it('does not introduce broad Google or wildcard origins', () => {
@@ -94,10 +93,9 @@ describe('production CSP (public/_headers)', () => {
     expect(htmlText).not.toMatch(/http-equiv\s*=\s*"Content-Security-Policy"/)
   })
 
-  it('allows no advertising origin anywhere in the policy', () => {
+  it('allows no unrelated advertising origin anywhere in the policy', () => {
     for (const origin of [
       'https://pagead2.googlesyndication.com',
-      'https://nap5k.com',
       'https://al5sm.com',
       'https://jhnwr.com',
       'https://my.rtmark.net',
