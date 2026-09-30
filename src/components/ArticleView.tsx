@@ -88,6 +88,7 @@ function ArticleGallery({ images, title }: { images: string[]; title: string }) 
           src={src}
           alt={`${title} — صورة ${index + 1}`}
           loading="lazy"
+          decoding="async"
         />
       ))}
     </div>

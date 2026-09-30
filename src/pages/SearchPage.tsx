@@ -19,10 +19,18 @@ export function SearchPage() {
   const currentQuery = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(currentQuery)
   const [allArticles, setAllArticles] = useState<Article[]>([])
-  const [ready, setReady] = useState(false)
+  const [loadedQuery, setLoadedQuery] = useState('')
   const { page, setPage } = usePagedList({ resetOn: [currentQuery] })
 
   useEffect(() => {
+    // Matching is done in memory over title/excerpt/category/tags, so the
+    // corpus still has to be scanned to keep exact result counts. It is only
+    // fetched when there is a query: without one the page renders the "enter a
+    // term" state and previously downloaded every published article (bodies,
+    // galleries and video metadata included) for nothing.
+    if (!currentQuery.trim()) {
+      return
+    }
     let active = true
     async function load() {
       try {
@@ -31,14 +39,14 @@ export function SearchPage() {
       } catch {
         if (active) setAllArticles([])
       } finally {
-        if (active) setReady(true)
+        if (active) setLoadedQuery(currentQuery)
       }
     }
     load()
     return () => {
       active = false
     }
-  }, [lang])
+  }, [currentQuery, lang])
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -51,13 +59,17 @@ export function SearchPage() {
     return articleValue.toLowerCase().includes(q)
   }
 
-  const results = allArticles.filter(
-    (a) =>
-      matches(a.title) ||
-      matches(a.excerpt) ||
-      matches(a.category.name) ||
-      a.tags.some((t) => matches(t)),
-  )
+  const hasQuery = currentQuery.trim().length > 0
+  const ready = !hasQuery || loadedQuery === currentQuery
+  const results = hasQuery
+    ? allArticles.filter(
+        (a) =>
+          matches(a.title) ||
+          matches(a.excerpt) ||
+          matches(a.category.name) ||
+          a.tags.some((t) => matches(t)),
+      )
+    : []
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)

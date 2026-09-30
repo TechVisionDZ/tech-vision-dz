@@ -42,6 +42,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Article covers, gallery images, avatars and uploaded media are served
+         straight from Supabase Storage, so open the TLS/DNS connection early.
+         `crossorigin` matches the credential mode used by the image/video
+         requests that will reuse it. -->
+    <link
+      rel="preconnect"
+      href="https://cjkfpnblatwnuqfwabwm.supabase.co"
+      crossorigin
+    />
     <link
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"

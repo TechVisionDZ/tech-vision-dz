@@ -107,7 +107,7 @@ describe('article gallery rendering', () => {
     expect(document.querySelector('.article__video iframe')).not.toBeNull()
   })
 
-  it('preserves gallery image order', () => {
+it('preserves gallery image order', () => {
     renderView(
       makeArticle({
         gallery: [
@@ -122,5 +122,19 @@ describe('article gallery rendering', () => {
       'https://example.com/first.jpg',
       'https://example.com/second.jpg',
     ])
+  })
+
+  it('lazy-loads and async-decodes gallery images', () => {
+    renderView(makeArticle({ gallery: ['https://example.com/g1.jpg'] }))
+    const image = document.querySelector('img.article__gallery-img')
+    expect(image).toHaveAttribute('loading', 'lazy')
+    expect(image).toHaveAttribute('decoding', 'async')
+  })
+
+  it('keeps the above-the-fold cover eager for LCP', () => {
+    renderView(makeArticle())
+    const cover = document.querySelector('img.article__cover')
+    expect(cover).not.toBeNull()
+    expect(cover).not.toHaveAttribute('loading', 'lazy')
   })
 })

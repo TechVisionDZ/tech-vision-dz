@@ -28,16 +28,41 @@ function youtubeThumbnailUrl(url: string): string | null {
 type ArticleVideoData = NonNullable<Article['video']>
 type EmbedVideo = Extract<ArticleVideoData, { kind: 'embed' }>
 
+function ArticleCardImage({
+  article,
+  titleAlt,
+}: {
+  article: Article
+  titleAlt: string
+}) {
+  return (
+    <img
+      src={article.coverImage}
+      alt={titleAlt}
+      loading="lazy"
+      decoding="async"
+      onError={(e) => onCoverImageError(e, article.slug)}
+      className="article-card__image"
+    />
+  )
+}
+
 function ArticleMedia({ article }: { article: Article }) {
   const titleAlt = article.title || article.excerpt || 'صورة المقال'
   const video = article.video
 
   if (video) {
     if (video.kind === 'upload') {
+      // Resolving the URL keeps the existing "no usable source -> plain cover"
+      // behaviour, but the file itself is never fetched from a feed card: the
+      // inline autoPlay/loop <video> used to start streaming the Supabase
+      // object for every card in view. Playback happens on the article page.
+      if (!getPublicMediaUrl(video.bucket, video.storagePath)) {
+        return <ArticleCardImage article={article} titleAlt={titleAlt} />
+      }
       return (
-        <ArticleVideoPlayer
-          src={getPublicMediaUrl(video.bucket, video.storagePath)}
-          poster={article.coverImage}
+        <ArticleVideoThumb
+          thumb={article.coverImage}
           article={article}
           titleAlt={titleAlt}
         />
@@ -46,56 +71,7 @@ function ArticleMedia({ article }: { article: Article }) {
     return <ArticleVideoEmbed video={video} article={article} titleAlt={titleAlt} />
   }
 
-  return (
-    <img
-      src={article.coverImage}
-      alt={titleAlt}
-      loading="lazy"
-      onError={(e) => onCoverImageError(e, article.slug)}
-      className="article-card__image"
-    />
-  )
-}
-
-function ArticleVideoPlayer({
-  src,
-  poster,
-  article,
-  titleAlt,
-}: {
-  src: string | null
-  poster: string
-  article: Article
-  titleAlt: string
-}) {
-  const [failed, setFailed] = useState(false)
-
-  if (failed || !src) {
-    return (
-      <img
-        src={article.coverImage}
-        alt={titleAlt}
-        loading="lazy"
-        onError={(e) => onCoverImageError(e, article.slug)}
-        className="article-card__image"
-      />
-    )
-  }
-
-  return (
-    <video
-      autoPlay
-      muted
-      playsInline
-      loop
-      preload="metadata"
-      poster={poster}
-      className="article-card__video"
-      onError={() => setFailed(true)}
-    >
-      <source src={src} />
-    </video>
-  )
+  return <ArticleCardImage article={article} titleAlt={titleAlt} />
 }
 
 function ArticleVideoEmbed({
@@ -110,9 +86,8 @@ function ArticleVideoEmbed({
   const thumb = youtubeThumbnailUrl(video.url)
   if (!thumb) {
     return (
-      <ArticleVideoPlayer
-        src={video.url}
-        poster={article.coverImage}
+      <ArticleVideoThumb
+        thumb={article.coverImage}
         article={article}
         titleAlt={titleAlt}
       />
@@ -133,15 +108,7 @@ function ArticleVideoThumb({
   const [failed, setFailed] = useState(false)
 
   if (failed) {
-    return (
-      <img
-        src={article.coverImage}
-        alt={titleAlt}
-        loading="lazy"
-        onError={(e) => onCoverImageError(e, article.slug)}
-        className="article-card__image"
-      />
-    )
+    return <ArticleCardImage article={article} titleAlt={titleAlt} />
   }
 
   return (
@@ -150,6 +117,7 @@ function ArticleVideoThumb({
         src={thumb}
         alt={titleAlt}
         loading="lazy"
+        decoding="async"
         onError={() => setFailed(true)}
         className="article-card__image"
       />

@@ -4,9 +4,13 @@ import { ArticleCard } from '../components/ArticleCard'
 import { SectionHeading } from '../components/SectionHeading'
 import { Container } from '../components/Container'
 import { Button } from '../components/Button'
+import { Pagination } from '../components/Pagination'
+import { usePagedList } from '../hooks/usePagedList'
+import { PAGE_SIZE } from '../lib/pagination'
 import type { Article, Category } from '../types'
 import {
-  getPublishedArticles,
+  getFeaturedArticles,
+  getPublishedArticlesPage,
   getPublishedCategories,
   isValidEmail,
   markNewsletterAttempt,
@@ -27,8 +31,11 @@ export function HomePage() {
   const [searchParams] = useSearchParams()
   const lang = resolveLanguage(searchParams.get('lang'))
   const [articles, setArticles] = useState<Article[]>([])
+  const [featuredArticles, setFeaturedArticles] = useState<Article[]>([])
   const [categories, setCategories] = useState<Category[]>([])
+  const [totalPages, setTotalPages] = useState(1)
   const [ready, setReady] = useState(false)
+  const { page, setPage } = usePagedList()
   const [newsletterEmail, setNewsletterEmail] = useState('')
   const [newsletterBusy, setNewsletterBusy] = useState(false)
   const [newsletterMessage, setNewsletterMessage] = useState<{
@@ -83,20 +90,53 @@ export function HomePage() {
   }
 
   useEffect(() => {
+    // Categories and the editor picks do not depend on ?page=, so they are
+    // fetched on their own to avoid re-requesting them on every page change.
     let active = true
     async function load() {
       try {
-        const [articleRows, categoryRows] = await Promise.all([
-          getPublishedArticles(lang),
+        const [categoryRows, featuredRows] = await Promise.all([
           getPublishedCategories(lang),
+          getFeaturedArticles(lang),
         ])
         if (!active) return
-        setArticles(articleRows.map(mapPublicArticle))
         setCategories(categoryRows.map(mapPublicCategory))
+        setFeaturedArticles(featuredRows.map(mapPublicArticle))
+      } catch {
+        if (!active) return
+        setCategories([])
+        setFeaturedArticles([])
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [lang])
+
+  useEffect(() => {
+    // "أحدث الأخبار" is now a bounded page of the same newest-first ordering
+    // instead of the whole corpus, so a homepage visit no longer renders one
+    // cover image per published article. Same query shape as NewsPage.
+    let active = true
+    async function load() {
+      try {
+        const { items, total } = await getPublishedArticlesPage(
+          lang,
+          page,
+          PAGE_SIZE,
+        )
+        if (!active) return
+        const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+        if (page > pages) {
+          setPage(pages)
+          return
+        }
+        setArticles(items.map(mapPublicArticle))
+        setTotalPages(pages)
       } catch {
         if (!active) return
         setArticles([])
-        setCategories([])
       } finally {
         if (active) setReady(true)
       }
@@ -105,7 +145,7 @@ export function HomePage() {
     return () => {
       active = false
     }
-  }, [lang])
+  }, [lang, page, setPage])
 
   usePageMeta({
     title: 'الرئيسية',
@@ -128,7 +168,7 @@ export function HomePage() {
   }
 
   const hero = articles.find((a) => a.hero) ?? articles[0]
-  const featured = articles.filter((a) => a.featured)
+  const featured = featuredArticles
   const trending = articles.filter((a) => a.trending)
   const latest = hero ? articles.filter((a) => a.slug !== hero.slug) : articles
 
@@ -184,11 +224,18 @@ export function HomePage() {
         <Container>
           <SectionHeading title="آخر الأخبار" description="أحدث التقارير والمقالات" />
           {latest.length > 0 ? (
-            <div className="grid grid--3">
-              {latest.map((article) => (
-                <ArticleCard key={article.slug} article={article} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid--3">
+                {latest.map((article) => (
+                  <ArticleCard key={article.slug} article={article} />
+                ))}
+              </div>
+              <Pagination
+                currentPage={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            </>
           ) : (
             <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
           )}
