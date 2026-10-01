@@ -4,37 +4,145 @@ Development rules and conventions for this project. Read this before writing or 
 
 ## Project Overview
 
-**TECH VISION DZ** is a scalable news/content platform targeting **Algerian users**, built with **React + TypeScript + Vite**.
+**TECH VISION DZ** is a production Arabic-first news/content platform targeting **Algerian users**, built with **React + TypeScript + Vite** and backed by **Supabase**.
 
-Planned features (not yet built): news/content platform, admin dashboard, authentication, articles, media, categories, authors, comments, and more.
+The platform is fully implemented and deployed. It includes:
 
-**Backend:** Supabase (planned — NOT set up yet).
-**Source of truth:** GitHub.
+- a public site: home, news, article, category, author, tag, search, about, app, contact, privacy, terms, 404, and newsletter-unsubscribe pages
+- a protected admin dashboard: dashboard, articles + editor, categories, authors, tags, media, comments, messages, users, audit log, site analytics, newsletter + campaigns, affiliate programs/links/clicks, downloads, settings
+- Supabase Auth (email/password, social login, MFA/AAL), PostgreSQL, Row Level Security, and Storage
+- a user account area (overview, saved articles, security) and auth pages (login, register, forgot, MFA challenge, recover)
+- SEO metadata, a generated sitemap, and prerendered per-article Open Graph pages
+- Cloudflare Workers hosting via Wrangler
+
+**Source of truth:** GitHub (`origin/main`).
 
 ## Core Rules
 
 1. **React + TypeScript + Vite only.** Do not introduce other frameworks (e.g. Next.js, Remix) without explicit justification.
-2. **Supabase** will be the backend. Add the client and schema only when explicitly requested — do not create/connect Supabase prematurely.
-3. **No secrets in code or Git.** Never commit API keys, passwords, database credentials, or any sensitive values to source code or version control. All environment variables must go through `.env` files (which are git-ignored) and be referenced via `import.meta.env`.
-4. **GitHub is the source of truth.** Commits are pushed to `origin/main`. Keep the working tree clean and never commit generated/built artifacts.
+2. **Supabase is the backend and is already wired.** Never expose the service-role key to the client; the frontend uses only the publishable/anon key plus RLS and PostgreSQL security-definer helpers.
+3. **No secrets in code or Git.** Never commit API keys, passwords, database credentials, or Edge Function secrets. Client-side variables go in `.env` / `.env.local` (git-ignored) and are read via `import.meta.env`; server-side values are set with `supabase secrets set`.
+4. **GitHub is the source of truth.** Commits are pushed to `origin/main`. Keep the working tree clean and never commit generated/built artifacts or local caches.
 5. **Do not delete or overwrite existing files unless absolutely necessary.** Prefer additive, minimal changes.
-6. **No unjustified architectural decisions.** Keep the architecture simple and idiomatic for React + Vite. Introduce abstractions only when a real need exists.
+6. **Do not delete, rename, or rewrite existing Supabase migrations.** Migrations are an append-only history. A "superseded" migration still determines what an already-provisioned database contains. See the migration contract below.
+7. **No unjustified architectural decisions.** Keep the architecture simple and idiomatic for React + Vite. Introduce abstractions only when a real need exists.
+
+## Architecture
+
+### Frontend
+
+- **React 19** + **TypeScript** + **Vite 8**
+- **React Router 7** — all routing is centralised in `src/App.tsx`. Every page is loaded with `lazy()` + `Suspense`; there is no router config file to keep in sync.
+- **Plain CSS** — no CSS framework or CSS-in-JS. Four stylesheets are imported once in `src/main.tsx`:
+  - `src/index.css` — design tokens (`--color-*`, `--space-*`, `--radius-*`, `--font-*`) and global resets
+  - `src/components/design-system.css` — primitives (`.container`, `.button`, …)
+  - `src/components/components.css` — shared components
+  - `src/pages/pages.css` — page-level styles
+  - `src/admin/admin.css` — the separate admin visual shell (sidebar + topbar), reusing the shared tokens
+- **RTL-first** — see the Arabic & RTL section below.
+
+### Source layout
+
+```text
+src/
+├── App.tsx                  # route table (all routes) + providers
+├── main.tsx                 # React root, imports the 4 stylesheets
+├── worker.ts                # Cloudflare Worker entry (see Deployment)
+├── index.css
+├── admin/
+│   ├── components/          # AdminLayout, RequireAdmin, ArticleEditor/, Taxonomy/
+│   ├── lib/                 # adminQueries.ts, useAsyncData, format, errors, auth shim
+│   ├── pages/               # 26 admin pages
+│   └── admin.css
+├── components/              # shared public components + components.css
+├── data/mock.ts             # fallback site settings used by src/lib/site.ts
+├── hooks/                   # useTheme, usePrayerTimes, usePagedList
+├── layouts/PublicLayout.tsx # public shell: header, ticker, widgets, footer
+├── lib/
+│   ├── supabase/            # client.ts, types.ts, storage.ts, mappers.ts, queries/
+│   ├── embeds/              # embed parsing + rendering for article bodies
+│   └── *.ts(x)              # locale, origin, seo, site, auth, pagination, …
+├── pages/                   # public pages, auth/, account/
+├── types/
+└── test/                    # 70 Vitest files (jsdom)
+```
+
+Conventions worth preserving:
+
+- **Queries live in `src/lib/supabase/queries/`** and are re-exported from `queries/index.ts`. Keep API access out of components.
+- **`src/lib/site.ts` exposes the site settings context.** `src/data/mock.ts` is only a fallback when the database row is unavailable.
+- **`src/admin/lib/auth.ts` is a compatibility re-export shim** for `src/lib/auth-context.ts`, `AuthProvider.tsx`. The real implementation lives in `src/lib` so public components never import admin internals.
+- **Storage buckets:** `media` (`src/lib/supabase/storage.ts`) and `avatars` (`src/lib/avatar.ts`).
+
+### Backend — Supabase
+
+- **`supabase/migrations/`** — 68 sequential migrations (`0001` … `0068`), covering schema, RLS, grants, security hardening, published-article RPCs, affiliate/download tracking, newsletter delivery, translations, and site-visit analytics.
+- **`supabase/functions/`** — two Edge Functions:
+  - `send-newsletter/` — campaign delivery through Resend with per-recipient delivery logging
+  - `translate-article/` — invoked by a database webhook; translates articles into the target languages
+- **`supabase/config.toml`** — CLI project config; both functions declare `verify_jwt = false` because they verify their own secrets/JWTs in code.
+- **`supabase/rollback/`** — manual rollback SQL for specific migrations. Keep and extend as needed; never remove.
+
+#### Migration contract (important)
+
+The Vitest suite reads migrations as raw text, not as live SQL:
+
+- `src/test/published-article-rpc-contract.test.ts` globs **every** migration (`import.meta.glob('../../supabase/migrations/*.sql')`), sorts them by numeric prefix, takes the **last** `CREATE OR REPLACE` of `public.get_published_article_by_slug`, and asserts it exposes the exact canonical key set.
+- `src/test/article-privacy.test.tsx` and `src/test/article-listing-cards-migration.test.ts` do the same for other functions.
+
+Consequences:
+
+- A migration that is functionally superseded may still be the last definition in the chain. **Never delete a migration**, even an obviously buggy or superseded one — fix forward with a new migration instead.
+- When a later migration restores a column or field, update the contract test's expectation at the same time. Several migrations exist purely to repair accidental drops.
+
+### Deployment — Cloudflare Workers
+
+- **`wrangler.jsonc`** — `main: ./src/worker.ts`, assets served from `./dist/`, SPA fallback, and `run_worker_first: ["/country"]`.
+- **`src/worker.ts`** — the Worker handles the `/country` path (geo/country resolution) before static assets; everything else is served by the assets pipeline (SPA fallback, `public/_headers`, `public/_redirects`).
+- **`public/_headers`** — the **active** security-header source for Cloudflare, including the Content-Security-Policy. `src/test/csp-security.test.ts` asserts against this file, so CSP changes must update it in the same commit.
+- **`deploy/security-headers.conf`** — the older nginx/Hostinger alternative. It is documentation only; the deployed headers come from `public/_headers`.
+- **`npm run deploy`** — `npm run build` followed by `wrangler deploy`.
+
+### Build pipeline
+
+```text
+npm run build  →  prebuild: scripts/generate-sitemap.mjs  →  tsc -b && vite build
+               →  postbuild: scripts/generate-og.mjs
+```
+
+- **`scripts/generate-sitemap.mjs`** writes `public/sitemap.xml` from the database plus the static route list. The origin comes from `VITE_SITE_URL` (never from `.env.local`).
+- **`scripts/generate-og.mjs`** prerenders per-article Open Graph pages into `dist/` because crawlers do not execute JavaScript. It injects a static `<h1>` into `#root`; `src/test/generate-og-static-h1-runtime.test.mjs` proves React replaces it so exactly one `<h1>` ships.
+- **`scripts/sync-app-release.mjs`** syncs Android release metadata from GitHub Releases into the tracked `src/lib/app-release.generated.json` (configuration in `src/lib/app-release.config.ts`).
+- `public/sitemap.xml` is **tracked** and is regenerated by the build. Expect it to change during `npm run build`.
+
+### GitHub Actions
+
+Two workflows in `.github/workflows/`:
+
+- **`og-deploy.yml`** — regenerates the SEO artifacts and deploys to Cloudflare. Triggers: `workflow_dispatch`, a `*/45 * * * *` cron safety net, and `repository_dispatch` (`article-updated`, reserved for a future Supabase → GitHub sender that does not exist yet). Uses `permissions: contents: read`; it deploys but never commits the regenerated sitemap back.
+- **`sync-app-release.yml`** — validates and commits the Android release metadata. Runs only on `workflow_dispatch` or a daily cron, stages **only** `src/lib/app-release.generated.json`, and enforces a strict `versionCode` increase before committing.
+
+Required secrets (never committed): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`.
 
 ## Arabic & RTL Support (IMPORTANT)
 
 The website primarily targets Algerian users and must support Arabic and RTL.
 
+- Source language is **`arq`** (Algerian Darija); supported languages are `arq`, `ar`, `en`, `fr`. `src/lib/locale.ts` owns the mapping between DB codes, BCP-47 (`ar-DZ`), OG locales (`ar_DZ`), and `dir` values.
 - Use `dir="rtl"` / `lang="ar"` appropriately for Arabic content and `dir="ltr"` for Latin content.
-- Design layouts to work correctly in both RTL and LTR (avoid hard-coded left/right positioning where possible; prefer logical CSS properties such as `margin-inline-start`, `padding-inline-end`, `inset-inline`).
+- Design layouts to work correctly in both RTL and LTR (avoid hard-coded left/right positioning where possible; prefer logical CSS properties such as `margin-inline-start`, `padding-inline-end`, `inset-inline`). `src/index.css` provides `--dir-sign` for directional nudges.
 - Ensure accessible internationalized labels and text.
-- Plan for a language/locale mechanism (e.g. Arabic + French/English) when localization is introduced.
 
 ## Development Environment
 
-- **Node/npm** package manager.
-- Run the dev server: `npm run dev`
-- **Build:** `npm run build` (type-check + vite build). Must pass before pushing.
-- **Lint:** `npm run lint` (ESLint flat config). Must pass before pushing.
+- **Node 20+** / **npm**. Do not add dependencies without justification; check whether an existing package already covers the need.
+- **Dev server:** `npm run dev`
+- **Build:** `npm run build` (type-check + Vite build, with sitemap/OG hooks).
+- **Lint:** `npm run lint` (ESLint flat config, `eslint.config.js`).
+- **Type-check:** `npx tsc -b`.
+- **Tests:** `npm test` (Vitest + jsdom, setup file `src/test/setup.ts`). Tests live in `src/test/` and may read source files or migrations as raw text.
+
+`npm run build` and `npm run lint` must pass before pushing. Never run `git clean` or `git reset` — the working tree may contain uncommitted work in progress (for example pending migrations or in-progress ad integrations).
 
 ## Code Conventions
 
@@ -42,14 +150,12 @@ The website primarily targets Algerian users and must support Arabic and RTL.
 - TypeScript: the project uses strict, type-aware compiler options (see `tsconfig.app.json`). Avoid unused locals/parameters; use `verbatimModuleSyntax` (type-only imports with `import type` where appropriate).
 - ESLint rules in `eslint.config.js` must remain satisfied; do not disable rules to work around errors.
 - Do **not** add code comments unless necessary for clarity (per project style).
-- Never add new dependencies without justification; check if an existing package already covers the need.
+- Prefer named exports (`export function X`, `export interface X`) to match the existing style.
+- Do not add new dependencies without justification.
 
-## Future Architecture Guidance (planned, not yet implemented)
+## Testing Conventions
 
-When the feature set below is built, keep these in mind:
-
-- **Scalability & maintainability:** organize `src/` into clear, feature-based modules (e.g. `features/articles`, `features/admin`, `features/auth`) rather than dumping everything in a few files.
-- **Data layer:** centralize Supabase access and types in a dedicated module (`src/lib/supabase` + typed schema). Keep API queries separated from UI components.
-- **Routing:** will need a router (e.g. React Router) for public site + admin dashboard. Introduce when routing is required.
-- **Auth:** authentication via Supabase Auth; never store tokens in local source; protect admin/admin routes.
-- **Environment variables:** use `.env` files with the `VITE_` prefix for anything needed client-side. Never commit `.env`.
+- Keep tests in `src/test/`, named `<area>-<subject>.test.ts(x)` or `.test.mjs` for script tests.
+- Migration behaviour is tested by reading the `.sql` files with `?raw` imports or an `import.meta.glob` chain — assert against the **text**, not a live database.
+- When adding a migration that changes a published RPC document, update `src/test/published-article-rpc-contract.test.ts` in the same change.
+- When changing the CSP, update `public/_headers` and keep `src/test/csp-security.test.ts` passing.
