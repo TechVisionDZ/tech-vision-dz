@@ -28,8 +28,14 @@ function parseDirective(name: string): string[] {
 }
 
 describe('production CSP (public/_headers)', () => {
-  it('restricts script-src to self only, with no third-party or inline exceptions', () => {
-    expect(parseDirective('script-src')).toEqual(["'self'"])
+  it('restricts script-src to self plus the two Microsoft Clarity hosts', () => {
+    expect(parseDirective('script-src')).toEqual([
+      "'self'",
+      // Clarity tag loader (www.clarity.ms/tag/<id>) and the clarity.js bundle
+      // it injects. Both are exact hosts: no wildcard, no unsafe-inline.
+      'https://www.clarity.ms',
+      'https://scripts.clarity.ms',
+    ])
   })
 
   it('keeps the app origins and embed platforms out of script-src', () => {
@@ -38,7 +44,10 @@ describe('production CSP (public/_headers)', () => {
     expect(scriptSrc).not.toContain("'unsafe-eval'")
     expect(scriptSrc).not.toContain("'strict-dynamic'")
     for (const token of scriptSrc) {
-      expect(token.startsWith("'") || token === "'self'").toBe(true)
+      // Either a CSP keyword ('self', 'nonce-...') or a single explicit https
+      // host. The anchor rejects wildcards and scheme-only sources such as
+      // `https:` or `https://*.clarity.ms`.
+      expect(token.startsWith("'") || /^https:\/\/[a-z0-9.-]+$/.test(token)).toBe(true)
     }
   })
 
@@ -95,7 +104,7 @@ describe('production CSP (public/_headers)', () => {
     expect(htmlText).not.toMatch(/http-equiv\s*=\s*"Content-Security-Policy"/)
   })
 
-  it('allows no advertising origin anywhere in the policy', () => {
+  it('keeps previously rejected advertising and tracking origins blocked everywhere', () => {
     for (const origin of [
       'https://pagead2.googlesyndication.com',
       'https://nap5k.com',
@@ -105,19 +114,31 @@ describe('production CSP (public/_headers)', () => {
       'https://255md.com',
     ]) {
       expect(headersText).not.toContain(origin)
+      for (const directive of cspValue().split(';').map((entry) => entry.trim())) {
+        expect(directive).not.toContain(origin)
+      }
     }
   })
 
-  it('allows no advertising script or publisher identifier in index.html', () => {
+  it('keeps third-party ad scripts and publisher identifiers out of index.html', () => {
+    // No advertising tag may live in the HTML shell: not an inline loader, not a
+    // third-party <script src>, and not a vendor verification <meta>.
     for (const pattern of [
       /monetag/i,
+      /hilltop/i,
+      /shameful-farm/i,
       /tag\.min\.js/i,
       /dataset\.zone/,
       /adsbygoogle/i,
+      /adsense/i,
       /ca-pub-/i,
       /pub-\d+/i,
       /11865371/,
       /11874276/,
+      /11928500/,
+      // Any 40-hex self-referential <meta> is a vendor site-verification tag
+      // (HilltopAds, Monetag, AdSense and others all use this shape).
+      /<meta\s+name="[a-f0-9]{40}"\s+content="[a-f0-9]{40}"/,
     ]) {
       expect(htmlText).not.toMatch(pattern)
     }
