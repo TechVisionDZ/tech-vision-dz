@@ -19,6 +19,7 @@ import {
   ALLOWED_MEDIA_MIME_TYPES,
   getPublicMediaUrl,
 } from '../../lib/supabase/storage'
+import { CARD_IMAGE_WIDTH, buildTransformedImageUrl } from '../../lib/mediaUrl'
 
 interface Message {
   type: 'success' | 'error'
@@ -34,10 +35,16 @@ function dimensions(width: number | null, height: number | null): string {
 
 function MediaThumb({ media }: { media: AdminMedia }) {
   const [failed, setFailed] = useState(false)
-  const url =
+  const [retryOriginal, setRetryOriginal] = useState(false)
+  const publicUrl =
     media.type === 'image' && media.bucket && media.storage_path
       ? getPublicMediaUrl(media.bucket, media.storage_path)
       : null
+  // Images are served through the transform endpoint at thumbnail width;
+  // videos/files keep their original object URL because the render endpoint
+  // cannot handle them.
+  const transformedUrl = publicUrl ? buildTransformedImageUrl(publicUrl, CARD_IMAGE_WIDTH) : null
+  const url = retryOriginal ? publicUrl : transformedUrl
   if (url && !failed) {
     return (
       <img
@@ -45,7 +52,16 @@ function MediaThumb({ media }: { media: AdminMedia }) {
         src={url}
         alt={media.original_name ?? ''}
         loading="lazy"
-        onError={() => setFailed(true)}
+        decoding="async"
+        onError={() => {
+          // A failed transform must fall back to the real object bytes before
+          // giving up, matching how the media library behaved before.
+          if (transformedUrl && url !== publicUrl) {
+            setRetryOriginal(true)
+          } else {
+            setFailed(true)
+          }
+        }}
       />
     )
   }

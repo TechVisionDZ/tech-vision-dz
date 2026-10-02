@@ -1,4 +1,9 @@
 import { supabase } from './client'
+import {
+  CARD_IMAGE_WIDTH,
+  buildTransformedImageUrl,
+  isTransformableImagePath,
+} from '../mediaUrl'
 
 export const MEDIA_BUCKET = 'media'
 
@@ -28,6 +33,26 @@ export function getPublicMediaUrl(
   }
   const { data } = supabase.storage.from(bucket).getPublicUrl(storagePath)
   return data.publicUrl
+}
+
+// Build the URL a browser should actually download for a raster image.
+//
+// Returns a Supabase-transformed derivative at the requested display width when
+// the object is a transformable image, and the untouched original object URL in
+// every other case (videos, pdf/zip downloads, unknown or malformed paths).
+// Either way the stored original is never modified, and callers that only need
+// to know whether a resolvable URL exists should keep using
+// `getPublicMediaUrl`.
+export function getPublicImageUrl(
+  bucket: string | null,
+  storagePath: string | null,
+  width: number = CARD_IMAGE_WIDTH,
+): string | null {
+  const publicUrl = getPublicMediaUrl(bucket, storagePath)
+  if (!publicUrl || !storagePath || !isTransformableImagePath(storagePath)) {
+    return publicUrl
+  }
+  return buildTransformedImageUrl(publicUrl, width)
 }
 
 // Store a file's bytes in the media bucket. The storage.objects INSERT policy

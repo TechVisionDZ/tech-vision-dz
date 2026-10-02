@@ -13,6 +13,7 @@ import {
 } from '../lib/supabase/queries'
 import { trackArticleView } from '../lib/viewTracker'
 import { mapPublicArticle } from '../lib/supabase/mappers'
+import { toOriginalObjectUrl } from '../lib/mediaUrl'
 import { usePageMeta } from '../lib/usePageMeta'
 import { useSite } from '../lib/site'
 import { newsArticleSchema, articleBreadcrumb } from '../lib/seo'
@@ -105,6 +106,15 @@ export function ArticlePage() {
     alternates.find((a) => a.languageCode === DEFAULT_LANGUAGE)?.slug ??
     article?.slug
 
+  // Social crawlers and the build-time OG prerenderer must always receive the
+  // original, untransformed object URL. `coverImage` is a display derivative for
+  // the page itself, so it is unwrapped back to the source object here; this is
+  // a no-op for external and placeholder URLs.
+  const ogImage =
+    article && /^https?:\/\//i.test(article.coverImage)
+      ? toOriginalObjectUrl(article.coverImage)
+      : undefined
+
   usePageMeta(
     article && rawArticle
       ? {
@@ -113,10 +123,7 @@ export function ArticlePage() {
           canonicalPath: sourceSlug ? `/article/${sourceSlug}/` : undefined,
           ogType: 'article',
           twitterCard: 'summary_large_image',
-          ogImage:
-            /^https?:\/\//i.test(article.coverImage)
-              ? article.coverImage
-              : undefined,
+          ogImage,
           languageCode: activeLanguage,
           alternates: alternates.map((a) => ({
             languageCode: a.languageCode,
@@ -129,10 +136,7 @@ export function ArticlePage() {
             newsArticleSchema({
               title: article.title,
               description: article.excerpt || undefined,
-              image:
-                /^https?:\/\//i.test(article.coverImage)
-                  ? article.coverImage
-                  : undefined,
+              image: ogImage,
               datePublished: article.publishedAt || undefined,
               authorName: article.author.name || undefined,
               authorUrl: article.author.slug

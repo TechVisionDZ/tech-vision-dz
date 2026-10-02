@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { onCoverImageError } from '../lib/coverPlaceholder'
+import { COVER_IMAGE_WIDTH, resizeTransformedImageUrl } from '../lib/mediaUrl'
 import { articleUrl } from '../lib/origin'
 import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { resolveAffiliateLinkById } from '../lib/supabase/queries'
@@ -255,7 +256,7 @@ export function ArticleView({ article }: ArticleViewProps) {
 
       <img
         className="article__cover"
-        src={article.coverImage}
+        src={resizeTransformedImageUrl(article.coverImage, COVER_IMAGE_WIDTH)}
         alt={article.title}
         onError={(e) => onCoverImageError(e, article.slug)}
       />

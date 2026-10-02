@@ -1,6 +1,6 @@
 import type { Article, Author, Category } from '../../types'
 import type { PublicArticle, PublicAuthor, PublicCategory } from './types'
-import { getPublicMediaUrl } from './storage'
+import { getPublicImageUrl } from './storage'
 import { coverPlaceholderUrl } from '../coverPlaceholder'
 
 export function mapPublicCategory(category: PublicCategory): Category {
@@ -27,7 +27,7 @@ export function mapPublicArticle(article: PublicArticle): Article {
   )
   const coverUrl =
     article.cover?.bucket && article.cover.storagePath
-      ? getPublicMediaUrl(article.cover.bucket, article.cover.storagePath)
+      ? getPublicImageUrl(article.cover.bucket, article.cover.storagePath)
       : null
   const placeholder = coverPlaceholderUrl(article.slug || article.id)
   return {
@@ -70,7 +70,7 @@ export function mapPublicArticle(article: PublicArticle): Article {
     affiliateLinkId: article.affiliateLinkId ?? null,
     downloadLink: article.downloadLink ?? null,
     gallery: (article.gallery ?? [])
-      .map((g) => getPublicMediaUrl(g.bucket, g.storagePath))
+      .map((g) => getPublicImageUrl(g.bucket, g.storagePath))
       .filter((url): url is string => url !== null),
   }
 }

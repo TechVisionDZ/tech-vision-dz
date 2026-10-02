@@ -1,3 +1,5 @@
+import { toOriginalObjectUrl } from './mediaUrl'
+
 const FALLBACK_SEED = 'tech-vision-dz'
 
 function svgPlaceholder(markup: string): string {
@@ -28,11 +30,26 @@ export function coverPlaceholderUrl(seed?: string | null): string {
 }
 
 // Shared handler: swap a broken/missing cover for the local placeholder.
+//
+// When the current src is a transformed Supabase derivative, the first failure
+// retries the untransformed original object. This keeps the pre-transform
+// behaviour intact (a transform outage degrades to the real image) and still
+// resolves to the placeholder if the object itself is missing. The marker
+// attribute guarantees the retry happens at most once, so a failing original
+// cannot loop.
 export function onCoverImageError(
   event: { currentTarget: HTMLImageElement },
   seed?: string | null,
 ): void {
   const img = event.currentTarget
+  if (img.dataset.mediaFallback !== 'original') {
+    const original = toOriginalObjectUrl(img.currentSrc || img.src)
+    if (original && original !== img.src) {
+      img.dataset.mediaFallback = 'original'
+      img.src = original
+      return
+    }
+  }
   const fallback = coverPlaceholderUrl(seed)
   if (img.src !== fallback) {
     img.src = fallback
