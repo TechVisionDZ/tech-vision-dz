@@ -16,10 +16,11 @@
 //   * Any URL that does not match the exact expected shape is returned
 //     unchanged, so placeholders (data: URIs), external URLs and legacy
 //     objects keep working exactly as before.
-//   * The `upscale`/`no_upscale` options are not supported by this project's
-//   Supabase configuration (verified: byte-identical output), so every width
-//     and format combination below was measured to be <= the original size
-//     across the live catalogue before being adopted.
+//   * `resize=contain` keeps the source aspect ratio and refuses to upscale; the
+//     `upscale`/`no_upscale`/`without_enlargement` options are ignored by this
+//     project's endpoint (verified: byte-identical output). Every width and
+//     format combination was measured against the live catalogue to be <= the
+//     original size before being adopted.
 
 const OBJECT_PUBLIC_SEGMENT = '/storage/v1/object/public/'
 const RENDER_IMAGE_SEGMENT = '/storage/v1/render/image/public/'
@@ -33,6 +34,31 @@ export const COVER_IMAGE_WIDTH = 1200
 // the only combination that never increased the byte size of any object.
 const TRANSFORM_FORMAT = 'webp'
 const TRANSFORM_QUALITY = 70
+
+// This Supabase project's Image Transformations endpoint does NOT preserve
+// aspect ratio when only `width` is supplied: it applies the requested width
+// and leaves `height` at the source's pixel value, producing a distorted image
+// (verified live: a 1080x720 source with width=640 returns 640x720).
+// The existing CSS containers use `object-fit: cover`, which then crops that
+// distorted result and users see a zoomed/squashed image.
+//
+// `resize=contain` asks the endpoint to scale the whole image inside the
+// requested box, so the aspect ratio is preserved on the server without the
+// client ever needing the source dimensions.
+//
+// Why not `width` + a client-computed `height`?
+//   * The public article RPC (migration 0068) returns only `bucket` +
+//     `storage_path`; it exposes no width/height.
+//   * `media.width` / `media.height` exist in the schema but are NULL for all
+//     495 image rows, so they cannot be relied on.
+//   * Deriving the ratio client-side would need either an extra origin request
+//     per image or a downloaded-original byte range probe, both of which
+//     defeat the egress saving this module exists to provide.
+//
+// `resize=contain` also never upscales: images narrower than the target width
+// come back at their original size (verified: 600x600 and 596x335 were
+// unchanged by width=640 and width=1200).
+const TRANSFORM_RESIZE = 'contain'
 
 // The media bucket's allowed_mime_types (migration 0041) allow exactly
 // jpeg/png/webp/avif, mp4/webm and pdf/zip, and both upload paths derive the
@@ -79,7 +105,8 @@ export function buildTransformedImageUrl(publicUrl: string, width: number): stri
   }
   return (
     `${publicUrl.replace(OBJECT_PUBLIC_SEGMENT, RENDER_IMAGE_SEGMENT)}` +
-    `?width=${width}&format=${TRANSFORM_FORMAT}&quality=${TRANSFORM_QUALITY}`
+    `?width=${width}&resize=${TRANSFORM_RESIZE}` +
+    `&format=${TRANSFORM_FORMAT}&quality=${TRANSFORM_QUALITY}`
   )
 }
 
