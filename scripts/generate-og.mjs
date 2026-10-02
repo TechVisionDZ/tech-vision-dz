@@ -97,8 +97,12 @@ const FALLBACK_IMAGE_WIDTH = 512
 const FALLBACK_IMAGE_HEIGHT = 512
 const FALLBACK_IMAGE_TYPE = 'image/png'
 
+// Site-wide description used only as the final fallback in pickDescription when
+// an article has no meta description, excerpt, or readable body text. Bilingual
+// (Arabic + English) on purpose; this is a description of the site itself, not a
+// statement about which languages the site publishes content in.
 const SITE_DESCRIPTION =
-  'منصة إخبارية تقنية جزائرية تغطي آخر أخبار التكنولوجيا والذكاء الاصطناعي والشركات الناشئة.'
+  'منصة متخصصة في عالم التكنولوجيا والذكاء الاصطناعي، تقدم محتوى حول أحدث الأجهزة، البرمجيات، الابتكارات والتسريبات. | A technology-focused platform covering the latest in technology, artificial intelligence, devices, software, innovations, leaks, and upcoming technologies.'
 
 // og:description / meta description limits. Open Graph descriptions are
 // typically truncated around 200 characters; staying shorter avoids awkward

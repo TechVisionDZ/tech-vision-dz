@@ -5,7 +5,7 @@ export const site = {
   name: 'TECH VISION DZ',
   tagline: 'رؤية تقنية لمستقبل الجزائر',
   description:
-    'منصة إخبارية تقنية جزائرية تغطي آخر أخبار التكنولوجيا والذكاء الاصطناعي والشركات الناشئة.',
+    'منصة متخصصة في عالم التكنولوجيا والذكاء الاصطناعي، تقدم محتوى حول أحدث الأجهزة، البرمجيات، الابتكارات والتسريبات. | A technology-focused platform covering the latest in technology, artificial intelligence, devices, software, innovations, leaks, and upcoming technologies.',
   locale: 'ar-DZ',
   dir: 'rtl' as const,
 }

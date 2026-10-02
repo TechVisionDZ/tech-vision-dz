@@ -1,6 +1,6 @@
 # TECH VISION DZ
 
-Arabic-first technology news platform for Algeria and the wider Arab market, built with React + TypeScript + Vite and backed by Supabase.
+Technology-focused platform covering the latest in technology, artificial intelligence, devices, software, innovations, leaks, and upcoming technologies — published for Algeria and the wider Arab market. Built with React + TypeScript + Vite and backed by Supabase.
 
 ## Overview
 

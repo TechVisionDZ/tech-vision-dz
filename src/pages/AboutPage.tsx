@@ -13,7 +13,7 @@ export function AboutPage() {
   usePageMeta({
     title: 'حول',
     description:
-      'تعرف على TECH VISION DZ، منصة إخبارية تقنية جزائرية تغطي التكنولوجيا والذكاء الاصطناعي والشركات الناشئة.',
+      'منصة متخصصة في عالم التكنولوجيا والذكاء الاصطناعي، تقدم محتوى حول أحدث الأجهزة، البرمجيات، الابتكارات والتسريبات. | A technology-focused platform covering the latest in technology, artificial intelligence, devices, software, innovations, leaks, and upcoming technologies.',
     canonicalPath: '/about',
   })
 
@@ -29,9 +29,9 @@ export function AboutPage() {
       ) : (
         <>
           <p>
-            TECH VISION DZ منصة إخبارية تقنية جزائرية تهدف إلى تقديم محتوى
-            متخصص حول التكنولوجيا والذكاء الاصطناعي والشركات الناشئة باللغة
-            العربية.
+            TECH VISION DZ منصة متخصصة في عالم التكنولوجيا والذكاء الاصطناعي،
+            تقدم محتوى حول أحدث الأجهزة، البرمجيات، الابتكارات والتسريبات،
+            وتغطي أحدث التطورات العالمية في هذا المجال.
           </p>
           <p>
             نؤمن أن التكنولوجيا أداة للتمكين والتنمية، ونعمل على توثيق نبض
