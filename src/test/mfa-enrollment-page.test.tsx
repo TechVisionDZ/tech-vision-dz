@@ -12,6 +12,10 @@ const {
   verifyMfaChallengeMock,
   unenrollMfaMock,
   updatePasswordMock,
+  getUserPasskeysMock,
+  registerUserPasskeyMock,
+  renameUserPasskeyMock,
+  deleteUserPasskeyMock,
 } = vi.hoisted(() => ({
   getUserMfaEnabledMock: vi.fn(),
   getMfaFactorsMock: vi.fn(),
@@ -19,6 +23,10 @@ const {
   verifyMfaChallengeMock: vi.fn(),
   unenrollMfaMock: vi.fn(),
   updatePasswordMock: vi.fn(),
+  getUserPasskeysMock: vi.fn(),
+  registerUserPasskeyMock: vi.fn(),
+  renameUserPasskeyMock: vi.fn(),
+  deleteUserPasskeyMock: vi.fn(),
 }))
 
 vi.mock('../lib/user-auth', () => ({
@@ -29,6 +37,13 @@ vi.mock('../lib/user-auth', () => ({
     verifyMfaChallengeMock(...args),
   unenrollMfa: (...args: unknown[]) => unenrollMfaMock(...args),
   updatePassword: (...args: unknown[]) => updatePasswordMock(...args),
+  getUserPasskeys: (...args: unknown[]) => getUserPasskeysMock(...args),
+  registerUserPasskey: (...args: unknown[]) =>
+    registerUserPasskeyMock(...args),
+  renameUserPasskey: (...args: unknown[]) =>
+    renameUserPasskeyMock(...args),
+  deleteUserPasskey: (...args: unknown[]) =>
+    deleteUserPasskeyMock(...args),
 }))
 
 // ---------------------------------------------------------------------------
@@ -98,6 +113,55 @@ describe('AccountSecurityPage — forced MFA enrollment', () => {
     getMfaFactorsMock.mockResolvedValue([])
     unenrollMfaMock.mockResolvedValue({ ok: true, error: null })
     updatePasswordMock.mockResolvedValue({ ok: true, error: null })
+    getUserPasskeysMock.mockResolvedValue({ passkeys: [], error: null })
+    registerUserPasskeyMock.mockResolvedValue({
+      ok: true,
+      message: 'تمت إضافة مفتاح المرور.',
+      error: null,
+    })
+    renameUserPasskeyMock.mockResolvedValue({ ok: true, error: null })
+    deleteUserPasskeyMock.mockResolvedValue({ ok: true, error: null })
+  })
+
+  it('adds a passkey using the optional friendly name', async () => {
+    renderPage({ pathname: '/account/security' })
+
+    const addButton = screen.getByRole('button', { name: 'إضافة مفتاح مرور' })
+    await waitFor(() => expect(addButton).toBeEnabled())
+    fireEvent.change(
+      screen.getByLabelText('اسم مفتاح المرور (اختياري)'),
+      { target: { value: 'الحاسوب الشخصي' } },
+    )
+    fireEvent.click(addButton)
+
+    await waitFor(() => {
+      expect(registerUserPasskeyMock).toHaveBeenCalledWith('الحاسوب الشخصي')
+      expect(screen.getByText('تمت إضافة مفتاح المرور.')).toBeInTheDocument()
+    })
+  })
+
+  it('requires an explicit confirmation before deleting a passkey', async () => {
+    const passkey = {
+      id: 'passkey-1',
+      friendlyName: 'الحاسوب الشخصي',
+      createdAt: '2026-01-01T00:00:00Z',
+      lastUsedAt: null,
+    }
+    getUserPasskeysMock.mockResolvedValue({ passkeys: [passkey], error: null })
+
+    renderPage({ pathname: '/account/security' })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'إزالة مفتاح المرور' }),
+    )
+    expect(deleteUserPasskeyMock).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الإزالة' }))
+
+    await waitFor(() => {
+      expect(deleteUserPasskeyMock).toHaveBeenCalledWith('passkey-1')
+      expect(screen.getByText('تمت إزالة مفتاح المرور.')).toBeInTheDocument()
+    })
   })
 
   it('explains that MFA enrollment is required when the admin is sent from the admin area', () => {
@@ -143,7 +207,7 @@ describe('AccountSecurityPage — forced MFA enrollment', () => {
       ).toBeInTheDocument()
     })
 
-    fireEvent.change(screen.getByRole('textbox'), {
+    fireEvent.change(screen.getByLabelText('رمز التحقق'), {
       target: { value: '123456' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد التفعيل' }))
@@ -174,7 +238,7 @@ describe('AccountSecurityPage — forced MFA enrollment', () => {
       ).toBeInTheDocument()
     })
 
-    fireEvent.change(screen.getByRole('textbox'), {
+    fireEvent.change(screen.getByLabelText('رمز التحقق'), {
       target: { value: '123456' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد التفعيل' }))
@@ -209,7 +273,7 @@ describe('AccountSecurityPage — forced MFA enrollment', () => {
       ).toBeInTheDocument()
     })
 
-    fireEvent.change(screen.getByRole('textbox'), {
+    fireEvent.change(screen.getByLabelText('رمز التحقق'), {
       target: { value: '123456' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد التفعيل' }))

@@ -143,6 +143,169 @@ export async function updateOwnAvatarUrl(avatarUrl: string | null): Promise<void
   }
 }
 
+export interface UserPasskey {
+  id: string
+  friendlyName: string | null
+  createdAt: string
+  lastUsedAt: string | null
+}
+
+function getPasskeyErrorMessage(error: unknown, fallback: string): string {
+  let name = ''
+  let message = ''
+  let code = ''
+
+  if (error instanceof Error) {
+    name = error.name
+    message = error.message
+    if ('code' in error && typeof error.code === 'string') {
+      code = error.code
+    }
+  } else if (typeof error === 'object' && error !== null) {
+    const details = error as {
+      name?: unknown
+      message?: unknown
+      code?: unknown
+    }
+    if (typeof details.name === 'string') name = details.name
+    if (typeof details.message === 'string') message = details.message
+    if (typeof details.code === 'string') code = details.code
+  }
+
+  const details = `${name} ${message} ${code}`.toLowerCase()
+  if (
+    name === 'NotAllowedError' ||
+    name === 'AbortError' ||
+    code === 'ERROR_CEREMONY_ABORTED'
+  ) {
+    return 'تم إلغاء إعداد مفتاح المرور. يمكنك المحاولة مجدداً.'
+  }
+  if (
+    name === 'InvalidStateError' ||
+    code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED' ||
+    /already (exists|registered)|duplicate|previously registered/.test(details)
+  ) {
+    return 'هذا المفتاح مسجل بالفعل في حسابك.'
+  }
+  if (/browser does not support webauthn|not supported|unsupported/.test(details)) {
+    return 'هذا المتصفح أو الجهاز لا يدعم مفاتيح المرور.'
+  }
+  return fallback
+}
+
+export async function getUserPasskeys(): Promise<{
+  passkeys: UserPasskey[]
+  error: string | null
+}> {
+  try {
+    const { data, error } = await supabase.auth.passkey.list()
+    if (error || !data) {
+      return { passkeys: [], error: 'تعذر تحميل مفاتيح المرور.' }
+    }
+    return {
+      passkeys: data.map((passkey) => ({
+        id: passkey.id,
+        friendlyName: passkey.friendly_name ?? null,
+        createdAt: passkey.created_at,
+        lastUsedAt: passkey.last_used_at ?? null,
+      })),
+      error: null,
+    }
+  } catch {
+    return { passkeys: [], error: 'تعذر تحميل مفاتيح المرور.' }
+  }
+}
+
+export async function registerUserPasskey(friendlyName: string): Promise<{
+  ok: boolean
+  message: string | null
+  error: string | null
+}> {
+  let registration: Awaited<ReturnType<typeof supabase.auth.registerPasskey>>
+  try {
+    registration = await supabase.auth.registerPasskey()
+  } catch (registrationError) {
+    return {
+      ok: false,
+      message: null,
+      error: getPasskeyErrorMessage(
+        registrationError,
+        'تعذر إضافة مفتاح المرور. تحقق من اتصالك وحاول مجدداً.',
+      ),
+    }
+  }
+  const { data, error } = registration
+  if (error || !data) {
+    return {
+      ok: false,
+      message: null,
+      error: getPasskeyErrorMessage(
+        error,
+        'تعذر إضافة مفتاح المرور. تحقق من اتصالك وحاول مجدداً.',
+      ),
+    }
+  }
+
+  const name = friendlyName.trim()
+  if (name) {
+    try {
+      const { error: updateError } = await supabase.auth.passkey.update({
+        passkeyId: data.id,
+        friendlyName: name,
+      })
+      if (updateError) {
+        return {
+          ok: true,
+          message: 'تمت إضافة مفتاح المرور، لكن تعذر حفظ اسمه. يمكنك تعديله لاحقاً.',
+          error: null,
+        }
+      }
+    } catch {
+      return {
+        ok: true,
+        message: 'تمت إضافة مفتاح المرور، لكن تعذر حفظ اسمه. يمكنك تعديله لاحقاً.',
+        error: null,
+      }
+    }
+  }
+
+  return { ok: true, message: 'تمت إضافة مفتاح المرور.', error: null }
+}
+
+export async function renameUserPasskey(
+  passkeyId: string,
+  friendlyName: string,
+): Promise<{ ok: boolean; error: string | null }> {
+  const name = friendlyName.trim()
+  if (!name || name.length > 120) {
+    return { ok: false, error: 'أدخل اسماً لا يتجاوز 120 حرفاً.' }
+  }
+  try {
+    const { error } = await supabase.auth.passkey.update({
+      passkeyId,
+      friendlyName: name,
+    })
+    return error
+      ? { ok: false, error: 'تعذر تحديث اسم مفتاح المرور.' }
+      : { ok: true, error: null }
+  } catch {
+    return { ok: false, error: 'تعذر تحديث اسم مفتاح المرور.' }
+  }
+}
+
+export async function deleteUserPasskey(
+  passkeyId: string,
+): Promise<{ ok: boolean; error: string | null }> {
+  try {
+    const { error } = await supabase.auth.passkey.delete({ passkeyId })
+    return error
+      ? { ok: false, error: 'تعذر إزالة مفتاح المرور. حاول مرة أخرى.' }
+      : { ok: true, error: null }
+  } catch {
+    return { ok: false, error: 'تعذر إزالة مفتاح المرور. حاول مرة أخرى.' }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // MFA (TOTP / authenticator apps)
 // ---------------------------------------------------------------------------

@@ -7,6 +7,11 @@ import {
   verifyMfaChallenge,
   unenrollMfa,
   updatePassword,
+  getUserPasskeys,
+  registerUserPasskey,
+  renameUserPasskey,
+  deleteUserPasskey,
+  type UserPasskey,
 } from '../../lib/user-auth'
 import { isValidPassword } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
@@ -59,6 +64,20 @@ export function AccountSecurityPage() {
   const [verifyCode, setVerifyCode] = useState('')
   const [mfaMsg, setMfaMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
+  const [passkeys, setPasskeys] = useState<UserPasskey[]>([])
+  const [passkeyNames, setPasskeyNames] = useState<Record<string, string>>({})
+  const [loadingPasskeys, setLoadingPasskeys] = useState(true)
+  const [passkeyLoadError, setPasskeyLoadError] = useState(false)
+  const [addingPasskey, setAddingPasskey] = useState(false)
+  const [newPasskeyName, setNewPasskeyName] = useState('')
+  const [savingPasskeyId, setSavingPasskeyId] = useState<string | null>(null)
+  const [deletingPasskeyId, setDeletingPasskeyId] = useState<string | null>(null)
+  const [confirmDeletePasskeyId, setConfirmDeletePasskeyId] = useState<string | null>(null)
+  const [passkeyMsg, setPasskeyMsg] = useState<{
+    type: 'success' | 'error'
+    text: string
+  } | null>(null)
+
   async function fetchMfaState() {
     const [enabled, list] = await Promise.all([
       getUserMfaEnabled(),
@@ -74,20 +93,123 @@ export function AccountSecurityPage() {
     setLoadingMfa(false)
   }
 
+  async function refreshPasskeys(): Promise<boolean> {
+    const result = await getUserPasskeys()
+    if (result.error) {
+      setPasskeyLoadError(true)
+      setPasskeyMsg({ type: 'error', text: result.error })
+      return false
+    }
+    setPasskeyLoadError(false)
+    setPasskeys(result.passkeys)
+    setPasskeyNames(
+      Object.fromEntries(
+        result.passkeys.map((passkey) => [
+          passkey.id,
+          passkey.friendlyName ?? '',
+        ]),
+      ),
+    )
+    return true
+  }
+
   useEffect(() => {
     let active = true
     async function load() {
-      const { enabled, list } = await fetchMfaState()
+      const [mfaState, passkeyState] = await Promise.all([
+        fetchMfaState(),
+        getUserPasskeys(),
+      ])
       if (!active) return
-      setMfaEnabled(enabled)
-      setFactors(list)
+      setMfaEnabled(mfaState.enabled)
+      setFactors(mfaState.list)
       setLoadingMfa(false)
+      setPasskeys(passkeyState.passkeys)
+      setPasskeyLoadError(passkeyState.error !== null)
+      setPasskeyNames(
+        Object.fromEntries(
+          passkeyState.passkeys.map((passkey) => [
+            passkey.id,
+            passkey.friendlyName ?? '',
+          ]),
+        ),
+      )
+      if (passkeyState.error) {
+        setPasskeyMsg({ type: 'error', text: passkeyState.error })
+      }
+      setLoadingPasskeys(false)
     }
     void load()
     return () => {
       active = false
     }
   }, [])
+
+  async function handleAddPasskey() {
+    setAddingPasskey(true)
+    setPasskeyMsg(null)
+    const result = await registerUserPasskey(newPasskeyName)
+    if (!result.ok) {
+      setPasskeyMsg({
+        type: 'error',
+        text: result.error ?? 'تعذر إضافة مفتاح المرور.',
+      })
+      setAddingPasskey(false)
+      return
+    }
+    setNewPasskeyName('')
+    const refreshed = await refreshPasskeys()
+    if (refreshed) {
+      setPasskeyMsg({
+        type: 'success',
+        text: result.message ?? 'تمت إضافة مفتاح المرور.',
+      })
+    }
+    setAddingPasskey(false)
+  }
+
+  async function handleRenamePasskey(passkeyId: string) {
+    setSavingPasskeyId(passkeyId)
+    setPasskeyMsg(null)
+    const result = await renameUserPasskey(
+      passkeyId,
+      passkeyNames[passkeyId] ?? '',
+    )
+    if (!result.ok) {
+      setPasskeyMsg({
+        type: 'error',
+        text: result.error ?? 'تعذر تحديث اسم مفتاح المرور.',
+      })
+      setSavingPasskeyId(null)
+      return
+    }
+    const refreshed = await refreshPasskeys()
+    if (refreshed) {
+      setPasskeyMsg({ type: 'success', text: 'تم تحديث اسم مفتاح المرور.' })
+    }
+    setSavingPasskeyId(null)
+  }
+
+  async function handleDeletePasskey(passkeyId: string) {
+    setDeletingPasskeyId(passkeyId)
+    setPasskeyMsg(null)
+    const result = await deleteUserPasskey(passkeyId)
+    if (!result.ok) {
+      setPasskeyMsg({
+        type: 'error',
+        text: result.error ?? 'تعذر إزالة مفتاح المرور.',
+      })
+      setDeletingPasskeyId(null)
+      setConfirmDeletePasskeyId(null)
+      return
+    }
+    const refreshed = await refreshPasskeys()
+    if (refreshed) {
+      setPasskeyMsg({ type: 'success', text: 'تمت إزالة مفتاح المرور.' })
+    }
+    setDeletingPasskeyId(null)
+    setConfirmDeletePasskeyId(null)
+  }
 
   async function handleChangePassword() {
     if (!isValidPassword(password)) {
@@ -211,6 +333,133 @@ export function AccountSecurityPage() {
             {savingPass ? 'جاري الحفظ...' : 'تحديث كلمة المرور'}
           </button>
         </div>
+      </section>
+
+      <section className="account-card">
+        <h2 className="account-card__title">مفاتيح المرور (Passkeys)</h2>
+        <p className="account-note">
+          أضف مفتاح مرور لاستخدامه في تسجيل الدخول مستقبلاً.
+        </p>
+
+        {passkeyMsg && (
+          <p
+            className={`auth-form__message auth-form__message--${passkeyMsg.type}`}
+            role={passkeyMsg.type === 'error' ? 'alert' : 'status'}
+          >
+            {passkeyMsg.text}
+          </p>
+        )}
+
+        <label className="auth-field">
+          <span className="auth-field__label">اسم مفتاح المرور (اختياري)</span>
+          <input
+            type="text"
+            autoComplete="off"
+            maxLength={120}
+            value={newPasskeyName}
+            onChange={(event) => setNewPasskeyName(event.target.value)}
+            className="auth-field__input"
+            placeholder="مثال: الحاسوب الشخصي"
+          />
+        </label>
+        <div className="account-card__actions">
+          <button
+            type="button"
+            className="button button--primary auth-form__submit"
+            onClick={() => void handleAddPasskey()}
+            disabled={addingPasskey || loadingPasskeys}
+          >
+            {addingPasskey ? 'جاري إضافة مفتاح المرور...' : 'إضافة مفتاح مرور'}
+          </button>
+        </div>
+
+        {loadingPasskeys ? (
+          <p className="empty-state">جاري تحميل مفاتيح المرور...</p>
+        ) : passkeyLoadError ? (
+          <p className="account-note">تعذر تحميل مفاتيح المرور.</p>
+        ) : passkeys.length === 0 ? (
+          <p className="account-note">لا توجد مفاتيح مرور مسجلة على حسابك.</p>
+        ) : (
+          <ul className="saved-list">
+            {passkeys.map((passkey) => (
+              <li key={passkey.id} className="saved-item saved-item--static">
+                <div>
+                  <label className="auth-field">
+                    <span className="auth-field__label">اسم مفتاح المرور</span>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      maxLength={120}
+                      value={passkeyNames[passkey.id] ?? ''}
+                      onChange={(event) =>
+                        setPasskeyNames((names) => ({
+                          ...names,
+                          [passkey.id]: event.target.value,
+                        }))
+                      }
+                      className="auth-field__input"
+                      aria-label={`اسم مفتاح المرور ${passkey.friendlyName ?? ''}`}
+                    />
+                  </label>
+                  <p className="account-note">
+                    تاريخ الإضافة: {new Date(passkey.createdAt).toLocaleDateString('ar-DZ')}
+                    {passkey.lastUsedAt &&
+                      ` — آخر استخدام: ${new Date(passkey.lastUsedAt).toLocaleDateString('ar-DZ')}`}
+                  </p>
+                </div>
+                <div className="account-card__actions">
+                  <button
+                    type="button"
+                    className="button button--ghost button--sm"
+                    onClick={() => void handleRenamePasskey(passkey.id)}
+                    disabled={
+                      savingPasskeyId !== null ||
+                      deletingPasskeyId !== null ||
+                      (passkeyNames[passkey.id] ?? '').trim() ===
+                        (passkey.friendlyName ?? '')
+                    }
+                  >
+                    {savingPasskeyId === passkey.id ? 'جاري الحفظ...' : 'حفظ الاسم'}
+                  </button>
+                  {confirmDeletePasskeyId === passkey.id ? (
+                    <>
+                      <span role="alert">هل تريد إزالة مفتاح المرور هذا؟</span>
+                      <button
+                        type="button"
+                        className="button button--ghost button--sm"
+                        onClick={() => void handleDeletePasskey(passkey.id)}
+                        disabled={deletingPasskeyId !== null}
+                      >
+                        {deletingPasskeyId === passkey.id
+                          ? 'جاري الإزالة...'
+                          : 'تأكيد الإزالة'}
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--ghost button--sm"
+                        onClick={() => setConfirmDeletePasskeyId(null)}
+                        disabled={deletingPasskeyId !== null}
+                      >
+                        إلغاء
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="button button--ghost button--sm"
+                      onClick={() => setConfirmDeletePasskeyId(passkey.id)}
+                      disabled={
+                        savingPasskeyId !== null || deletingPasskeyId !== null
+                      }
+                    >
+                      إزالة مفتاح المرور
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="account-card">

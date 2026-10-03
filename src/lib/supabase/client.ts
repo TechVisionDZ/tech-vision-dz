@@ -43,7 +43,11 @@ function createMissingSupabaseClient(): SupabaseClient {
 }
 
 export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabasePublishableKey)
+  ? createClient(supabaseUrl, supabasePublishableKey, {
+      auth: {
+        experimental: { passkey: true },
+      },
+    })
   : createMissingSupabaseClient()
 
 export function getSupabaseClient(): SupabaseClient {
