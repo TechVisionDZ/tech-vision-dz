@@ -3,14 +3,8 @@ import { useEffect } from 'react'
 const ADSTER_SCRIPT_SRC = 'https://bauval.org/21/36177bdf1eecc321c02ccbb89be0faf3'
 const ADSTER_CONTAINER_ID = 'container-36177bdf1eecc321c02ccbb89be0faf3'
 
-let scriptLoaded = false
-
 export function AdsterraNativeBanner() {
   useEffect(() => {
-    if (scriptLoaded) {
-      return
-    }
-
     const container = document.getElementById(ADSTER_CONTAINER_ID)
     if (!container) {
       return
@@ -19,7 +13,6 @@ export function AdsterraNativeBanner() {
     const selector = `script[src="${ADSTER_SCRIPT_SRC}"]`
     const existingScript = document.querySelector(selector)
     if (existingScript) {
-      scriptLoaded = true
       return
     }
 
@@ -29,8 +22,6 @@ export function AdsterraNativeBanner() {
     scriptEl.setAttribute('data-cfasync', 'false')
 
     container.parentNode?.insertBefore(scriptEl, container)
-
-    scriptLoaded = true
 
     return () => {}
   }, [])
