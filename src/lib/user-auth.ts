@@ -150,7 +150,11 @@ export interface UserPasskey {
   lastUsedAt: string | null
 }
 
-function getPasskeyErrorMessage(error: unknown, fallback: string): string {
+function getPasskeyErrorDetails(error: unknown): {
+  name: string
+  message: string
+  code: string
+} {
   let name = ''
   let message = ''
   let code = ''
@@ -172,6 +176,11 @@ function getPasskeyErrorMessage(error: unknown, fallback: string): string {
     if (typeof details.code === 'string') code = details.code
   }
 
+  return { name, message, code }
+}
+
+function getPasskeyErrorMessage(error: unknown, fallback: string): string {
+  const { name, message, code } = getPasskeyErrorDetails(error)
   const details = `${name} ${message} ${code}`.toLowerCase()
   if (
     name === 'NotAllowedError' ||
@@ -179,6 +188,13 @@ function getPasskeyErrorMessage(error: unknown, fallback: string): string {
     code === 'ERROR_CEREMONY_ABORTED'
   ) {
     return 'تم إلغاء إعداد مفتاح المرور. يمكنك المحاولة مجدداً.'
+  }
+  if (
+    name === 'SecurityError' ||
+    code === 'ERROR_INVALID_RP_ID' ||
+    code === 'ERROR_INVALID_DOMAIN'
+  ) {
+    return 'تعذر استخدام مفاتيح المرور من هذا النطاق. افتح الموقع على techvisiondz.com.'
   }
   if (
     name === 'InvalidStateError' ||
@@ -191,6 +207,53 @@ function getPasskeyErrorMessage(error: unknown, fallback: string): string {
     return 'هذا المتصفح أو الجهاز لا يدعم مفاتيح المرور.'
   }
   return fallback
+}
+
+function getPasskeySignInErrorMessage(error: unknown): string {
+  const { name, message, code } = getPasskeyErrorDetails(error)
+  const details = `${name} ${message} ${code}`.toLowerCase()
+  if (name === 'NotAllowedError' || name === 'AbortError') {
+    return 'لم يتم العثور على مفتاح مرور مطابق أو تم إلغاء الطلب. حاول مجدداً أو استخدم طريقة أخرى.'
+  }
+  if (
+    name === 'SecurityError' ||
+    code === 'ERROR_INVALID_RP_ID' ||
+    code === 'ERROR_INVALID_DOMAIN'
+  ) {
+    return 'تعذر استخدام مفاتيح المرور من هذا النطاق. افتح الموقع على techvisiondz.com.'
+  }
+  if (/browser does not support webauthn|not supported|unsupported/.test(details)) {
+    return 'هذا المتصفح أو الجهاز لا يدعم مفاتيح المرور.'
+  }
+  if (
+    /passkey_not_found|no matching passkey|no passkey|no credentials|credential.*not found|passkey.*not found/.test(
+      details,
+    )
+  ) {
+    return 'لا يوجد مفتاح مرور مطابق لهذا الحساب. استخدم طريقة تسجيل دخول أخرى.'
+  }
+  return 'تعذر تسجيل الدخول بمفتاح المرور. حاول مجدداً أو استخدم طريقة أخرى.'
+}
+
+export async function signInWithPasskey(): Promise<{
+  ok: boolean
+  error: string | null
+}> {
+  try {
+    const { data, error } = await supabase.auth.signInWithPasskey()
+    if (error) {
+      return { ok: false, error: getPasskeySignInErrorMessage(error) }
+    }
+    if (!data?.session) {
+      return {
+        ok: false,
+        error: 'تعذر تسجيل الدخول بمفتاح المرور. حاول مجدداً أو استخدم طريقة أخرى.',
+      }
+    }
+    return { ok: true, error: null }
+  } catch (error) {
+    return { ok: false, error: getPasskeySignInErrorMessage(error) }
+  }
 }
 
 export async function getUserPasskeys(): Promise<{

@@ -2,7 +2,11 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../lib/auth-context'
 import { resolveLoginDestination, resolveRedirectDestination } from '../../lib/auth-aal'
-import { loginUser, signInWithGoogle } from '../../lib/user-auth'
+import {
+  loginUser,
+  signInWithGoogle,
+  signInWithPasskey,
+} from '../../lib/user-auth'
 import { validateLogin } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
 import type { SocialProvider } from '../../lib/user-auth'
@@ -16,6 +20,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [socialPending, setSocialPending] = useState<SocialProvider | null>(null)
+  const [passkeyPending, setPasskeyPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const from = useMemo(
@@ -78,6 +83,21 @@ export function LoginPage() {
     }
   }
 
+  async function handlePasskey() {
+    setError(null)
+    setPasskeyPending(true)
+    try {
+      const result = await signInWithPasskey()
+      if (!result.ok) {
+        setError(result.error ?? 'تعذر تسجيل الدخول بمفتاح المرور.')
+      }
+      // On success the SDK updates the standard Supabase session. The auth
+      // context and existing redirect/MFA guards then handle navigation.
+    } finally {
+      setPasskeyPending(false)
+    }
+  }
+
   return (
     <div className="page-section">
       <div className="container container--narrow">
@@ -119,7 +139,7 @@ export function LoginPage() {
             <button
               type="submit"
               className="button button--primary auth-form__submit"
-              disabled={submitting}
+              disabled={submitting || socialPending !== null || passkeyPending}
             >
               {submitting ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}
             </button>
@@ -134,7 +154,7 @@ export function LoginPage() {
               type="button"
               className="button button--secondary auth-social"
               onClick={() => void handleSocial()}
-              disabled={socialPending !== null || submitting}
+              disabled={socialPending !== null || submitting || passkeyPending}
             >
               <svg className="auth-social__icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -154,7 +174,19 @@ export function LoginPage() {
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"
                 />
               </svg>
-              {socialPending === 'google' ? 'جاري التوجيه إلى Google...' : 'المتابعة باستخدام Google'}
+              {socialPending === 'google'
+                ? 'جاري التوجيه إلى Google...'
+                : 'المتابعة باستخدام Google'}
+            </button>
+            <button
+              type="button"
+              className="button button--secondary auth-social"
+              onClick={() => void handlePasskey()}
+              disabled={passkeyPending || submitting || socialPending !== null}
+            >
+              {passkeyPending
+                ? 'جاري التحقق بمفتاح المرور...'
+                : 'تسجيل الدخول باستخدام مفتاح المرور'}
             </button>
           </div>
 

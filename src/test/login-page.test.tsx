@@ -1,10 +1,20 @@
-import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { LoginPage } from '../pages/auth/LoginPage'
 import { resolveLoginDestination } from '../lib/auth-aal'
 import { AuthContext, type AuthState } from '../lib/auth-context'
+
+const { passkeySignInMock } = vi.hoisted(() => ({
+  passkeySignInMock: vi.fn(),
+}))
+
+vi.mock('../lib/user-auth', () => ({
+  loginUser: vi.fn(),
+  signInWithGoogle: vi.fn(),
+  signInWithPasskey: (...args: unknown[]) => passkeySignInMock(...args),
+}))
 
 function makeSession(): Session {
   return {
@@ -102,6 +112,79 @@ describe('LoginPage redirects', () => {
     renderPage(makeState({ session: null }))
     expect(screen.getByRole('heading', { name: 'تسجيل الدخول' })).toBeInTheDocument()
     expect(screen.queryByText('ACCOUNT_OVERVIEW')).not.toBeInTheDocument()
+  })
+})
+
+describe('LoginPage Passkey sign-in', () => {
+  beforeEach(() => {
+    passkeySignInMock.mockReset()
+  })
+
+  it('keeps password and Google sign-in available alongside Passkeys', () => {
+    renderPage(makeState({ session: null }))
+
+    expect(
+      screen.getByRole('button', { name: 'تسجيل الدخول باستخدام مفتاح المرور' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /المتابعة باستخدام Google/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows a pending state while the Passkey flow is in progress', async () => {
+    let finishSignIn: (result: { ok: boolean; error: string | null }) => void =
+      () => {}
+    passkeySignInMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishSignIn = resolve
+        }),
+    )
+    renderPage(makeState({ session: null }))
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'تسجيل الدخول باستخدام مفتاح المرور',
+      }),
+    )
+    expect(
+      screen.getByRole('button', { name: 'جاري التحقق بمفتاح المرور...' }),
+    ).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeDisabled()
+
+    finishSignIn({ ok: true, error: null })
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', {
+          name: 'تسجيل الدخول باستخدام مفتاح المرور',
+        }),
+      ).toBeEnabled()
+    })
+  })
+
+  it('shows Passkey errors and keeps existing login methods available', async () => {
+    passkeySignInMock.mockResolvedValue({
+      ok: false,
+      error: 'لم يتم العثور على مفتاح مرور مطابق أو تم إلغاء الطلب.',
+    })
+    renderPage(makeState({ session: null }))
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'تسجيل الدخول باستخدام مفتاح المرور',
+      }),
+    )
+
+    expect(
+      await screen.findByText(
+        'لم يتم العثور على مفتاح مرور مطابق أو تم إلغاء الطلب.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeEnabled()
+    expect(
+      screen.getByRole('button', { name: /المتابعة باستخدام Google/ }),
+    ).toBeEnabled()
   })
 })
 
