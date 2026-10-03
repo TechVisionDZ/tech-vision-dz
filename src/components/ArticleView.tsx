@@ -11,6 +11,7 @@ import { SaveButton } from './SaveButton'
 import { AffiliateDisclosure } from './AffiliateDisclosure'
 import { EmbedBlock } from './EmbedBlock'
 import { parseArticleLines, youtubeVideoId } from '../lib/embeds/parse'
+import { AdsterraNativeBanner } from './AdsterraNativeBanner'
 
 interface ArticleViewProps {
   article: Article
@@ -277,6 +278,8 @@ export function ArticleView({ article }: ArticleViewProps) {
           return <p key={index}>{block.text}</p>
         })}
       </div>
+
+      <AdsterraNativeBanner />
 
       {article.software ? (
         <ArticleSoftware
