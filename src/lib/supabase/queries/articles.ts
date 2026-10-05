@@ -1,5 +1,6 @@
 import { supabase } from '../client'
 import type {
+  ArticleCardRowWithRelations,
   ArticleRowWithRelations,
   PublicArticle,
   PublicArticleSoftware,
@@ -77,6 +78,58 @@ const articleSelect = `
     media (
       id,
       type,
+      storage_path,
+      bucket,
+      alt_text
+    )
+  )
+`
+
+// Lean projection for the article-card / listing reads (homepage feeds, news
+// pagination, featured rail). ArticleCard renders only a localized
+// title/excerpt/slug, the category label, the author name+slug, the reading
+// time, the cover image and the video play badge — so everything the full
+// `articleSelect` carries for the detail view is dead weight here: article body
+// HTML, seo_title/meta_description/keywords, the tag relation, the download /
+// software / affiliate columns, and author bio / category description.
+//
+// `video_url` and the video-role media row are deliberately kept: ArticleCard
+// renders a play badge for both embed and uploaded videos. `published_at` stays
+// because it drives the feed ordering and the `count: 'exact'` pagination
+// window; `featured` is a single boolean that is part of the public DTO.
+const articleCardSelect = `
+  id,
+  featured,
+  published_at,
+  reading_time_minutes,
+  video_url,
+  article_translations (
+    language_code,
+    title,
+    slug,
+    excerpt
+  ),
+  authors (
+    id,
+    slug,
+    avatar_url,
+    author_translations (
+      language_code,
+      display_name,
+      slug
+    )
+  ),
+  categories (
+    id,
+    category_translations (
+      language_code,
+      name,
+      slug
+    )
+  ),
+  article_media (
+    role,
+    media (
       storage_path,
       bucket,
       alt_text
@@ -248,6 +301,125 @@ function toPublicArticle(
   }
 }
 
+// ---- Article-card mapping ---------------------------------------------------
+// Mirrors toPublicArticle's locale resolution exactly: the embedded
+// article_translations array is not reliably narrowed by the parent
+// `.eq('article_translations.language_code', ...)` filter, so the requested
+// language is matched first and the first available translation is the
+// fallback. This keeps multilingual card behaviour identical to the detail and
+// search reads.
+
+function toCardCategory(
+  row: ArticleCardRowWithRelations,
+  languageCode: string,
+): PublicCategory | null {
+  const category = row.categories
+  if (!category) {
+    return null
+  }
+  const translation =
+    category.category_translations.find((t) => t.language_code === languageCode) ??
+    category.category_translations[0] ??
+    null
+  if (!translation) {
+    return null
+  }
+  return {
+    id: category.id,
+    slug: translation.slug,
+    name: translation.name,
+    description: null,
+  }
+}
+
+function toCardAuthor(
+  row: ArticleCardRowWithRelations,
+  languageCode: string,
+): PublicAuthor | null {
+  const author = row.authors
+  if (!author) {
+    return null
+  }
+  const translation =
+    author.author_translations.find((t) => t.language_code === languageCode) ??
+    author.author_translations[0] ??
+    null
+  if (!translation) {
+    return null
+  }
+  return {
+    id: author.id,
+    slug: translation.slug,
+    name: translation.display_name,
+    bio: null,
+    avatarUrl: author.avatar_url,
+  }
+}
+
+function toCardVideo(
+  videoUrl: string | null,
+  videoLink: ArticleCardRowWithRelations['article_media'][number] | undefined,
+): PublicArticleVideo | null {
+  const url = videoUrl?.trim()
+  if (url) {
+    return { kind: 'embed', url }
+  }
+  const media = videoLink?.media
+  if (media?.bucket && media.storage_path) {
+    return { kind: 'upload', storagePath: media.storage_path, bucket: media.bucket }
+  }
+  return null
+}
+
+// Produces the same PublicArticle contract the listing pages already consume,
+// with the detail-only fields explicitly emptied instead of fetched.
+function toPublicCardArticle(
+  row: ArticleCardRowWithRelations,
+  languageCode: string,
+): PublicArticle | null {
+  const translation =
+    row.article_translations.find((t) => t.language_code === languageCode) ??
+    row.article_translations[0]
+  if (!translation) {
+    return null
+  }
+  // article_media_one_cover_idx (migration 0013) guarantees a single cover per
+  // article, so this lookup stays deterministic. Gallery rows are not read here:
+  // PostgREST cannot filter an embedded to-many relation by role without an
+  // inner join that would drop cover-less articles, so the wire may still carry
+  // them while the card document never exposes them.
+  const coverLink = (row.article_media ?? []).find((m) => m.role === 'cover')
+  const videoLink = (row.article_media ?? []).find((m) => m.role === 'video')
+  return {
+    id: row.id,
+    slug: translation.slug,
+    title: translation.title,
+    excerpt: translation.excerpt,
+    body: null,
+    publishedAt: row.published_at ?? '',
+    featured: row.featured,
+    readingTimeMinutes: row.reading_time_minutes,
+    category: toCardCategory(row, languageCode),
+    author: toCardAuthor(row, languageCode),
+    tags: [],
+    cover: coverLink?.media
+      ? {
+          storagePath: coverLink.media.storage_path,
+          bucket: coverLink.media.bucket,
+          alt: coverLink.media.alt_text,
+        }
+      : null,
+    gallery: [],
+    video: toCardVideo(row.video_url, videoLink),
+    software: null,
+    affiliateLinkId: null,
+    // Kept null for the same reason as the full mapper: download_links has no
+    // public SELECT policy. Download/software UI lives on the article page,
+    // which reads through get_published_article_by_slug.
+    downloadLink: null,
+  }
+}
+
 export async function getPublishedArticles(
   languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicArticle[]> {
@@ -277,7 +449,9 @@ export interface PublishedArticlesPageResult {
 
 // Paginated variant of getPublishedArticles. `page` is 1-based. Uses
 // PostgREST range + count('exact') so one round-trip returns both the page and
-// the total count needed for the pagination control.
+// the total count needed for the pagination control. The rows feed ArticleCard
+// only, so they are read through the lean articleCardSelect rather than the
+// full articleSelect.
 export async function getPublishedArticlesPage(
   languageCode: string,
   page: number,
@@ -289,7 +463,7 @@ export async function getPublishedArticlesPage(
   const to = from + safePageSize - 1
   const { data, error, count } = await supabase
     .from('articles')
-    .select(articleSelect, { count: 'exact' })
+    .select(articleCardSelect, { count: 'exact' })
     .eq('status', 'published')
     .eq('article_translations.status', 'completed')
     .eq('article_translations.language_code', languageCode)
@@ -300,9 +474,9 @@ export async function getPublishedArticlesPage(
     throw error
   }
 
-  const rows = (data ?? []) as unknown as ArticleRowWithRelations[]
+  const rows = (data ?? []) as unknown as ArticleCardRowWithRelations[]
   const items = rows
-    .map((row) => toPublicArticle(row, languageCode))
+    .map((row) => toPublicCardArticle(row, languageCode))
     .filter((article): article is PublicArticle => article !== null)
   return { items, total: count ?? items.length }
 }
@@ -473,12 +647,15 @@ function mapRpcArticle(
   }
 }
 
+// Feeds the homepage "مختارات التحرير" rail through ArticleCard, so it uses the
+// lean articleCardSelect. The unbounded window is a separate known issue and is
+// deliberately left as-is in this phase.
 export async function getFeaturedArticles(
   languageCode: string = DEFAULT_LANGUAGE,
 ): Promise<PublicArticle[]> {
   const { data, error } = await supabase
     .from('articles')
-    .select(articleSelect)
+    .select(articleCardSelect)
     .eq('status', 'published')
     .eq('featured', true)
     .eq('article_translations.status', 'completed')
@@ -489,8 +666,8 @@ export async function getFeaturedArticles(
     throw error
   }
 
-  const rows = (data ?? []) as unknown as ArticleRowWithRelations[]
-  const articles = rows.map((row) => toPublicArticle(row, languageCode))
+  const rows = (data ?? []) as unknown as ArticleCardRowWithRelations[]
+  const articles = rows.map((row) => toPublicCardArticle(row, languageCode))
   return articles.filter(
     (article): article is PublicArticle => article !== null,
   )
@@ -499,6 +676,8 @@ export async function getFeaturedArticles(
 // Shape of the JSONB cards returned by the listing RPCs in migration 0052.
 // Only the article-card fields consumed by the listing pages are included
 // (no body, seo, video/software/download or non-cover media payload).
+// `tags` and `video` are optional: the category/author/tag RPCs omit video and
+// search omits tags, so both resolve to their empty defaults when absent.
 interface RpcArticleCardDoc {
   id: string
   slug: string | null
@@ -519,12 +698,16 @@ interface RpcArticleCardDoc {
     name: string
     avatarUrl: string | null
   } | null
-  tags: { id: string; slug: string; label: string }[]
+  tags?: { id: string; slug: string; label: string }[]
   cover: {
     storagePath: string | null
     bucket: string | null
     alt: string | null
   } | null
+  video?:
+    | { kind: 'embed'; url: string }
+    | { kind: 'upload'; storagePath: string | null; bucket: string | null }
+    | null
 }
 
 // Maps the JSONB documents returned by the 0052 listing RPCs into the same
@@ -572,7 +755,17 @@ function mapRpcArticleCards(data: RpcArticleCardDoc[]): PublicArticle[] {
         }
       : null,
     gallery: [],
-    video: null,
+    // Only search supplies `video`; ArticleCard draws a play badge for it. The
+    // category/author/tag RPCs omit the field, so they keep resolving to null.
+    video: doc.video
+      ? doc.video.kind === 'embed'
+        ? { kind: 'embed', url: doc.video.url }
+        : {
+            kind: 'upload',
+            storagePath: doc.video.storagePath ?? '',
+            bucket: doc.video.bucket ?? '',
+          }
+      : null,
     software: null,
     affiliateLinkId: null,
     downloadLink: null,
@@ -626,6 +819,138 @@ export async function getPublishedArticlesByTag(
     throw error
   }
   return mapRpcArticleCards(data as RpcArticleCardDoc[])
+}
+
+// Server-paginated listing cards (migration 0070). `page` is 1-based.
+export interface ArticleCardsPageResult {
+  items: PublicArticle[]
+  total: number
+}
+
+// Shared implementation for the category / author / tag listing pages. The
+// browser asks for one page; Postgres filters, counts and windows the article
+// rows before any JSON is built, and returns only that page plus the full match
+// count. This replaces the previous pattern where the RPC aggregated every
+// matching card into one JSONB array and the browser sliced it to PAGE_SIZE.
+//
+// The 0070 payloads deliberately omit `tags` and `video`, which these listing
+// cards do not render; mapRpcArticleCards already tolerates both being absent.
+async function getPublishedArticleCardsPage(
+  rpcName: string,
+  slug: string,
+  languageCode: string,
+  page: number,
+  pageSize: number,
+): Promise<ArticleCardsPageResult> {
+  const safePage = Math.max(1, page)
+  const safePageSize = Math.max(1, pageSize)
+  const { data, error } = await supabase.rpc(rpcName, {
+    p_slug: slug,
+    p_lang: languageCode,
+    p_limit: safePageSize,
+    p_offset: (safePage - 1) * safePageSize,
+  })
+
+  if (error) {
+    throw error
+  }
+
+  const payload = (data ?? {}) as {
+    items?: RpcArticleCardDoc[]
+    total?: number
+  }
+  const items = mapRpcArticleCards(payload.items ?? [])
+  return {
+    items,
+    total: typeof payload.total === 'number' ? payload.total : items.length,
+  }
+}
+
+export async function getPublishedArticlesByCategoryPage(
+  slug: string,
+  languageCode: string = DEFAULT_LANGUAGE,
+  page: number,
+  pageSize: number,
+): Promise<ArticleCardsPageResult> {
+  return getPublishedArticleCardsPage(
+    'get_published_article_cards_page_by_category',
+    slug,
+    languageCode,
+    page,
+    pageSize,
+  )
+}
+
+export async function getPublishedArticlesByAuthorPage(
+  slug: string,
+  languageCode: string = DEFAULT_LANGUAGE,
+  page: number,
+  pageSize: number,
+): Promise<ArticleCardsPageResult> {
+  return getPublishedArticleCardsPage(
+    'get_published_article_cards_page_by_author',
+    slug,
+    languageCode,
+    page,
+    pageSize,
+  )
+}
+
+export async function getPublishedArticlesByTagPage(
+  slug: string,
+  languageCode: string = DEFAULT_LANGUAGE,
+  page: number,
+  pageSize: number,
+): Promise<ArticleCardsPageResult> {
+  return getPublishedArticleCardsPage(
+    'get_published_article_cards_page_by_tag',
+    slug,
+    languageCode,
+    page,
+    pageSize,
+  )
+}
+
+export interface PublishedArticleSearchResult {
+  items: PublicArticle[]
+  total: number
+}
+
+// Public search, filtered and windowed in Postgres (migration 0069). Replaces
+// the previous "download every published article, then filter in JS" path: the
+// four searchable fields (translation title, translation excerpt, category
+// name, tag label) are matched server-side with the same substring semantics,
+// and only the requested page of lean cards comes back. `page` is 1-based.
+// `total` is the exact match count for the query rather than the page length,
+// so the result counter and the pagination control need no second request.
+export async function searchPublishedArticles(
+  query: string,
+  languageCode: string = DEFAULT_LANGUAGE,
+  page: number,
+  pageSize: number,
+): Promise<PublishedArticleSearchResult> {
+  const safePage = Math.max(1, page)
+  const safePageSize = Math.max(1, pageSize)
+  const { data, error } = await supabase.rpc('search_published_articles', {
+    p_query: query,
+    p_lang: languageCode,
+    p_limit: safePageSize,
+    p_offset: (safePage - 1) * safePageSize,
+  })
+
+  if (error) {
+    throw error
+  }
+
+  const payload = (data ?? {}) as {
+    items?: RpcArticleCardDoc[]
+    total?: number
+  }
+  const items = mapRpcArticleCards(payload.items ?? [])
+  return {
+    items,
+    total: typeof payload.total === 'number' ? payload.total : items.length,
+  }
 }
 
 export async function incrementArticleViews(

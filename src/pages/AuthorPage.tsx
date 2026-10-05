@@ -9,7 +9,7 @@ import { PAGE_SIZE } from '../lib/pagination'
 import type { Article, Author } from '../types'
 import {
   getAuthorBySlug,
-  getPublishedArticlesByAuthor,
+  getPublishedArticlesByAuthorPage,
 } from '../lib/supabase/queries'
 import { mapPublicArticle, mapPublicAuthor } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -35,32 +35,56 @@ function AuthorAvatar({ author }: { author: Author }) {
   )
 }
 
+// Keyed by the request that produced them, so readiness is derived rather than
+// assigned: no reset-and-set cascade, and a response only counts once it matches
+// the slug/page currently on screen.
+interface AuthorHeader {
+  key: string
+  value: Author | null
+}
+
+interface AuthorList {
+  key: string
+  page: number
+  items: Article[]
+  total: number
+}
+
 export function AuthorPage() {
   const { slug } = useParams<{ slug: string }>()
-  const [author, setAuthor] = useState<Author | null>(null)
-  const [authorArticles, setAuthorArticles] = useState<Article[]>([])
-  const [ready, setReady] = useState(false)
+  const [header, setHeader] = useState<AuthorHeader | null>(null)
+  const [list, setList] = useState<AuthorList | null>(null)
   const { page, setPage } = usePagedList({ resetOn: [slug] })
+  // An empty key means the route supplied no slug, which is a 404 rather than a
+  // load, so both requests are considered settled.
+  const key = slug ?? ''
+  const headerReady = key === '' || header?.key === key
+  const listReady = key === '' || (list?.key === key && list.page === page)
+  // The placeholder stays up until both requests settle, matching the previous
+  // single-Promise.all behavior.
+  const ready = headerReady && listReady
+  const author = header?.key === key ? header.value : null
+  const listMatches = list?.key === key && list.page === page
+  const visibleArticles = listMatches ? list.items : []
+  const total = listMatches ? list.total : 0
 
+  // The author profile (avatar, bio, SEO) depends on the slug only, so paging
+  // through articles does not refetch it.
   useEffect(() => {
+    if (!slug) return
     let active = true
+    const requestKey = slug
     async function load() {
       try {
-        const [authorRow, articleRows] = await Promise.all([
-          slug ? getAuthorBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
-          slug
-            ? getPublishedArticlesByAuthor(slug, DEFAULT_LANGUAGE)
-            : Promise.resolve([]),
-        ])
+        const authorRow = await getAuthorBySlug(requestKey, DEFAULT_LANGUAGE)
         if (!active) return
-        setAuthor(authorRow ? mapPublicAuthor(authorRow) : null)
-        setAuthorArticles(articleRows.map(mapPublicArticle))
-        setReady(true)
+        setHeader({
+          key: requestKey,
+          value: authorRow ? mapPublicAuthor(authorRow) : null,
+        })
       } catch {
         if (!active) return
-        setAuthor(null)
-        setAuthorArticles([])
-        setReady(true)
+        setHeader({ key: requestKey, value: null })
       }
     }
     load()
@@ -69,12 +93,40 @@ export function AuthorPage() {
     }
   }, [slug])
 
-  const totalPages = Math.max(1, Math.ceil(authorArticles.length / PAGE_SIZE))
+  // Filtering, counting and the 12-row window all happen in Postgres, so the
+  // browser renders exactly what it receives instead of slicing a full listing.
+  useEffect(() => {
+    if (!slug) return
+    let active = true
+    const requestKey = slug
+    async function load() {
+      try {
+        const result = await getPublishedArticlesByAuthorPage(
+          requestKey,
+          DEFAULT_LANGUAGE,
+          page,
+          PAGE_SIZE,
+        )
+        if (!active) return
+        setList({
+          key: requestKey,
+          page,
+          items: result.items.map(mapPublicArticle),
+          total: result.total,
+        })
+      } catch {
+        if (!active) return
+        setList({ key: requestKey, page, items: [], total: 0 })
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [slug, page])
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
-  const visibleArticles = authorArticles.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE,
-  )
 
   useEffect(() => {
     if (ready && page > totalPages) setPage(totalPages)

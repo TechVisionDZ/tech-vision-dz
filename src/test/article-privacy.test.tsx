@@ -310,9 +310,46 @@ function anonGrantedColumns(): string[] {
 }
 
 describe('migration 0068 public article privacy', () => {
-  it('is the newest migration so its definitions are the effective ones', () => {
-    const last = migrationsInOrder()[migrationsInOrder().length - 1]
-    expect(last.name).toBe(privacyMigration.name)
+  it('is not superseded by a later migration, so its definitions are the effective ones', () => {
+    // A later, purely additive migration (e.g. 0069 adds search_published_articles)
+    // does not invalidate 0068. What must not happen is a later migration
+    // redefining one of the four public functions 0068 narrowed, or dropping its
+    // anon column allow-list.
+    const privacyObjects = [
+      'get_published_article_by_slug',
+      'get_published_article_cards_by_category',
+      'get_published_article_cards_by_author',
+      'get_published_article_cards_by_tag',
+    ]
+    const later = migrationsInOrder().filter(
+      (m) => Number.parseInt(m.name, 10) > 68,
+    )
+    for (const migration of later) {
+      for (const object of privacyObjects) {
+        expect(
+          migration.content,
+          `${migration.name} must not redefine public.${object}`,
+        ).not.toMatch(
+          new RegExp(
+            `create\\s+or\\s+replace\\s+function\\s+public\\.${object}\\b`,
+            'i',
+          ),
+        )
+      }
+      expect(
+        migration.content,
+        `${migration.name} must not re-grant blanket select on public.articles`,
+      ).not.toMatch(/grant\s+select\s+on\s+table\s+public\.articles/i)
+    }
+    // 0068 is still the last migration to define them.
+    for (const object of privacyObjects) {
+      expect(privacyMigration.content).toMatch(
+        new RegExp(
+          `create\\s+or\\s+replace\\s+function\\s+public\\.${object}\\b`,
+          'i',
+        ),
+      )
+    }
   })
 
   it('drops the blanket anon table grant in favour of a column allow-list', () => {

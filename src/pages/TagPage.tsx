@@ -9,7 +9,7 @@ import { PAGE_SIZE } from '../lib/pagination'
 import type { Article } from '../types'
 import type { PublicTag } from '../lib/supabase/types'
 import {
-  getPublishedArticlesByTag,
+  getPublishedArticlesByTagPage,
   getPublishedTagBySlug,
 } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
@@ -17,32 +17,53 @@ import { usePageMeta } from '../lib/usePageMeta'
 import { breadcrumbSchema } from '../lib/seo'
 import { DEFAULT_LANGUAGE } from '../lib/locale'
 
+// Keyed by the request that produced them, so readiness is derived rather than
+// assigned: no reset-and-set cascade, and a response only counts once it matches
+// the slug/page currently on screen.
+interface TagHeader {
+  key: string
+  value: PublicTag | null
+}
+
+interface TagList {
+  key: string
+  page: number
+  items: Article[]
+  total: number
+}
+
 export function TagPage() {
   const { slug } = useParams<{ slug: string }>()
-  const [tag, setTag] = useState<PublicTag | null>(null)
-  const [tagArticles, setTagArticles] = useState<Article[]>([])
-  const [ready, setReady] = useState(false)
+  const [header, setHeader] = useState<TagHeader | null>(null)
+  const [list, setList] = useState<TagList | null>(null)
   const { page, setPage } = usePagedList({ resetOn: [slug] })
+  // An empty key means the route supplied no slug, which is a 404 rather than a
+  // load, so both requests are considered settled.
+  const key = slug ?? ''
+  const headerReady = key === '' || header?.key === key
+  const listReady = key === '' || (list?.key === key && list.page === page)
+  // The placeholder stays up until both requests settle, matching the previous
+  // single-Promise.all behavior.
+  const ready = headerReady && listReady
+  const tag = header?.key === key ? header.value : null
+  const listMatches = list?.key === key && list.page === page
+  const visibleArticles = listMatches ? list.items : []
+  const total = listMatches ? list.total : 0
 
+  // The tag header (label, SEO) depends on the slug only, so paging through
+  // articles does not refetch it.
   useEffect(() => {
+    if (!slug) return
     let active = true
+    const requestKey = slug
     async function load() {
       try {
-        const [tagRow, articleRows] = await Promise.all([
-          slug ? getPublishedTagBySlug(slug, DEFAULT_LANGUAGE) : Promise.resolve(null),
-          slug
-            ? getPublishedArticlesByTag(slug, DEFAULT_LANGUAGE)
-            : Promise.resolve([]),
-        ])
+        const tagRow = await getPublishedTagBySlug(requestKey, DEFAULT_LANGUAGE)
         if (!active) return
-        setTag(tagRow)
-        setTagArticles(articleRows.map(mapPublicArticle))
-        setReady(true)
+        setHeader({ key: requestKey, value: tagRow })
       } catch {
         if (!active) return
-        setTag(null)
-        setTagArticles([])
-        setReady(true)
+        setHeader({ key: requestKey, value: null })
       }
     }
     load()
@@ -51,12 +72,41 @@ export function TagPage() {
     }
   }, [slug])
 
-  const totalPages = Math.max(1, Math.ceil(tagArticles.length / PAGE_SIZE))
+  // Filtering, counting and the 12-row window all happen in Postgres. Tag
+  // matching stays EXISTS-based in SQL, so an article carrying several matching
+  // tags is still exactly one card.
+  useEffect(() => {
+    if (!slug) return
+    let active = true
+    const requestKey = slug
+    async function load() {
+      try {
+        const result = await getPublishedArticlesByTagPage(
+          requestKey,
+          DEFAULT_LANGUAGE,
+          page,
+          PAGE_SIZE,
+        )
+        if (!active) return
+        setList({
+          key: requestKey,
+          page,
+          items: result.items.map(mapPublicArticle),
+          total: result.total,
+        })
+      } catch {
+        if (!active) return
+        setList({ key: requestKey, page, items: [], total: 0 })
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [slug, page])
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
-  const visibleArticles = tagArticles.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE,
-  )
 
   useEffect(() => {
     if (ready && page > totalPages) setPage(totalPages)

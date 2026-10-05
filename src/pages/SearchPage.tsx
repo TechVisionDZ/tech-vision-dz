@@ -8,75 +8,84 @@ import { Button } from '../components/Button'
 import { usePagedList } from '../hooks/usePagedList'
 import { PAGE_SIZE } from '../lib/pagination'
 import type { Article } from '../types'
-import { getPublishedArticles } from '../lib/supabase/queries'
+import { searchPublishedArticles } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
 import { resolveLanguage } from '../lib/locale'
+
+// One resolved page of search results, tagged with the inputs that produced it
+// so a response for a superseded (query, language, page) is never rendered.
+interface SearchPageResults {
+  query: string
+  lang: string
+  page: number
+  items: Article[]
+  total: number
+}
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const lang = resolveLanguage(searchParams.get('lang'))
   const currentQuery = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(currentQuery)
-  const [allArticles, setAllArticles] = useState<Article[]>([])
-  const [loadedQuery, setLoadedQuery] = useState('')
+  const [results, setResults] = useState<SearchPageResults | null>(null)
   const { page, setPage } = usePagedList({ resetOn: [currentQuery] })
 
+  const trimmedQuery = currentQuery.trim()
+  const hasQuery = trimmedQuery.length > 0
+
   useEffect(() => {
-    // Matching is done in memory over title/excerpt/category/tags, so the
-    // corpus still has to be scanned to keep exact result counts. It is only
-    // fetched when there is a query: without one the page renders the "enter a
-    // term" state and previously downloaded every published article (bodies,
-    // galleries and video metadata included) for nothing.
-    if (!currentQuery.trim()) {
+    // Filtering and pagination happen in Postgres (search_published_articles),
+    // which matches the same four fields as the old in-memory filter and
+    // returns only the requested page of lean cards, so the published corpus is
+    // never downloaded. No query means no request: the page renders its "enter a
+    // term" state without touching the database.
+    if (!hasQuery) {
       return
     }
     let active = true
     async function load() {
       try {
-        const rows = await getPublishedArticles(lang)
-        if (active) setAllArticles(rows.map(mapPublicArticle))
+        const result = await searchPublishedArticles(
+          trimmedQuery,
+          lang,
+          page,
+          PAGE_SIZE,
+        )
+        if (active) {
+          setResults({
+            query: trimmedQuery,
+            lang,
+            page,
+            items: result.items.map(mapPublicArticle),
+            total: result.total,
+          })
+        }
       } catch {
-        if (active) setAllArticles([])
-      } finally {
-        if (active) setLoadedQuery(currentQuery)
+        if (active) setResults({ query: trimmedQuery, lang, page, items: [], total: 0 })
       }
     }
     load()
     return () => {
       active = false
     }
-  }, [currentQuery, lang])
+  }, [hasQuery, trimmedQuery, lang, page])
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     setSearchParams(query ? { q: query } : {})
   }
 
-  function matches(articleValue: string): boolean {
-    const q = currentQuery.trim().toLowerCase()
-    if (!q) return true
-    return articleValue.toLowerCase().includes(q)
-  }
-
-  const hasQuery = currentQuery.trim().length > 0
-  const ready = !hasQuery || loadedQuery === currentQuery
-  const results = hasQuery
-    ? allArticles.filter(
-        (a) =>
-          matches(a.title) ||
-          matches(a.excerpt) ||
-          matches(a.category.name) ||
-          a.tags.some((t) => matches(t)),
-      )
-    : []
-
-  const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
+  const ready =
+    !hasQuery ||
+    (results !== null &&
+      results.query === trimmedQuery &&
+      results.lang === lang &&
+      results.page === page)
+  const total = ready ? (results?.total ?? 0) : 0
+  const visibleResults = ready ? (results?.items ?? []) : []
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
-  const visibleResults = results.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE,
-  )
 
   useEffect(() => {
     if (ready && page > totalPages) setPage(totalPages)
@@ -111,8 +120,8 @@ export function SearchPage() {
           <p className="search-results-info">جاري التحميل...</p>
         ) : currentQuery ? (
           <p className="search-results-info">
-            {results.length
-              ? `${results.length} نتيجة لـ "${currentQuery}"`
+            {total
+              ? `${total} نتيجة لـ "${currentQuery}"`
               : `لا توجد نتائج لـ "${currentQuery}"`}
           </p>
         ) : (

@@ -274,6 +274,38 @@ export interface ArticleRowWithRelations extends ArticleRow {
   article_media: (ArticleMediaRow & { media: MediaRow | null })[]
 }
 
+// Raw row shape for the lean article-card projection (articleCardSelect).
+// Declared with Pick<...> so it mirrors exactly the columns that projection
+// asks for: no body/SEO translation fields, no tag relation, and no
+// download/software/affiliate columns. Anything absent here is genuinely not
+// fetched, so the compiler catches a card mapper reaching for a removed field.
+export interface ArticleCardRowWithRelations {
+  id: string
+  featured: boolean
+  published_at: string | null
+  reading_time_minutes: number | null
+  video_url: string | null
+  article_translations: Pick<
+    ArticleTranslationRow,
+    'language_code' | 'title' | 'slug' | 'excerpt'
+  >[]
+  authors: (Pick<AuthorRow, 'id' | 'slug' | 'avatar_url'> & {
+    author_translations: Pick<
+      AuthorTranslationRow,
+      'language_code' | 'display_name' | 'slug'
+    >[]
+  }) | null
+  categories: (Pick<CategoryRow, 'id'> & {
+    category_translations: Pick<
+      CategoryTranslationRow,
+      'language_code' | 'name' | 'slug'
+    >[]
+  }) | null
+  article_media: (Pick<ArticleMediaRow, 'role'> & {
+    media: Pick<MediaRow, 'storage_path' | 'bucket' | 'alt_text'> | null
+  })[]
+}
+
 export interface CategoryRowWithRelations extends CategoryRow {
   category_translations: CategoryTranslationRow[]
 }
