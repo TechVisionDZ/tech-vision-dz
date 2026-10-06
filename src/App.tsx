@@ -26,6 +26,7 @@ const PrivacyPage = lazy(() =>
 )
 const TermsPage = lazy(() => import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })))
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
+const ChatPage = lazy(() => import('./pages/ChatPage').then((m) => ({ default: m.ChatPage })))
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 )
@@ -182,6 +183,7 @@ function App() {
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/search" element={<SearchPage />} />
+              <Route path="/chat" element={<ChatPage />} />
               <Route path="/go/d/:slug" element={<DownloadRedirectPage />} />
               <Route path="/go/:slug" element={<AffiliateRedirectPage />} />
               <Route path="/404" element={<NotFoundPage />} />
