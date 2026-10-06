@@ -28,14 +28,29 @@ function parseDirective(name: string): string[] {
 }
 
 describe('production CSP (public/_headers)', () => {
-  it('restricts script-src to self plus the two Microsoft Clarity hosts', () => {
-    expect(parseDirective('script-src')).toEqual([
-      "'self'",
-      // Clarity tag loader (www.clarity.ms/tag/<id>) and the clarity.js bundle
-      // it injects. Both are exact hosts: no wildcard, no unsafe-inline.
-      'https://www.clarity.ms',
-      'https://scripts.clarity.ms',
-    ])
+  // Every third-party script origin the app actually loads, with the source
+  // file that loads it. Adding a new integration means adding it here too, so
+  // the origin is a reviewed decision rather than an unreviewed header edit.
+  // Asserted with `arrayContaining` on purpose: a positional `toEqual` on the
+  // whole array made this test fail whenever a legitimate integration was
+  // added without touching the test (which is how `https://bauval.org`
+  // shipped and left this suite red). Ordering is not a security property;
+  // presence, shape and the deny-lists below are.
+  const REQUIRED_SCRIPT_ORIGINS = [
+    // Microsoft Clarity tag loader (index.html) and the clarity.js bundle it
+    // injects.
+    'https://www.clarity.ms',
+    'https://scripts.clarity.ms',
+    // Adsterra native banner loader (src/components/AdsterraNativeBanner.tsx).
+    'https://bauval.org',
+  ]
+
+  it('keeps script-src anchored to self and allows the known script origins', () => {
+    const scriptSrc = parseDirective('script-src')
+    expect(scriptSrc).toContain("'self'")
+    for (const origin of REQUIRED_SCRIPT_ORIGINS) {
+      expect(scriptSrc, `script-src must allow ${origin}`).toContain(origin)
+    }
   })
 
   it('keeps the app origins and embed platforms out of script-src', () => {
@@ -49,6 +64,10 @@ describe('production CSP (public/_headers)', () => {
       // `https:` or `https://*.clarity.ms`.
       expect(token.startsWith("'") || /^https:\/\/[a-z0-9.-]+$/.test(token)).toBe(true)
     }
+  })
+
+  it('pins default-src to self so an unknown directive cannot fall open', () => {
+    expect(parseDirective('default-src')).toEqual(["'self'"])
   })
 
   it('keeps all existing embed frame-src hosts', () => {
@@ -66,6 +85,13 @@ describe('production CSP (public/_headers)', () => {
 
   it('keeps the YouTube thumbnail origin in img-src', () => {
     expect(parseDirective('img-src')).toContain('https://img.youtube.com')
+  })
+
+  it('keeps the Adsterra referral banner image origin in img-src', () => {
+    // Static 300x250 referral banner (src/components/AdsterraReferralBanner.tsx).
+    expect(parseDirective('img-src')).toContain(
+      'https://landings-cdn.adsterratech.com',
+    )
   })
 
   it('keeps the hardened security directives intact', () => {

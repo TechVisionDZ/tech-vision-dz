@@ -1289,3 +1289,22 @@
     transform: none;
   }
 }
+
+/* ==== Adsterra referral banner (static 300x250 image, no ad scripts) ==== */
+.adsterra-referral-banner {
+  display: flex;
+  justify-content: center;
+  margin-block: var(--space-6);
+}
+
+.adsterra-referral-banner__link {
+  display: block;
+  inline-size: min(300px, 100%);
+}
+
+.adsterra-referral-banner__image {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 300 / 250;
+}

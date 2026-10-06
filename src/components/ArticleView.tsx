@@ -12,6 +12,7 @@ import { AffiliateDisclosure } from './AffiliateDisclosure'
 import { EmbedBlock } from './EmbedBlock'
 import { parseArticleLines, youtubeVideoId } from '../lib/embeds/parse'
 import { AdsterraNativeBanner } from './AdsterraNativeBanner'
+import { AdsterraReferralBanner } from './AdsterraReferralBanner'
 
 interface ArticleViewProps {
   article: Article
@@ -280,6 +281,8 @@ export function ArticleView({ article }: ArticleViewProps) {
       </div>
 
       <AdsterraNativeBanner />
+
+      <AdsterraReferralBanner />
 
       {article.software ? (
         <ArticleSoftware
