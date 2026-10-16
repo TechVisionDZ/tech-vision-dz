@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
 import { PublicLayout } from './layouts/PublicLayout'
 import { AuthProvider } from './lib/AuthProvider'
 import { SavedArticlesProvider } from './lib/SavedArticlesProvider'
@@ -21,8 +21,8 @@ const AppPage = lazy(() => import('./pages/AppPage').then((m) => ({ default: m.A
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
 )
-const PrivacyPage = lazy(() =>
-  import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
 )
 const TermsPage = lazy(() => import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })))
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
@@ -180,7 +180,8 @@ function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/app" element={<AppPage />} />
               <Route path="/contact" element={<ContactPage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/chat" element={<ChatPage />} />

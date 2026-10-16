@@ -19,6 +19,6 @@ export const footerNav: NavItem[] = [
   { label: 'التطبيق', to: '/app' },
   { label: 'حول', to: '/about' },
   { label: 'اتصل بنا', to: '/contact' },
-  { label: 'سياسة الخصوصية', to: '/privacy' },
+  { label: 'سياسة الخصوصية', to: '/privacy-policy' },
   { label: 'شروط الاستخدام', to: '/terms' },
 ]
