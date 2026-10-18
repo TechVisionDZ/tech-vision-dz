@@ -43,7 +43,7 @@ describe('production CSP (public/_headers)', () => {
     'https://scripts.clarity.ms',
     // Adsterra native banner loader (src/components/AdsterraNativeBanner.tsx).
     'https://bauval.org',
-    // Monetag Push Notifications tag (src/lib/monetagPush.ts).
+    // Monetag Push Notifications tag (static in index.html, zone 12063398).
     'https://5gvci.com',
     // Monetag service-worker import target (public/sw.js -> importScripts).
     'https://3nbf4.com',
@@ -155,8 +155,14 @@ describe('production CSP (public/_headers)', () => {
   })
 
   it('keeps third-party ad scripts and publisher identifiers out of index.html', () => {
-    // No advertising tag may live in the HTML shell: not an inline loader, not a
-    // third-party <script src>, and not a vendor verification <meta>.
+    // Exactly ONE approved push-notification tag may live in the HTML shell:
+    // Monetag's documented integration requires it directly below <head>
+    // (zone 12063398). Everything else stays banned: every other ad script,
+    // inline loader, legacy zone id, and vendor verification <meta>.
+    const approvedPushTag =
+      /<script[^>]*src="https:\/\/5gvci\.com\/act\/files\/tag\.min\.js\?z=12063398"[^>]*><\/script>/
+    expect(htmlText.match(new RegExp(approvedPushTag, 'g')) ?? []).toHaveLength(1)
+    const shellWithoutApprovedTag = htmlText.replace(approvedPushTag, '')
     for (const pattern of [
       /monetag/i,
       /hilltop/i,
@@ -174,7 +180,7 @@ describe('production CSP (public/_headers)', () => {
       // (HilltopAds, Monetag, AdSense and others all use this shape).
       /<meta\s+name="[a-f0-9]{40}"\s+content="[a-f0-9]{40}"/,
     ]) {
-      expect(htmlText).not.toMatch(pattern)
+      expect(shellWithoutApprovedTag).not.toMatch(pattern)
     }
   })
 })
