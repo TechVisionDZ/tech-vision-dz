@@ -179,6 +179,9 @@ function PolicyContentAr() {
 
       <section>
         <h2>التواصل معنا</h2>
+        <p>
+          <a href="mailto:privacy@techvisiondz.com">privacy@techvisiondz.com</a>
+        </p>
       </section>
     </>
   )
@@ -359,6 +362,9 @@ function PolicyContentEn() {
 
       <section>
         <h2>Contact Us</h2>
+        <p>
+          <a href="mailto:privacy@techvisiondz.com">privacy@techvisiondz.com</a>
+        </p>
       </section>
     </>
   )
