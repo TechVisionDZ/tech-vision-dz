@@ -114,7 +114,7 @@ export function ContactPage() {
             لأي استفسار أو ملاحظات:
           </p>
           <p>
-            <a href="mailto:contact@techvision.dz">contact@techvision.dz</a>
+            <a href="mailto:contact@techvisiondz.com">contact@techvisiondz.com</a>
           </p>
           <p>
             نرحب أيضاً بمساهماتكم ومقترحاتكم حول المواضيع التي ترغبون في
