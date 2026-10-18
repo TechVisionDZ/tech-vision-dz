@@ -115,6 +115,7 @@ function PolicyContentAr() {
           </li>
           <li>Microsoft Clarity: أدوات تحليل السلوك.</li>
           <li>Adsterra: إعلانات على صفحات المقالات.</li>
+          <li>Monetag: إشعارات دفع إعلانية (Push Notifications) عبر المتصفح.</li>
           <li>Google Fonts: الخطوط.</li>
           <li>Cloudflare: الاستضافة وتحديد رمز الدولة.</li>
           <li>Resend: إرسال رسائل النشرة البريدية.</li>
@@ -130,6 +131,14 @@ function PolicyContentAr() {
           تحليل السلوك Microsoft Clarity الذي يُحمَّل عند فتح الصفحات، وإعلانات
           Adsterra في صفحات المقالات. لا نحدّد بدقة كل ما تجمعه هذه الخدمات أو
           تسجّله.
+        </p>
+        <p>
+          تُحمَّل خدمة Monetag مع صفحات الموقع لإرسال إشعارات دفع إعلانية عبر
+          المتصفح. يمنع المتصفح إرسال أي إشعار قبل طلب إذنه، ولا تُرسَل هذه
+          الإشعارات إلا إذا سمح المستخدم بإشعارات المتصفح؛ ويمكنه السماح أو
+          الرفض ثم تغيير قراره لاحقًا من إعدادات المتصفح. تعالج Monetag
+          المعلومات وفق ممارساتها وسياساتها الخاصة الموصوفة في
+          <a href="https://monetag.com/privacy/">سياسة خصوصية Monetag</a>.
         </p>
       </section>
 
@@ -284,6 +293,7 @@ function PolicyContentEn() {
           </li>
           <li>Microsoft Clarity: behaviour analytics tools.</li>
           <li>Adsterra: advertising on article pages.</li>
+          <li>Monetag: advertising push notifications through the browser.</li>
           <li>Google Fonts: typography.</li>
           <li>Cloudflare: hosting and country-code detection.</li>
           <li>Resend: sending newsletter emails.</li>
@@ -300,6 +310,16 @@ function PolicyContentEn() {
           behaviour-analytics script that loads when pages are opened, and
           Adsterra on article pages. We do not determine exactly what these
           services collect or log.
+        </p>
+        <p>
+          The Monetag service loads with the website's pages to send
+          advertising push notifications through the browser. The browser
+          requires permission before any notification is sent, and
+          notifications are delivered only if you allow browser notifications;
+          you can allow or refuse them, and change that decision later in your
+          browser settings. Monetag processes information under its own
+          practices and policies, described in the
+          <a href="https://monetag.com/privacy/">Monetag privacy policy</a>.
         </p>
       </section>
 

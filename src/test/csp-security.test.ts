@@ -43,6 +43,10 @@ describe('production CSP (public/_headers)', () => {
     'https://scripts.clarity.ms',
     // Adsterra native banner loader (src/components/AdsterraNativeBanner.tsx).
     'https://bauval.org',
+    // Monetag Push Notifications tag (src/lib/monetagPush.ts).
+    'https://5gvci.com',
+    // Monetag service-worker import target (public/sw.js -> importScripts).
+    'https://3nbf4.com',
   ]
 
   it('keeps script-src anchored to self and allows the known script origins', () => {
