@@ -123,11 +123,15 @@ describe('production CSP (public/_headers)', () => {
     expect(parseDirective('style-src')).toContain("'unsafe-inline'")
   })
 
-  it('keeps the Supabase, prayer-times and font origins in connect-src', () => {
+  it('keeps the Supabase, prayer-times and Monetag origins in connect-src', () => {
     const connectSrc = parseDirective('connect-src')
     expect(connectSrc).toContain("'self'")
     expect(connectSrc).toContain('https://cjkfpnblatwnuqfwabwm.supabase.co')
     expect(connectSrc).toContain('https://api.aladhan.com')
+    // Monetag Push Notifications: the tag's own fetch() calls and the
+    // service-worker script's requests (public/sw.js).
+    expect(connectSrc).toContain('https://5gvci.com')
+    expect(connectSrc).toContain('https://3nbf4.com')
   })
 
   it('keeps CSP delivery header-only with no http-equiv CSP meta', () => {
