@@ -179,12 +179,6 @@ function PolicyContentAr() {
 
       <section>
         <h2>التواصل معنا</h2>
-        <p>
-          لأي استفسار بخصوص هذه السياسة، يمكنك مراسلتنا على البريد الإلكتروني:
-        </p>
-        <p>
-          <a href="mailto:contact@techvision.dz">contact@techvision.dz</a>
-        </p>
       </section>
     </>
   )
@@ -365,12 +359,6 @@ function PolicyContentEn() {
 
       <section>
         <h2>Contact Us</h2>
-        <p>
-          For any question about this policy, you can email us at:
-        </p>
-        <p>
-          <a href="mailto:contact@techvision.dz">contact@techvision.dz</a>
-        </p>
       </section>
     </>
   )
