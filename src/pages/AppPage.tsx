@@ -41,6 +41,8 @@ const INSTALL_STEPS = [
 
 const UPCOMING_STORES = ['Google Play']
 
+const APKPURE_URL = 'https://apkpure.com/p/com.techvisiondz.app'
+
 function CheckMark() {
   return (
     <svg
@@ -130,6 +132,15 @@ export function AppPage() {
               }}
             >
               تحميل التطبيق الرسمي
+            </ButtonLink>
+            <ButtonLink
+              variant="secondary"
+              size="lg"
+              to={APKPURE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              تنزيل من APKPure
             </ButtonLink>
           </div>
           {totalState === 'ready' && downloadTotal !== null ? (
@@ -222,8 +233,10 @@ export function AppPage() {
           </h2>
           <div className="app-card app-card--auth">
             <p className="app-card__lead">
-              هذا هو الملف الرسمي الوحيد لتطبيق TECH VISION DZ لأندرويد. لا
-              ينصح بتثبيت أي نسخة من مصادر أخرى.
+              هذا هو الملف الرسمي لتطبيق TECH VISION DZ لأندرويد، ويمكنك
+              تنزيل التطبيق أيضاً عبر APKPure كمصدر بديل. قبل التثبيت، تحقق
+              من اسم التطبيق واسم الحزمة والمُنشئ، ولا تثبّت نسخاً مخترقة أو
+              معدّلة.
             </p>
             <ul className="app-check-list">
               {AUTH_POINTS.map((point) => (
@@ -261,7 +274,8 @@ export function AppPage() {
           </h2>
           <p className="app-section__note">
             نسخة التطبيق من المتاجر الرسمية قادمة لاحقاً. حالياً، الطريقة
-            الوحيدة لتحميل التطبيق هي من هذه الصفحة الرسمية فقط.
+            الأساسية هي تحميل التطبيق من هذه الصفحة الرسمية، ويمكنك كذلك
+            استخدام APKPure كبديل لتنزيل التطبيق.
           </p>
           <ul className="app-stores" aria-label="المتاجر القادمة">
             {UPCOMING_STORES.map((store) => (
