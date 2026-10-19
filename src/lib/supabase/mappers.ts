@@ -35,6 +35,8 @@ export function mapPublicArticle(article: PublicArticle): Article {
     slug: article.slug,
     title: article.title,
     excerpt: article.excerpt ?? '',
+    seoTitle: article.seoTitle ?? null,
+    metaDescription: article.metaDescription ?? null,
     coverImage: coverUrl ?? placeholder,
     category: article.category
       ? mapPublicCategory(article.category)

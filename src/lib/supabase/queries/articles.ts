@@ -267,6 +267,8 @@ function toPublicArticle(
     slug: translation.slug,
     title: translation.title,
     excerpt: translation.excerpt,
+    seoTitle: translation.seo_title,
+    metaDescription: translation.meta_description,
     body: translation.body,
     publishedAt: row.published_at ?? '',
     featured: row.featured,
@@ -395,6 +397,10 @@ function toPublicCardArticle(
     slug: translation.slug,
     title: translation.title,
     excerpt: translation.excerpt,
+    // Not fetched by the lean card projection (see ArticleCardRowWithRelations),
+    // so the detail-only SEO fields are emptied like body below.
+    seoTitle: null,
+    metaDescription: null,
     body: null,
     publishedAt: row.published_at ?? '',
     featured: row.featured,
@@ -541,6 +547,11 @@ function mapRpcArticle(
       slug: string
       excerpt: string | null
       body: string | null
+      // Emitted by the RPC since migration 0037 (seo keys under `translation`);
+      // restored here so the runtime <head> can use them (they were previously
+      // dropped at this mapping step even though the wire carried them).
+      seo_title?: string | null
+      meta_description?: string | null
     } | null
     author: {
       id: string | null
@@ -587,6 +598,8 @@ function mapRpcArticle(
     slug: translation.slug,
     title: translation.title,
     excerpt: translation.excerpt,
+    seoTitle: translation.seo_title ?? null,
+    metaDescription: translation.meta_description ?? null,
     body: translation.body,
     publishedAt: doc.published_at ?? '',
     featured: doc.featured,

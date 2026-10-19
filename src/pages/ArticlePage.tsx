@@ -16,7 +16,7 @@ import { mapPublicArticle } from '../lib/supabase/mappers'
 import { toOriginalObjectUrl } from '../lib/mediaUrl'
 import { usePageMeta } from '../lib/usePageMeta'
 import { useSite } from '../lib/site'
-import { newsArticleSchema, articleBreadcrumb } from '../lib/seo'
+import { newsArticleSchema, articleBreadcrumb, pickArticleDescription } from '../lib/seo'
 import { canonicalUrl, articleLanguageUrl } from '../lib/origin'
 import {
   DEFAULT_LANGUAGE,
@@ -115,11 +115,27 @@ export function ArticlePage() {
       ? toOriginalObjectUrl(article.coverImage)
       : undefined
 
+  // Resolved with the same chain the build-time prerenderer uses
+  // (scripts/generate-og.mjs pickDescription): meta_description -> excerpt ->
+  // first meaningful body text. When nothing yields text this is null and
+  // usePageMeta falls back to the site-wide description, exactly as the
+  // prerenderer falls back to SITE_DESCRIPTION.
+  const resolvedDescription =
+    article && rawArticle
+      ? pickArticleDescription({
+          metaDescription: rawArticle.metaDescription,
+          excerpt: rawArticle.excerpt,
+          body: rawArticle.body,
+        })
+      : null
+
   usePageMeta(
     article && rawArticle
       ? {
-          title: article.title,
-          description: article.excerpt || undefined,
+          // seo_title is a <title>/og:title override only; the visible <h1>
+          // still renders article.title (mirrors the prerenderer).
+          title: rawArticle.seoTitle || article.title,
+          description: resolvedDescription ?? undefined,
           canonicalPath: sourceSlug ? `/article/${sourceSlug}/` : undefined,
           ogType: 'article',
           twitterCard: 'summary_large_image',
@@ -135,7 +151,7 @@ export function ArticlePage() {
           jsonLd: [
             newsArticleSchema({
               title: article.title,
-              description: article.excerpt || undefined,
+              description: resolvedDescription ?? undefined,
               image: ogImage,
               datePublished: article.publishedAt || undefined,
               authorName: article.author.name || undefined,

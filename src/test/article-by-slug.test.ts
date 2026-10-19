@@ -126,4 +126,34 @@ describe('mapRpcArticle (article by slug)', () => {
     const article = await getPublishedArticleBySlug('my-article', 'ar')
     expect(article).not.toHaveProperty('viewsCount')
   })
+
+  it('carries the per-translation SEO fields through mapRpcArticle', async () => {
+    rpcMock.mockResolvedValue({
+      data: {
+        ...DOC,
+        translation: {
+          ...DOC.translation,
+          seo_title: 'عنوان SEO المحسّن',
+          meta_description: 'وصف SEO مخصّص للمقال',
+        },
+      },
+      error: null,
+    })
+    mockGalleryQuery([])
+    const article = await getPublishedArticleBySlug('my-article', 'ar')
+
+    expect(article?.seoTitle).toBe('عنوان SEO المحسّن')
+    expect(article?.metaDescription).toBe('وصف SEO مخصّص للمقال')
+  })
+
+  it('defaults the SEO fields to null when the RPC document omits them', async () => {
+    // DOC.translation carries no seo_title / meta_description keys at all, so
+    // the mapper must normalize the miss instead of leaking `undefined`.
+    rpcMock.mockResolvedValue({ data: DOC, error: null })
+    mockGalleryQuery([])
+    const article = await getPublishedArticleBySlug('my-article', 'ar')
+
+    expect(article?.seoTitle).toBeNull()
+    expect(article?.metaDescription).toBeNull()
+  })
 })

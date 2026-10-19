@@ -10,7 +10,10 @@ vi.mock('../lib/supabase/client', () => ({
   },
 }))
 
-import { getPublishedArticlesPage } from '../lib/supabase/queries/articles'
+import {
+  getPublishedArticles,
+  getPublishedArticlesPage,
+} from '../lib/supabase/queries/articles'
 
 const ROW = {
   id: 'a1',
@@ -135,5 +138,36 @@ describe('getPublishedArticlesPage', () => {
     await expect(getPublishedArticlesPage('ar', 1, 12)).rejects.toThrow(
       'boom',
     )
+  })
+
+  it('carries the per-translation SEO fields through the full-detail article mapper', async () => {
+    // getPublishedArticles reads the full articleSelect (toPublicArticle), which
+    // includes the translation seo_title / meta_description columns.
+    const row = {
+      ...ROW,
+      article_translations: [
+        {
+          ...ROW.article_translations[0],
+          seo_title: 'عنوان SEO المحسّن',
+          meta_description: 'وصف SEO مخصّص للمقال',
+        },
+      ],
+    }
+    mockQuery({ data: [row], count: 1 })
+    const articles = await getPublishedArticles('ar')
+
+    expect(articles[0].seoTitle).toBe('عنوان SEO المحسّن')
+    expect(articles[0].metaDescription).toBe('وصف SEO مخصّص للمقال')
+  })
+
+  it('never carries the detail-only SEO fields on the lean card projection', async () => {
+    // The paginated listing uses articleCardSelect -> toPublicCardArticle, which
+    // deliberately empties every detail-only field (body, seo_title,
+    // meta_description). Cards feed ArticleCard, never the article <head>.
+    mockQuery({ data: [ROW], count: 1 })
+    const result = await getPublishedArticlesPage('ar', 1, 12)
+
+    expect(result.items[0]).toHaveProperty('seoTitle', null)
+    expect(result.items[0]).toHaveProperty('metaDescription', null)
   })
 })

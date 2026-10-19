@@ -34,6 +34,11 @@ export interface Article {
   slug: string
   title: string
   excerpt: string
+  // Per-translation SEO fields from article_translations (seo_title /
+  // meta_description). Optional so pre-existing fixtures/consumers stay valid;
+  // mapPublicArticle carries them through whenever the source has them.
+  seoTitle?: string | null
+  metaDescription?: string | null
   coverImage: string
   category: Category
   author: Author

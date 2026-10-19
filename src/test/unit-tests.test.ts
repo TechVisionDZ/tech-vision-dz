@@ -278,4 +278,22 @@ describe('public mappers', () => {
     expect(out.category.name).toBe('')
     expect(out.author.name).toBe('')
   })
+
+  it('carries the per-translation SEO fields into the public Article', () => {
+    const out = mapPublicArticle({
+      ...article,
+      seoTitle: 'عنوان SEO المحسّن',
+      metaDescription: 'وصف SEO مخصّص للمقال',
+    })
+    expect(out.seoTitle).toBe('عنوان SEO المحسّن')
+    expect(out.metaDescription).toBe('وصف SEO مخصّص للمقال')
+  })
+
+  it('normalizes absent SEO fields to null on the public Article', () => {
+    // The shared `article` fixture predates the SEO fields, so it exercises the
+    // "source has nothing" path: the Article must expose null, not undefined.
+    const out = mapPublicArticle(article)
+    expect(out.seoTitle).toBeNull()
+    expect(out.metaDescription).toBeNull()
+  })
 })

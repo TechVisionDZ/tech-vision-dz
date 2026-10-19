@@ -238,6 +238,12 @@ export interface PublicArticle {
   title: string
   excerpt: string | null
   body: string | null
+  // Per-translation SEO fields (article_translations.seo_title/meta_description).
+  // Optional because the card projection deliberately does not fetch them (see
+  // toPublicCardArticle) and pre-existing fixtures omit them; the detail path
+  // (RPC + relational) always populates them.
+  seoTitle?: string | null
+  metaDescription?: string | null
   publishedAt: string
   featured: boolean
   readingTimeMinutes: number | null
