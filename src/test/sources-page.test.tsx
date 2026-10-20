@@ -1,0 +1,100 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { sourceCategories, technologySources } from '../data/technologySources'
+import { SourcesPage } from '../pages/SourcesPage'
+import { FALLBACK_SETTINGS, SiteContext } from '../lib/site'
+
+function renderSourcesPage() {
+  return render(
+    <MemoryRouter initialEntries={['/sources']}>
+      <SiteContext.Provider
+        value={{
+          settings: FALLBACK_SETTINGS,
+          socialLinks: [],
+          categories: [],
+          loading: false,
+        }}
+      >
+        <Routes>
+          <Route path="/sources" element={<SourcesPage />} />
+        </Routes>
+      </SiteContext.Provider>
+    </MemoryRouter>,
+  )
+}
+
+afterEach(() => {
+  document.head.innerHTML = ''
+  document.documentElement.removeAttribute('lang')
+  document.documentElement.removeAttribute('dir')
+})
+
+describe('SourcesPage', () => {
+  it('renders at /sources with Arabic metadata and RTL direction', () => {
+    renderSourcesPage()
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'مصادرنا التقنية' }),
+    ).toBeInTheDocument()
+    expect(document.title).toBe('مصادرنا التقنية | TECH VISION DZ')
+    expect(
+      document.querySelector('meta[name="description"]')?.getAttribute('content'),
+    ).toContain('أخبار التكنولوجيا والهواتف الذكية')
+    expect(
+      document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+    ).toMatch(/\/sources$/)
+    expect(document.documentElement.lang).toBe('ar-DZ')
+    expect(document.documentElement.dir).toBe('rtl')
+  })
+
+  it('lists all sources under their corresponding categories', () => {
+    renderSourcesPage()
+
+    expect(sourceCategories).toHaveLength(4)
+    expect(technologySources).toHaveLength(14)
+
+    for (const category of sourceCategories) {
+      const section = screen.getByRole('region', { name: category.title })
+      const expectedSources = technologySources.filter(
+        (source) => source.categoryId === category.id,
+      )
+      expect(within(section).getAllByRole('link')).toHaveLength(
+        expectedSources.length,
+      )
+      for (const source of expectedSources) {
+        expect(within(section).getByRole('link', { name: new RegExp(source.name) }))
+          .toHaveAttribute('href', source.url)
+      }
+    }
+  })
+
+  it('uses valid HTTPS source URLs and secure external-link attributes', () => {
+    renderSourcesPage()
+
+    for (const source of technologySources) {
+      expect(new URL(source.url).protocol).toBe('https:')
+    }
+
+    const links = screen.getAllByRole('link')
+    expect(links).toHaveLength(technologySources.length)
+    for (const link of links) {
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      expect(link).toHaveAccessibleName(/يفتح الموقع في نافذة جديدة/)
+    }
+  })
+
+  it('keeps a visible generic icon when a source favicon fails to load', () => {
+    renderSourcesPage()
+
+    const image = screen.getAllByRole('link')[0].querySelector('img')
+    expect(image).not.toBeNull()
+    fireEvent.error(image!)
+
+    expect(image).toHaveProperty('hidden', true)
+    expect(
+      screen.getAllByRole('link')[0].querySelector('.sources-card__fallback'),
+    ).toBeInTheDocument()
+  })
+})

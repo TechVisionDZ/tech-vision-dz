@@ -21,6 +21,9 @@ const AppPage = lazy(() => import('./pages/AppPage').then((m) => ({ default: m.A
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
 )
+const SourcesPage = lazy(() =>
+  import('./pages/SourcesPage').then((m) => ({ default: m.SourcesPage })),
+)
 const PrivacyPolicyPage = lazy(() =>
   import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
 )
@@ -180,6 +183,7 @@ function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/app" element={<AppPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/sources" element={<SourcesPage />} />
               <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
               <Route path="/terms" element={<TermsPage />} />
