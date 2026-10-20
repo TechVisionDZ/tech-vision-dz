@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { sourceCategories, technologySources } from '../data/technologySources'
 import { SourcesPage } from '../pages/SourcesPage'
@@ -85,16 +87,45 @@ describe('SourcesPage', () => {
     }
   })
 
-  it('keeps a visible generic icon when a source favicon fails to load', () => {
+  it('uses local logos where verified and a generic fallback otherwise', () => {
     renderSourcesPage()
 
-    const image = screen.getAllByRole('link')[0].querySelector('img')
+    const sourceLinks = screen.getAllByRole('link')
+    for (const source of technologySources) {
+      const sourceLink = sourceLinks.find((link) =>
+        link.getAttribute('href') === source.url,
+      )
+      expect(sourceLink).toBeDefined()
+
+      const image = sourceLink!.querySelector('img')
+      if (source.logoPath) {
+        expect(source.logoPath).toMatch(/^\/images\/sources\/[^/]+$/)
+        expect(existsSync(resolve(process.cwd(), 'public', source.logoPath.slice(1))))
+          .toBe(true)
+        expect(image).toHaveAttribute('src', source.logoPath)
+      } else {
+        expect(image).toBeNull()
+      }
+      expect(
+        sourceLink!.querySelector('.sources-card__fallback'),
+      ).toBeInTheDocument()
+      if (source.name === 'VideoCardz') {
+        expect(image).toHaveAttribute(
+          'src',
+          '/images/sources/videocardz.png',
+        )
+        expect(
+          sourceLink!.querySelector('.sources-card__icon'),
+        ).toHaveClass('sources-card__icon--dark')
+      }
+    }
+
+    const image = sourceLinks[0].querySelector('img')
     expect(image).not.toBeNull()
     fireEvent.error(image!)
-
     expect(image).toHaveProperty('hidden', true)
     expect(
-      screen.getAllByRole('link')[0].querySelector('.sources-card__fallback'),
+      sourceLinks[0].querySelector('.sources-card__fallback'),
     ).toBeInTheDocument()
   })
 })

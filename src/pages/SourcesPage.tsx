@@ -24,8 +24,6 @@ function FallbackSourceIcon() {
 }
 
 function SourceCard({ source }: { source: TechnologySource }) {
-  const faviconUrl = `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(source.url)}&sz=64`
-
   return (
     <li className="sources-card">
       <a
@@ -35,16 +33,21 @@ function SourceCard({ source }: { source: TechnologySource }) {
         rel="noopener noreferrer"
         aria-label={`${source.name}، يفتح الموقع في نافذة جديدة`}
       >
-        <span className="sources-card__icon" aria-hidden="true">
+        <span
+          className={`sources-card__icon${source.logoBackground === 'dark' ? ' sources-card__icon--dark' : ''}`}
+          aria-hidden="true"
+        >
           <FallbackSourceIcon />
-          <img
-            src={faviconUrl}
-            alt=""
-            loading="lazy"
-            onError={(event) => {
-              event.currentTarget.hidden = true
-            }}
-          />
+          {source.logoPath && (
+            <img
+              src={source.logoPath}
+              alt=""
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.hidden = true
+              }}
+            />
+          )}
         </span>
         <span className="sources-card__content">
           <span className="sources-card__name" dir="ltr">

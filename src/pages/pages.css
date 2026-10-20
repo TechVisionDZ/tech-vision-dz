@@ -1717,6 +1717,11 @@ a.article__tag:hover {
   object-fit: contain;
 }
 
+.sources-card__icon--dark {
+  border-color: #000;
+  background: #000;
+}
+
 .sources-card__fallback {
   stroke: var(--color-text-muted);
   stroke-width: 1.5;
