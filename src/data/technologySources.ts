@@ -10,7 +10,7 @@ export interface TechnologySource {
   description: string
   categoryId: SourceCategory['id']
   logoPath?: string
-  logoBackground?: 'dark'
+  logoBackground?: 'dark' | 'light'
 }
 
 export const sourceCategories: SourceCategory[] = [
@@ -66,6 +66,46 @@ export const technologySources: TechnologySource[] = [
     logoPath: '/images/sources/sammobile.png',
   },
   {
+    name: 'Frandroid',
+    url: 'https://www.frandroid.com/',
+    description:
+      'موقع فرنسي متخصص في أخبار التقنية ومراجعات الهواتف والأجهزة وأدلة الشراء.',
+    categoryId: 'smartphones-android',
+    logoPath: '/images/sources/frandroid.png',
+  },
+  {
+    name: 'XimiTime',
+    url: 'https://ximitime.com/',
+    description:
+      'أخبار هواتف Xiaomi وتحديثات HyperOS والمراجعات والتسريبات.',
+    categoryId: 'smartphones-android',
+    logoPath: '/images/sources/ximitime.png',
+  },
+  {
+    name: 'Huawei Central',
+    url: 'https://www.huaweicentral.com/',
+    description:
+      'أخبار Huawei وأجهزتها وتحديثات HarmonyOS والمراجعات.',
+    categoryId: 'smartphones-android',
+    logoPath: '/images/sources/huawei-central.ico',
+  },
+  {
+    name: 'Android Update Tracker',
+    url: 'https://www.androidupdatetracker.com/',
+    description:
+      'متابعة أحدث إصدارات أندرويد المتاحة للهواتف ومواعيد وصول التحديثات.',
+    categoryId: 'smartphones-android',
+    logoPath: '/images/sources/android-update-tracker.png',
+  },
+  {
+    name: 'سعودي اندرويد',
+    url: 'https://www.saudiandroid.net/',
+    description:
+      'أخبار أندرويد والهواتف والتطبيقات والأنظمة باللغة العربية.',
+    categoryId: 'smartphones-android',
+    logoPath: '/images/sources/saudi-android.jpg',
+  },
+  {
     name: 'The Verge',
     url: 'https://www.theverge.com/',
     description: 'أخبار التكنولوجيا والمنتجات والثقافة الرقمية.',
@@ -92,6 +132,62 @@ export const technologySources: TechnologySource[] = [
     description: 'تغطية التكنولوجيا والعلوم وتأثيرهما في المجتمع.',
     categoryId: 'technology-news',
     logoPath: '/images/sources/wired.ico',
+  },
+  {
+    name: 'COMSS',
+    url: 'https://www.comss.ru/',
+    description:
+      'أخبار برامج الحماية وأمن المعلومات وتحديثات Windows وأندرويد.',
+    categoryId: 'technology-news',
+    logoPath: '/images/sources/comss.png',
+  },
+  {
+    name: 'Tunecom',
+    url: 'https://tunecom.ru/',
+    description:
+      'شروحات وأخبار Windows وبرامج الحاسوب والأمن الرقمي ومكونات الأجهزة.',
+    categoryId: 'technology-news',
+    logoPath: '/images/sources/tunecom.png',
+  },
+  {
+    name: 'أكوا ويب',
+    url: 'https://aqweeb.com/',
+    description:
+      'موقع تقني عربي يغطي الذكاء الاصطناعي والبرمجة والتطبيقات والألعاب والمراجعات.',
+    categoryId: 'technology-news',
+    logoPath: '/images/sources/aqweeb.png',
+  },
+  {
+    name: 'البوابة التقنية',
+    url: 'https://aitnews.com/',
+    description:
+      'أخبار ومستجدات التقنية والشركات والمنتجات باللغة العربية.',
+    categoryId: 'technology-news',
+    logoPath: '/images/sources/ait-news.png',
+  },
+  {
+    name: 'مجلة عالم التكنولوجيا',
+    url: 'https://www.tech-mag.net/',
+    description:
+      'مجلة عربية شاملة تغطي أخبار التكنولوجيا والأجهزة والتطبيقات.',
+    categoryId: 'technology-news',
+    logoPath: '/images/sources/tech-mag.jpg',
+  },
+  {
+    name: 'MacRumors',
+    url: 'https://www.macrumors.com/',
+    description:
+      'أخبار Apple وتسريبات منتجاتها وتحديثات أنظمتها.',
+    categoryId: 'technology-news',
+    logoPath: '/images/sources/macrumors.png',
+  },
+  {
+    name: '9to5Mac',
+    url: 'https://9to5mac.com/',
+    description:
+      'تغطية أخبار Apple وأجهزة Mac وiPhone والبرامج والخدمات.',
+    categoryId: 'technology-news',
+    logoPath: '/images/sources/9to5mac.png',
   },
   {
     name: 'Reuters',
@@ -135,5 +231,22 @@ export const technologySources: TechnologySource[] = [
     categoryId: 'computer-hardware',
     logoPath: '/images/sources/videocardz.png',
     logoBackground: 'dark',
+  },
+  {
+    name: 'Wccftech',
+    url: 'https://wccftech.com/',
+    description:
+      'أخبار ومراجعات العتاد والمعالجات والرسوميات والألعاب.',
+    categoryId: 'computer-hardware',
+    logoPath: '/images/sources/wccftech.png',
+    logoBackground: 'light',
+  },
+  {
+    name: 'HotHardware',
+    url: 'https://hothardware.com/',
+    description:
+      'أخبار ومراجعات الحواسيب والأجهزة الاستهلاكية وتقنيات الحوسبة.',
+    categoryId: 'computer-hardware',
+    logoPath: '/images/sources/hothardware.png',
   },
 ]

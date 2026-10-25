@@ -1722,6 +1722,11 @@ a.article__tag:hover {
   background: #000;
 }
 
+.sources-card__icon--light {
+  border-color: #fff;
+  background: #fff;
+}
+
 .sources-card__fallback {
   stroke: var(--color-text-muted);
   stroke-width: 1.5;

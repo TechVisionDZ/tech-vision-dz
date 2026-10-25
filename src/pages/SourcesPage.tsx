@@ -34,7 +34,7 @@ function SourceCard({ source }: { source: TechnologySource }) {
         aria-label={`${source.name}، يفتح الموقع في نافذة جديدة`}
       >
         <span
-          className={`sources-card__icon${source.logoBackground === 'dark' ? ' sources-card__icon--dark' : ''}`}
+          className={`sources-card__icon${source.logoBackground ? ` sources-card__icon--${source.logoBackground}` : ''}`}
           aria-hidden="true"
         >
           <FallbackSourceIcon />
@@ -50,7 +50,7 @@ function SourceCard({ source }: { source: TechnologySource }) {
           )}
         </span>
         <span className="sources-card__content">
-          <span className="sources-card__name" dir="ltr">
+          <span className="sources-card__name" dir="auto">
             {source.name}
           </span>
           <span className="sources-card__description">

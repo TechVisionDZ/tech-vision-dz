@@ -54,7 +54,7 @@ describe('SourcesPage', () => {
     renderSourcesPage()
 
     expect(sourceCategories).toHaveLength(4)
-    expect(technologySources).toHaveLength(14)
+    expect(technologySources).toHaveLength(28)
 
     for (const category of sourceCategories) {
       const section = screen.getByRole('region', { name: category.title })
@@ -68,6 +68,33 @@ describe('SourcesPage', () => {
         expect(within(section).getByRole('link', { name: new RegExp(source.name) }))
           .toHaveAttribute('href', source.url)
       }
+    }
+  })
+
+  it('includes the requested sources without duplicate entries', () => {
+    const requestedUrls = [
+      'https://www.frandroid.com/',
+      'https://ximitime.com/',
+      'https://www.huaweicentral.com/',
+      'https://www.comss.ru/',
+      'https://tunecom.ru/',
+      'https://www.androidupdatetracker.com/',
+      'https://aqweeb.com/',
+      'https://www.saudiandroid.net/',
+      'https://wccftech.com/',
+      'https://hothardware.com/',
+      'https://aitnews.com/',
+      'https://www.tech-mag.net/',
+      'https://www.macrumors.com/',
+      'https://9to5mac.com/',
+    ]
+    const sourceUrls = technologySources.map((source) => source.url)
+    const sourceNames = technologySources.map((source) => source.name)
+
+    expect(new Set(sourceUrls).size).toBe(sourceUrls.length)
+    expect(new Set(sourceNames).size).toBe(sourceNames.length)
+    for (const url of requestedUrls) {
+      expect(sourceUrls).toContain(url)
     }
   })
 
@@ -117,6 +144,15 @@ describe('SourcesPage', () => {
         expect(
           sourceLink!.querySelector('.sources-card__icon'),
         ).toHaveClass('sources-card__icon--dark')
+      }
+      if (source.name === 'Wccftech') {
+        expect(image).toHaveAttribute(
+          'src',
+          '/images/sources/wccftech.png',
+        )
+        expect(
+          sourceLink!.querySelector('.sources-card__icon'),
+        ).toHaveClass('sources-card__icon--light')
       }
     }
 
