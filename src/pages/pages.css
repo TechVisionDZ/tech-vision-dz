@@ -2678,3 +2678,117 @@ a.article__tag:hover {
   display: inline-flex;
   text-decoration: none;
 }
+
+/* ==== NOOR app page and privacy policy ==== */
+.noor-hero__icon {
+  width: 6rem;
+  height: 6rem;
+  border-radius: 1.35rem;
+  box-shadow: var(--glass-shadow-md);
+}
+
+.noor-sha__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+.noor-sha__status {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  min-block-size: 1.25rem;
+}
+
+.noor-note {
+  margin-block-start: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--glass-bg);
+  color: var(--color-text-muted);
+  font-size: 0.9063rem;
+  line-height: 1.8;
+}
+
+.noor-policy {
+  max-inline-size: 50rem;
+}
+
+.noor-policy__switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: var(--space-4);
+}
+
+.noor-policy__lang-button {
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--glass-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.noor-policy__lang-button:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.noor-policy__lang-button[aria-pressed='true'] {
+  background: var(--gradient-wave-subtle);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.noor-policy__lang-button:focus-visible,
+.noor-policy h1:focus-visible,
+.noor-policy h1:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.noor-policy__version {
+  margin-block-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.noor-policy__body section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.noor-policy__body h2 {
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
+
+.noor-policy__body ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: 1.35rem;
+  list-style: disc;
+}
+
+.noor-policy__body li {
+  line-height: 1.85;
+}
+
+.noor-policy__body code {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', monospace;
+  font-size: 0.875em;
+}

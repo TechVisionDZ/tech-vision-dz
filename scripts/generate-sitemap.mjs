@@ -103,6 +103,10 @@ const STATIC_ROUTES = [
   { path: '/about', changefreq: 'monthly', priority: '0.5' },
   { path: '/contact', changefreq: 'monthly', priority: '0.5' },
   { path: '/app', changefreq: 'monthly', priority: '0.5' },
+  // NOOR is a separate Android app. These canonical paths are intentionally
+  // capitalised and mirror src/lib/noor-routes.ts; do not normalise them.
+  { path: '/Noor', changefreq: 'monthly', priority: '0.6' },
+  { path: '/Noor/Privacy', changefreq: 'yearly', priority: '0.3' },
   { path: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },
 ]
@@ -149,8 +153,15 @@ function completedTranslations(translations) {
 }
 
 function buildXml(origin, routes) {
+  const seenLocs = new Set()
   const entries = routes
     .map((route) => {
+      const loc = `${origin}${xmlEscape(route.path)}`
+      if (seenLocs.has(loc)) {
+        return null
+      }
+      seenLocs.add(loc)
+
       const lastmod = route.lastmod
         ? `\n    <lastmod>${route.lastmod}</lastmod>`
         : ''
@@ -164,11 +175,12 @@ function buildXml(origin, routes) {
             .join('\n')
         : ''
       return `  <url>
-    <loc>${origin}${xmlEscape(route.path)}</loc>${lastmod}${alternates}
+    <loc>${loc}</loc>${lastmod}${alternates}
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority}</priority>
   </url>`
     })
+    .filter((entry) => entry !== null)
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
@@ -418,4 +430,4 @@ if (isDirectRun) {
   main()
 }
 
-export { articlePath, buildXml }
+export { articlePath, buildXml, STATIC_ROUTES }

@@ -18,6 +18,10 @@ const AuthorPage = lazy(() => import('./pages/AuthorPage').then((m) => ({ defaul
 const TagPage = lazy(() => import('./pages/TagPage').then((m) => ({ default: m.TagPage })))
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })))
 const AppPage = lazy(() => import('./pages/AppPage').then((m) => ({ default: m.AppPage })))
+const NoorPage = lazy(() => import('./pages/NoorPage').then((m) => ({ default: m.NoorPage })))
+const NoorPrivacyPage = lazy(() =>
+  import('./pages/NoorPrivacyPage').then((m) => ({ default: m.NoorPrivacyPage })),
+)
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
 )
@@ -182,6 +186,8 @@ function App() {
               <Route path="/tag/:slug" element={<TagPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/app" element={<AppPage />} />
+              <Route path="/Noor" element={<NoorPage />} />
+              <Route path="/Noor/Privacy" element={<NoorPrivacyPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/sources" element={<SourcesPage />} />
               <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />

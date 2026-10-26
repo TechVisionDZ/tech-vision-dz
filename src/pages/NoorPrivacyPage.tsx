@@ -1,0 +1,463 @@
+import { useEffect, useRef, useState } from 'react'
+import { Container } from '../components/Container'
+import { noorRelease } from '../lib/noor-release'
+import { NOOR_PRIVACY_PATH } from '../lib/noor-routes'
+import { breadcrumbSchema } from '../lib/seo'
+import { usePageMeta } from '../lib/usePageMeta'
+
+type Language = 'ar' | 'en'
+
+const CONTACT_EMAIL = 'noor@techvisiondz.com'
+
+function NoorPolicyAr() {
+  return (
+    <>
+      <section>
+        <h2>نطاق هذه السياسة</h2>
+        <p>
+          تنطبق هذه السياسة على تطبيق NOOR لأندرويد (اسم الحزمة{' '}
+          <code dir="ltr">com.noor.islamic</code>، الإصدار{' '}
+          {noorRelease.version}) فقط. لا تنطبق على موقع TECH VISION DZ
+          الإلكتروني ولا على أي منتج آخر. تصف
+          السياسة ما ورد في الشيفرة المصدرية للإصدار المذكور، وقد تختلف
+          الممارسات في إصدارات لاحقة.
+        </p>
+      </section>
+
+      <section>
+        <h2>لا حسابات ولا إعلانات في الشيفرة المصدرية</h2>
+        <p>
+          لا يتضمن NOOR نظام حسابات أو تسجيل دخول. ولم نجد في الشيفرة المصدرية
+          التي راجعناها حزم تحليلات أو إعلانات أو إبلاغ عن الأعطال أو شبكات
+          اجتماعية. لا يعني ذلك أن مزوّدي الخدمات الخارجية المذكورين أدناه لا
+          يسجّلون بيانات تقنية عن الطلبات التي يتلقونها.
+        </p>
+      </section>
+
+      <section>
+        <h2>البيانات المحفوظة على جهازك</h2>
+        <p>يحفظ NOOR البيانات التالية محليًا على جهازك:</p>
+        <ul>
+          <li>
+            إعدادات التطبيق: اللغة، والسمة، وحالة الإعداد الأولي، والقارئ
+            الصوتي المختار، وموضع الاستئناف في التلاوة.
+          </li>
+          <li>
+            علامات القرآن وتقدّم القراءة في قاعدة بيانات{' '}
+            <code dir="ltr">quran_user_state.db</code>.
+          </li>
+          <li>
+            عدّادات الأذكار والتسبيح في قاعدة بيانات{' '}
+            <code dir="ltr">noor_practice_state.db</code>.
+          </li>
+          <li>
+            الإحداثيات اليدوية التي تدخلها بنفسك، إن اخترت ذلك، في DataStore.
+          </li>
+          <li>
+            ذاكرة مؤقتة لمواقيت الصلاة في قاعدة بيانات{' '}
+            <code dir="ltr">noor.db</code>. يُحتفظ بها لمدة 30 يومًا، ومفتاحها
+            SHA-256 للتاريخ والموقع وطريقة الحساب والمذهب، ولا تحتوي الإحداثيات
+            الخام.
+          </li>
+          <li>
+            ملف APK مؤقت في ذاكرة التخزين المؤقت عند تنزيل تحديث (
+            <code dir="ltr">cacheDir/noor_update.apk</code>) لإتمام التحقق وفتح
+            مثبّت النظام. يُحذف عند بدء تنزيل جديد، ويمكن للنظام مسح ذاكرة
+            التخزين المؤقت.
+          </li>
+        </ul>
+        <p>
+          لا يطلب NOOR منك اسمًا أو بريدًا إلكترونيًا أو رقم هاتف لاستخدام
+          التطبيق.
+        </p>
+      </section>
+
+      <section>
+        <h2>الموقع الجغرافي والقبلة</h2>
+        <p>
+          الموقع التلقائي اختياري. لا يصل التطبيق إلى الموقع إلا بعد منح إذن
+          الموقع. يستخدم NOOR خدمة Play Services Fused Location Provider
+          للحصول على موقع حالي واحد أو آخر موقع معروف، ويستخدمه لحظيًا لحساب
+          مواقيت الصلاة واتجاه القبلة. لا يحفظ التطبيق إحداثيات الموقع التلقائي.
+        </p>
+        <p>
+          يمكنك بدلًا من ذلك إدخال خط العرض وخط الطول يدويًا. تُحفظ هذه
+          الإحداثيات اليدوية في DataStore، وتُدرَج ضمن مسارات النسخ الاحتياطي
+          والنقل الخاصة بـ Android (<code dir="ltr">file/datastore/</code>).
+          إذا كان النسخ الاحتياطي أو نقل الجهاز مفعّلًا، فقد تُنسخ هذه
+          الإحداثيات خارج جهازك بواسطة Android أو Google وفق إعداداتك.
+        </p>
+        <p>
+          يستخدم اتجاه القبلة الموقع الجغرافي وقراءات مستشعر الدوران في الجهاز.
+          لا يُحفظ سجل لقراءات المستشعر. وقد يستخدم نظام أندرويد خدمة Geocoder
+          لاشتقاق اسم المدينة من الإحداثيات؛ قد تعتمد هذه الخدمة على الشبكة
+          وتخضع لمزوّد نظام التشغيل.
+        </p>
+      </section>
+
+      <section>
+        <h2>الوظائف التي تستخدم الشبكة والجهات الخارجية</h2>
+        <p>
+          تعمل بعض الوظائف عبر الإنترنت، وقد تتلقى الجهات التالية بيانات عند
+          استخدامها:
+        </p>
+        <ul>
+          <li>
+            <strong>api.aladhan.com</strong>: لحساب مواقيت الصلاة. يرسل الطلب
+            التاريخ والإحداثيات وطريقة الحساب والمذهب. تعالج Aladhan الطلب وفق
+            سياساتها، وقد تسجّل بيانات تقنية مثل عنوان IP ووقت الطلب.
+          </li>
+          <li>
+            <strong>everyayah.com</strong>: لبث ملفات التلاوة الصوتية. يتضمن
+            الطلب مسار القارئ والآية. قد يسجّل الخادم بيانات تقنية عن الطلب.
+          </li>
+          <li>
+            <strong>GitHub</strong> (<code dir="ltr">api.github.com</code> و
+            <code dir="ltr">github.com</code>): لفحص التحديثات دوريًا كل 12
+            ساعة تقريبًا عند توفر الاتصال، ولتنزيل ملف APK عند طلب المستخدم.
+            تعالج GitHub الطلبات وفق سياساتها.
+          </li>
+          <li>
+            <strong>Google Play services</strong>: عند استخدام الموقع التلقائي،
+            تمر عملية تحديد الموقع عبر خدمة Fused Location Provider وتخضع
+            لممارسات Google.
+          </li>
+        </ul>
+        <p>
+          لا نتحكم في سجلات هذه الخدمات أو مدة احتفاظها، ولا تحدد هذه السياسة
+          ما تجمعه بشكل مستقل. راجع سياسات كل مزوّد لمزيد من المعلومات.
+        </p>
+      </section>
+
+      <section>
+        <h2>تحديثات التطبيق</h2>
+        <p>
+          يفحص NOOR وجود تحديث عبر GitHub كل 12 ساعة تقريبًا عند توفر الاتصال.
+          عند توفر تحديث، لا يبدأ تنزيل APK تلقائيًا؛ يبدأ التنزيل بإجراء من
+          المستخدم. يُحفظ الملف مؤقتًا في{' '}
+          <code dir="ltr">cacheDir/noor_update.apk</code>، ويتحقق التطبيق من
+          SHA-256 واسم الحزمة ورقم النسخة وشهادة التوقيع المثبتة قبل فتح مثبّت
+          النظام. لا يوجد تثبيت صامت. قد يطلب Android إذن تثبيت التطبيقات من
+          هذا المصدر، ويمنحه المستخدم من إعدادات النظام.
+        </p>
+      </section>
+
+      <section>
+        <h2>الاحتفاظ وحذف البيانات</h2>
+        <p>
+          تبقى البيانات المحلية على جهازك حتى تمسح بيانات التطبيق أو تزيله.
+          تُقلَّم ذاكرة مواقيت الصلاة بعد 30 يومًا. قد يحتفظ Android أو Google
+          بنسخ احتياطية وفق إعدادات النسخ الاحتياطي على جهازك، ولا نتحكم في تلك
+          النسخ. لا يوجد لدى NOOR خادم حسابات يحتفظ ببيانات شخصية عنك.
+        </p>
+      </section>
+
+      <section>
+        <h2>خياراتك</h2>
+        <ul>
+          <li>
+            منع أو سحب إذن الموقع من إعدادات Android؛ يبقى بإمكانك إدخال
+            الإحداثيات يدويًا.
+          </li>
+          <li>استبدال الإحداثيات اليدوية بإدخال قيم جديدة وحفظها.</li>
+          <li>
+            مسح بيانات التطبيق أو إزالته لحذف البيانات المحلية. إذا كان النسخ
+            الاحتياطي مفعّلًا، فقد تحتاج أيضًا إلى حذف النسخة الاحتياطية من
+            حساب Google.
+          </li>
+          <li>
+            سحب إذن الإشعارات من إعدادات Android حيثما ينطبق؛ يُستخدم هذا الإذن
+            لإظهار تحكم تشغيل التلاوة في الإشعارات، ولا يؤدي سحبه إلى حذف
+            البيانات المحلية أو تعطيل وظائف أخرى غير متعلقة به.
+          </li>
+          <li>لا توجد حسابات لتعطيلها أو حذفها.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>تواصل معنا</h2>
+        <p>
+          لأسئلة الخصوصية:{' '}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        </p>
+      </section>
+    </>
+  )
+}
+
+function NoorPolicyEn() {
+  return (
+    <>
+      <section>
+        <h2>Scope of This Policy</h2>
+        <p>
+          This policy applies only to the NOOR Android app (package name{' '}
+          <code dir="ltr">com.noor.islamic</code>, version{' '}
+          {noorRelease.version}). It does not apply to the TECH VISION DZ
+          website or any other product. The policy describes what the source
+          code of that release contains; practices may change in later releases.
+        </p>
+      </section>
+
+      <section>
+        <h2>No Accounts and No Ads in the Source Code</h2>
+        <p>
+          NOOR has no account system or sign-in. In the source code we reviewed,
+          we did not find analytics, advertising, crash-reporting or social
+          network SDKs. This does not mean that the external service providers
+          listed below do not log technical data about the requests they
+          receive.
+        </p>
+      </section>
+
+      <section>
+        <h2>Data Stored on Your Device</h2>
+        <p>NOOR stores the following data locally on your device:</p>
+        <ul>
+          <li>
+            App settings: language, theme, onboarding state, selected audio
+            reciter, and the resume position in recitation.
+          </li>
+          <li>
+            Quran bookmarks and reading progress in the{' '}
+            <code dir="ltr">quran_user_state.db</code> database.
+          </li>
+          <li>
+            Athkar and Tasbih counters in the{' '}
+            <code dir="ltr">noor_practice_state.db</code> database.
+          </li>
+          <li>
+            Manual coordinates you enter yourself, if you choose to, in
+            DataStore.
+          </li>
+          <li>
+            A prayer-times cache in the <code dir="ltr">noor.db</code> database.
+            It is kept for 30 days; its key is a SHA-256 of the date, location,
+            calculation method and school, and it does not contain raw
+            coordinates.
+          </li>
+          <li>
+            A temporary APK file in the app cache when an update is downloaded (
+            <code dir="ltr">cacheDir/noor_update.apk</code>) so verification can
+            finish and the system installer can be opened. It is deleted when a
+            new download starts, and the system may clear the app cache.
+          </li>
+        </ul>
+        <p>
+          NOOR does not ask for your name, email address or phone number to use
+          the app.
+        </p>
+      </section>
+
+      <section>
+        <h2>Location and Qibla</h2>
+        <p>
+          Automatic location is optional. The app does not access location
+          until you grant the location permission. NOOR uses the Play Services
+          Fused Location Provider to obtain one current fix or the last known
+          fix, and uses it transiently to calculate prayer times and the Qibla
+          direction. The app does not store automatic-location coordinates.
+        </p>
+        <p>
+          Alternatively, you can enter latitude and longitude manually. Those
+          manual coordinates are stored in DataStore and are included in the
+          Android backup and device-transfer paths (
+          <code dir="ltr">file/datastore/</code>). If backup or device transfer
+          is enabled, Android or Google may copy those coordinates off your
+          device according to your settings.
+        </p>
+        <p>
+          The Qibla direction uses location and the device rotation sensor. No
+          history of sensor readings is stored. Android may also use a Geocoder
+          service to derive a city name from the coordinates; that service may
+          rely on the network and is subject to the operating-system provider.
+        </p>
+      </section>
+
+      <section>
+        <h2>Network Functions and External Providers</h2>
+        <p>
+          Some features work over the internet, and the following providers may
+          receive data when those features are used:
+        </p>
+        <ul>
+          <li>
+            <strong>api.aladhan.com</strong>: to calculate prayer times. The
+            request includes the date, coordinates, calculation method and
+            school. Aladhan processes the request under its own policies and may
+            log technical data such as the IP address and request time.
+          </li>
+          <li>
+            <strong>everyayah.com</strong>: to stream recitation audio. The
+            request includes the reciter and ayah path. The server may log
+            technical data about the request.
+          </li>
+          <li>
+            <strong>GitHub</strong> (<code dir="ltr">api.github.com</code> and{' '}
+            <code dir="ltr">github.com</code>): to check for updates
+            periodically, about every 12 hours when a connection is available,
+            and to deliver the APK when the user requests it. GitHub processes
+            requests under its own policies.
+          </li>
+          <li>
+            <strong>Google Play services</strong>: when automatic location is
+            used, location determination goes through the Fused Location
+            Provider and is subject to Google's practices.
+          </li>
+        </ul>
+        <p>
+          We do not control these providers' logs or retention periods, and this
+          policy does not define what they independently collect. Review each
+          provider's policy for more information.
+        </p>
+      </section>
+
+      <section>
+        <h2>App Updates</h2>
+        <p>
+          NOOR checks GitHub for an update about every 12 hours when a
+          connection is available. When an update is available, the APK is not
+          downloaded automatically; the download starts through a user action.
+          The file is stored temporarily at{' '}
+          <code dir="ltr">cacheDir/noor_update.apk</code>, and the app verifies
+          its SHA-256, package name, version code and the pinned signing
+          certificate before opening the system installer. There is no silent
+          installation. Android may ask for permission to install apps from
+          this source, which the user grants in system settings.
+        </p>
+      </section>
+
+      <section>
+        <h2>Retention and Deletion</h2>
+        <p>
+          Local data remains on your device until you clear the app's data or
+          uninstall it. The prayer-times cache is pruned after 30 days. Android
+          or Google may retain backups according to the backup settings on your
+          device, and we do not control those backups. NOOR has no account
+          server that holds personal data about you.
+        </p>
+      </section>
+
+      <section>
+        <h2>Your Choices</h2>
+        <ul>
+          <li>
+            Deny or revoke the location permission in Android settings; you can
+            still enter coordinates manually.
+          </li>
+          <li>
+            Replace manual coordinates by entering and saving new values.
+          </li>
+          <li>
+            Clear the app's data or uninstall it to delete local data. If backup
+            is enabled, you may also need to delete the backup from your Google
+            account.
+          </li>
+          <li>
+            Revoke the notification permission in Android settings; it is used
+            to show the recitation playback controls in notifications.
+          </li>
+          <li>There are no accounts to disable or delete.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Contact Us</h2>
+        <p>
+          For privacy questions:{' '}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        </p>
+      </section>
+    </>
+  )
+}
+
+export function NoorPrivacyPage() {
+  const [language, setLanguage] = useState<Language>('ar')
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const previousLanguage = useRef<Language>(language)
+  const isArabic = language === 'ar'
+
+  useEffect(() => {
+    if (previousLanguage.current === language) {
+      return
+    }
+    previousLanguage.current = language
+    headingRef.current?.focus()
+  }, [language])
+
+  usePageMeta({
+    title: isArabic ? 'سياسة خصوصية NOOR' : 'NOOR Privacy Policy',
+    description: isArabic
+      ? 'سياسة خصوصية تطبيق NOOR لأندرويد: البيانات المحلية، والموقع الجغرافي، والخدمات الخارجية، والتحديثات.'
+      : 'NOOR Android app privacy policy: local data, location, external providers, and updates.',
+    canonicalPath: NOOR_PRIVACY_PATH,
+    ogImage: '/images/noor-icon-512.png',
+    ogType: 'website',
+    twitterCard: 'summary',
+    languageCode: language,
+    jsonLd: [
+      breadcrumbSchema([
+        { name: isArabic ? 'الرئيسية' : 'Home', path: '/' },
+        { name: 'NOOR', path: '/Noor' },
+        {
+          name: isArabic ? 'سياسة الخصوصية' : 'Privacy Policy',
+          path: NOOR_PRIVACY_PATH,
+        },
+      ]),
+    ],
+  })
+
+  return (
+    <div className="page-section noor-policy-page">
+      <Container>
+        <article
+          className="static-page noor-policy"
+          lang={language}
+          dir={isArabic ? 'rtl' : 'ltr'}
+        >
+          <nav
+            className="noor-policy__switch"
+            aria-label={
+              isArabic
+                ? 'اختيار لغة سياسة الخصوصية'
+                : 'Choose privacy policy language'
+            }
+          >
+            <button
+              type="button"
+              className="noor-policy__lang-button"
+              lang="ar"
+              aria-pressed={isArabic}
+              onClick={() => setLanguage('ar')}
+            >
+              العربية
+            </button>
+            <button
+              type="button"
+              className="noor-policy__lang-button"
+              lang="en"
+              aria-pressed={!isArabic}
+              onClick={() => setLanguage('en')}
+            >
+              English
+            </button>
+          </nav>
+
+          <h1 ref={headingRef} tabIndex={-1}>
+            {isArabic ? 'سياسة خصوصية NOOR' : 'NOOR Privacy Policy'}
+          </h1>
+          <p className="noor-policy__version">
+            {isArabic
+              ? `تنطبق على تطبيق NOOR لأندرويد، الإصدار ${noorRelease.version}.`
+              : `Applies to the NOOR Android app, version ${noorRelease.version}.`}
+          </p>
+
+          <div className="static-page__body noor-policy__body">
+            {isArabic ? <NoorPolicyAr /> : <NoorPolicyEn />}
+          </div>
+        </article>
+      </Container>
+    </div>
+  )
+}

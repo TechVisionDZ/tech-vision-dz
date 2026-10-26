@@ -1,0 +1,174 @@
+# Syncs the website NOOR release metadata with the official NOOR Android release.
+#
+# This workflow is intentionally isolated from sync-app-release.yml: it uses a
+# separate repository, generated metadata file and concurrency group.
+#
+# SAFETY MODEL
+# - The generator is pinned to nnou64396/Noor and accepts only non-draft,
+#   non-prerelease stable releases bound to the noor-update.json manifest.
+# - The decision to commit/push is the generator's machine-readable output
+#   (noop | sync), plus a strict versionCode gate.
+# - Only src/lib/noor-release.generated.json may be staged, with an exact path
+#   verification after `git add -- <path>`. Broad staging is never used.
+# - Tests, typecheck, lint and whitespace checks run before any staging.
+# - A downgrade, checksum mismatch or any validation failure aborts with no
+#   stage/commit/push. The previously committed metadata remains last-known-good.
+# - workflow_dispatch supports a dry run that performs every validation but
+#   never stages, commits or pushes.
+# - Triggers are workflow_dispatch + schedule only. There is NO push trigger,
+#   so a synchronization push can never re-invoke this workflow.
+# - No PATs, SSH keys or stored secrets are used.
+
+name: NOOR Android app release sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validate the release without committing or pushing metadata
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: '30 3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: noor-android-release-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-noor-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Evaluate and validate NOOR release (manifest + API + APK)
+        id: sync
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [[ "$DRY_RUN" == "true" ]]; then
+            node scripts/sync-noor-release.mjs --dry-run
+          else
+            node scripts/sync-noor-release.mjs
+          fi
+
+      - name: Run targeted NOOR tests
+        if: steps.sync.outputs.noor_sync_result == 'sync' && inputs.dry_run != true
+        run: >-
+          npx vitest run
+          src/test/sync-noor-release.test.mjs
+          src/test/noor-page.test.tsx
+          src/test/noor-privacy-page.test.tsx
+          src/test/noor-routes.test.tsx
+          src/test/noor-sitemap.test.mjs
+
+      - name: Type-check
+        if: steps.sync.outputs.noor_sync_result == 'sync' && inputs.dry_run != true
+        run: npx tsc -b
+
+      - name: Lint
+        if: steps.sync.outputs.noor_sync_result == 'sync' && inputs.dry_run != true
+        run: npm run lint
+
+      - name: Whitespace check
+        if: steps.sync.outputs.noor_sync_result == 'sync' && inputs.dry_run != true
+        run: git diff --check
+
+      - name: Verify only NOOR metadata changed and show diff
+        run: |
+          echo "::group::Working tree after sync"
+          git status --short
+          echo "::endgroup::"
+          mapfile -t changed < <(git status --porcelain | awk '{print $NF}')
+          for file in "${changed[@]}"; do
+            if [[ "$file" != "src/lib/noor-release.generated.json" ]]; then
+              echo "ERROR: unexpected working tree change: $file" >&2
+              exit 1
+            fi
+          done
+          if [[ ${#changed[@]} -eq 0 ]]; then
+            echo "No working tree changes after sync."
+          else
+            echo "::group::Generated NOOR metadata diff"
+            git diff -- src/lib/noor-release.generated.json
+            echo "::endgroup::"
+          fi
+
+      - name: Enforce strict version gate (commit only when versionCode increases)
+        id: version-gate
+        if: steps.sync.outputs.noor_sync_result == 'sync' && inputs.dry_run != true
+        env:
+          CANDIDATE: ${{ steps.sync.outputs.noor_candidate_version_code }}
+          CURRENT: ${{ steps.sync.outputs.noor_current_version_code }}
+        run: |
+          if [[ ! "$CANDIDATE" =~ ^[0-9]+$ || ! "$CURRENT" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: invalid version codes candidate='$CANDIDATE' current='$CURRENT'" >&2
+            exit 1
+          fi
+          if [[ "$CANDIDATE" -le "$CURRENT" ]]; then
+            echo "ERROR: version gate failed candidate=$CANDIDATE !> current=$CURRENT" >&2
+            exit 1
+          fi
+          echo "Version gate OK: $CURRENT -> $CANDIDATE"
+
+      - name: Stage only the generated NOOR metadata file
+        if: steps['version-gate'].conclusion == 'success'
+        run: |
+          git add -- src/lib/noor-release.generated.json
+          STAGED="$(git diff --cached --name-only)"
+          echo "::group::Staged paths"
+          printf '%s\n' "$STAGED"
+          echo "::endgroup::"
+          if [[ "$STAGED" != "src/lib/noor-release.generated.json" ]]; then
+            echo "ERROR: unexpected staged paths" >&2
+            exit 1
+          fi
+
+      - name: Commit synced NOOR release metadata
+        id: commit
+        if: steps['version-gate'].conclusion == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(web): sync NOOR Android release metadata"
+
+      - name: Push synced NOOR release metadata
+        id: push
+        if: steps.commit.conclusion == 'success'
+        run: |
+          git push origin "refs/heads/${GITHUB_REF_NAME}"
+          echo "Pushed ${GITHUB_REF_NAME} at ${GITHUB_SHA}"
+
+      - name: Sync summary
+        if: always()
+        env:
+          SYNC_RESULT: ${{ steps.sync.outputs.noor_sync_result }}
+          CANDIDATE: ${{ steps.sync.outputs.noor_candidate_version_code }}
+          CURRENT: ${{ steps.sync.outputs.noor_current_version_code }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          decision="${SYNC_RESULT:-n/a}"
+          echo "candidate_version_code=${CANDIDATE:-n/a}"
+          echo "current_version_code=${CURRENT:-n/a}"
+          echo "sync_decision=${decision}"
+          echo "dry_run=${DRY_RUN:-false}"
+          {
+            echo "## NOOR Android release sync"
+            echo "- **Decision:** \`${decision}\`"
+            echo "- **Candidate versionCode:** \`${CANDIDATE:-n/a}\`"
+            echo "- **Current committed versionCode:** \`${CURRENT:-n/a}\`"
+            echo "- **Dry run:** \`${DRY_RUN:-false}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

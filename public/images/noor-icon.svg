@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  NOOR launcher mark, built from the verified Android adaptive-icon vectors:
+  res/drawable/ic_launcher_background.xml (deep-navy wash),
+  res/drawable/ic_launcher_foreground.xml (eight-point khatam star) and its
+  gold centre. Geometry is the unmodified 108dp foreground path, scaled to the
+  512px canvas; no decorative elements were added.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="noor-icon-title">
+  <title id="noor-icon-title">NOOR app icon</title>
+  <defs>
+    <linearGradient id="noor-background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17406E" />
+      <stop offset="1" stop-color="#0B2545" />
+    </linearGradient>
+    <linearGradient id="noor-star" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4E97DA" />
+      <stop offset="0.55" stop-color="#1B4F8F" />
+      <stop offset="1" stop-color="#143C6E" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#noor-background)" />
+  <g transform="scale(4.7407407407)">
+    <path
+      fill="url(#noor-star)"
+      d="M54,22 L59.713,40.206 L76.627,31.373 L67.794,48.287 L86,54 L67.794,59.713 L76.627,76.627 L59.713,67.794 L54,86 L48.287,67.794 L31.373,76.627 L40.206,59.713 L22,54 L40.206,48.287 L31.373,31.373 L48.287,40.206 Z"
+    />
+    <path
+      fill="#D9B441"
+      d="M47,54 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"
+    />
+  </g>
+</svg>

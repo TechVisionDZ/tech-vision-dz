@@ -1,0 +1,252 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { NoorPage } from '../pages/NoorPage'
+import { noorRelease } from '../lib/noor-release'
+import generatedNoorRelease from '../lib/noor-release.generated.json'
+
+const writeText = vi.fn()
+
+const STABLE_APK_URL =
+  'https://github.com/nnou64396/Noor/releases/latest/download/app-release.apk'
+
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={['/Noor']}>
+      <NoorPage />
+    </MemoryRouter>,
+  )
+}
+
+function renderedHrefs() {
+  return Array.from(document.querySelectorAll('a'), (link) =>
+    link.getAttribute('href'),
+  )
+}
+
+beforeEach(() => {
+  writeText.mockReset()
+  writeText.mockResolvedValue(undefined)
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText },
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  document.head.innerHTML = ''
+  document.documentElement.removeAttribute('lang')
+  document.documentElement.removeAttribute('dir')
+})
+
+describe('NoorPage (official /Noor landing page)', () => {
+  it('points the download CTA at the stable GitHub latest release asset', () => {
+    renderPage()
+    const cta = screen.getByRole('link', { name: 'تحميل تطبيق NOOR' })
+    expect(cta.getAttribute('href')).toBe(STABLE_APK_URL)
+    expect(noorRelease.downloadUrl).toBe(STABLE_APK_URL)
+    expect(noorRelease.downloadUrl.includes('/go/d/')).toBe(false)
+  })
+
+  it('derives every release-specific value from the generated NOOR metadata', () => {
+    expect(noorRelease.version).toBe(generatedNoorRelease.version)
+    expect(noorRelease.versionCode).toBe(generatedNoorRelease.versionCode)
+    expect(noorRelease.releaseTag).toBe(generatedNoorRelease.releaseTag)
+    expect(noorRelease.apkSizeBytes).toBe(generatedNoorRelease.apkSizeBytes)
+    expect(noorRelease.apkSizeLabel).toBe(generatedNoorRelease.apkSizeLabel)
+    expect(noorRelease.manifestSha256).toBe(generatedNoorRelease.manifestSha256)
+    expect(noorRelease.sha256.toUpperCase()).toBe(
+      generatedNoorRelease.sha256.toUpperCase(),
+    )
+    expect(noorRelease.downloadUrl).toBe(generatedNoorRelease.downloadUrl)
+    expect(noorRelease.releaseUrl).toBe(generatedNoorRelease.releaseUrl)
+  })
+
+  it('keeps the verified, release-independent Android identity', () => {
+    expect(noorRelease.packageName).toBe('com.noor.islamic')
+    expect(noorRelease.minSdk).toBe(26)
+    expect(noorRelease.minAndroid).toBe('Android 8.0')
+    expect(noorRelease.signingCertificateSha256).toBe(
+      '6c4e68e4f8a1bc982a09611886f0eda25893642e24f14fa77642ea1a6b3ef83d',
+    )
+  })
+
+  it('renders the release facts using the /app specification layout', () => {
+    const { container } = renderPage()
+
+    expect(container.querySelector('.app-spec')).not.toBeNull()
+    expect(container.querySelector('.app-sha')).not.toBeNull()
+
+    for (const label of [
+      'الإصدار',
+      'رقم النسخة (Version Code)',
+      'الحد الأدنى لنظام أندرويد',
+      'اسم الحزمة',
+      'حجم ملف APK',
+    ]) {
+      expect(screen.getByText(label)).toBeTruthy()
+    }
+
+    expect(screen.getByText(generatedNoorRelease.version)).toBeTruthy()
+    expect(
+      screen.getByText(String(generatedNoorRelease.versionCode)),
+    ).toBeTruthy()
+    expect(screen.getByText('com.noor.islamic')).toBeTruthy()
+    expect(
+      screen.getByText(
+        `${generatedNoorRelease.apkSizeBytes.toLocaleString('en-US')} بايت (${generatedNoorRelease.apkSizeLabel})`,
+      ),
+    ).toBeTruthy()
+  })
+
+  it('shows exactly one APK SHA-256 fingerprint, labelled as the APK file fingerprint', () => {
+    renderPage()
+
+    const heading = screen.getByRole('heading', {
+      name: 'بصمة ملف APK (SHA-256)',
+    })
+    const shaBlock = heading.closest('.app-sha')
+    expect(shaBlock).not.toBeNull()
+
+    expect(
+      within(shaBlock as HTMLElement).getByText(generatedNoorRelease.sha256),
+    ).toBeTruthy()
+    expect(screen.getAllByText(generatedNoorRelease.sha256)).toHaveLength(1)
+    expect(
+      within(shaBlock as HTMLElement).getByText(
+        /هذه بصمة ملف APK وليست بصمة شهادة التوقيع/,
+      ),
+    ).toBeTruthy()
+
+    // The signing-certificate fingerprint is verification metadata, not the
+    // APK file fingerprint, and must not be shown as if it were the same value.
+    expect(document.body.textContent).not.toContain(
+      noorRelease.signingCertificateSha256,
+    )
+    expect(noorRelease.sha256.toUpperCase()).toBe(
+      noorRelease.manifestSha256.toUpperCase(),
+    )
+  })
+
+  it('copies the APK fingerprint to the clipboard and announces the result', async () => {
+    renderPage()
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'نسخ بصمة ملف APK (SHA-256)',
+      }),
+    )
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(generatedNoorRelease.sha256)
+    })
+    expect(screen.getByText('تم نسخ البصمة إلى الحافظة.')).toBeTruthy()
+  })
+
+  it('falls back to manual selection when the clipboard is unavailable', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    })
+    renderPage()
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'نسخ بصمة ملف APK (SHA-256)',
+      }),
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('تعذّر النسخ تلقائيًا؛ حدّد البصمة يدويًا.'),
+      ).toBeTruthy()
+    })
+    expect(writeText).not.toHaveBeenCalled()
+  })
+
+  it('exposes no GitHub account, repository, profile or source-code links', () => {
+    renderPage()
+
+    const hrefs = renderedHrefs()
+    expect(hrefs).toContain(STABLE_APK_URL)
+    expect(hrefs).not.toContain('https://github.com/nnou64396/Noor')
+    expect(hrefs.some((href) => /github\.com\/[^/]+\/Noor$/.test(href ?? ''))).toBe(
+      false,
+    )
+    expect(hrefs.some((href) => (href ?? '').includes('/releases/tag/'))).toBe(
+      false,
+    )
+    expect(
+      hrefs.some((href) => /\/releases\/?$/.test(href ?? '')),
+    ).toBe(false)
+
+    const text = document.body.textContent ?? ''
+    expect(text).not.toMatch(/github/i)
+    expect(text).not.toContain('nnou64396')
+    expect(text).not.toContain('مستودع')
+    expect(text).not.toContain('الشيفرة المصدرية')
+    expect(text).not.toContain('جميع الإصدارات')
+  })
+
+  it('keeps the APK download on the verified release-download mechanism', () => {
+    renderPage()
+
+    const hrefs = renderedHrefs()
+    const downloadLinks = hrefs.filter((href) => href?.endsWith('.apk'))
+    expect(downloadLinks).toEqual([STABLE_APK_URL])
+    expect(
+      screen.getByRole('link', { name: 'تحميل تطبيق NOOR' }).getAttribute('href'),
+    ).toBe(noorRelease.downloadUrl)
+  })
+
+  it('sets /Noor canonical, social metadata and SoftwareApplication JSON-LD', () => {
+    renderPage()
+
+    expect(document.title).toBe(
+      'NOOR — تطبيق القرآن والأذكار | TECH VISION DZ',
+    )
+    const canonical = document.querySelector('link[rel="canonical"]')
+    expect(canonical?.getAttribute('href')).toMatch(/\/Noor$/)
+    expect(
+      document
+        .querySelector('meta[property="og:image"]')
+        ?.getAttribute('content'),
+    ).toContain('/images/noor-icon-512.png')
+
+    const scripts = Array.from(
+      document.querySelectorAll('script[type="application/ld+json"]'),
+    )
+    const software = scripts
+      .map((s) => JSON.parse(s.textContent ?? '{}') as Record<string, unknown>)
+      .find((parsed) => parsed['@type'] === 'SoftwareApplication')
+    expect(software?.softwareVersion).toBe(generatedNoorRelease.version)
+    expect(software?.downloadUrl).toBe(STABLE_APK_URL)
+    expect(software?.applicationCategory).toBe('LifestyleApplication')
+  })
+
+  it('links to the bilingual NOOR privacy policy', () => {
+    renderPage()
+    const privacyLink = screen.getByRole('link', {
+      name: 'سياسة خصوصية NOOR',
+    })
+    expect(privacyLink.getAttribute('href')).toBe('/Noor/Privacy')
+  })
+
+  it('states the verified install and update safety behaviour', () => {
+    renderPage()
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('لا يثبّت التحديثات بصمت')
+    expect(text).toContain(
+      'يتحقق تطبيق NOOR من SHA-256 واسم الحزمة ورقم النسخة وشهادة التوقيع',
+    )
+    expect(text).toContain('app-release.apk')
+  })
+})
