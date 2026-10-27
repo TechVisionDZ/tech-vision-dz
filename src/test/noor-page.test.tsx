@@ -71,7 +71,7 @@ describe('NoorPage (official /Noor landing page)', () => {
   })
 
   it('keeps the verified, release-independent Android identity', () => {
-    expect(noorRelease.packageName).toBe('com.noor.islamic')
+    expect(noorRelease.packageName).toBe('dz.techvision.noor')
     expect(noorRelease.minSdk).toBe(26)
     expect(noorRelease.minAndroid).toBe('Android 8.0')
     expect(noorRelease.signingCertificateSha256).toBe(
@@ -99,7 +99,7 @@ describe('NoorPage (official /Noor landing page)', () => {
     expect(
       screen.getByText(String(generatedNoorRelease.versionCode)),
     ).toBeTruthy()
-    expect(screen.getByText('com.noor.islamic')).toBeTruthy()
+    expect(screen.getByText('dz.techvision.noor')).toBeTruthy()
     expect(
       screen.getByText(
         `${generatedNoorRelease.apkSizeBytes.toLocaleString('en-US')} بايت (${generatedNoorRelease.apkSizeLabel})`,

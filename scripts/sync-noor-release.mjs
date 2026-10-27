@@ -32,6 +32,7 @@ import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { noorReleaseConfig } from '../src/lib/noor-release.config.ts'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(SCRIPT_DIR, '..')
@@ -46,7 +47,7 @@ export const NOOR_MANIFEST_URL =
   'https://github.com/nnou64396/Noor/releases/latest/download/noor-update.json'
 export const NOOR_RELEASES_API_URL =
   'https://api.github.com/repos/nnou64396/Noor/releases/latest'
-export const NOOR_PACKAGE_NAME = 'com.noor.islamic'
+export const NOOR_PACKAGE_NAME = noorReleaseConfig.packageName
 export const NOOR_MIN_SDK = 26
 export const NOOR_SIGNING_CERT_SHA256 =
   '6c4e68e4f8a1bc982a09611886f0eda25893642e24f14fa77642ea1a6b3ef83d'

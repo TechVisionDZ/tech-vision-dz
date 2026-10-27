@@ -67,7 +67,7 @@ describe('sync-noor-release isolation and security rules', () => {
   it('is pinned to the official NOOR repository, package and signing identity', () => {
     expect(NOOR_OFFICIAL_OWNER).toBe('nnou64396')
     expect(NOOR_OFFICIAL_REPO).toBe('Noor')
-    expect(NOOR_PACKAGE_NAME).toBe('com.noor.islamic')
+    expect(NOOR_PACKAGE_NAME).toBe('dz.techvision.noor')
     expect(NOOR_SIGNING_CERT_SHA256).toBe(
       '6c4e68e4f8a1bc982a09611886f0eda25893642e24f14fa77642ea1a6b3ef83d',
     )
@@ -271,17 +271,18 @@ describe('sync-noor-release isolation and security rules', () => {
   })
 
   describe('APK package identity', () => {
+    ``
     it('parses package, versionCode and versionName from aapt output', () => {
       expect(
-        parseAaptBadging(
-          "package: name='com.noor.islamic' versionCode='6' versionName='1.1.4' platformBuildVersionName='16'\n",
-        ),
-      ).toEqual({
-        packageName: 'com.noor.islamic',
-        versionCode: 6,
-        versionName: '1.1.4',
-      })
+     parseAaptBadging(
+      "package: name='dz.techvision.noor' versionCode='7' versionName='1.1.5' platformBuildVersionName='16'\n",
+     ),
+    ).toEqual({
+    packageName: 'dz.techvision.noor',
+    versionCode: 7,
+    versionName: '1.1.5',
     })
+  })
 
     it('rejects unparseable aapt output', () => {
       expect(() => parseAaptBadging('unexpected output')).toThrow(

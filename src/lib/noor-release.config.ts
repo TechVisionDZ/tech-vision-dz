@@ -16,7 +16,7 @@ export interface NoorReleaseConfig {
 
 export const noorReleaseConfig: NoorReleaseConfig = {
   name: 'NOOR',
-  packageName: 'com.noor.islamic',
+  packageName: 'dz.techvision.noor',
   minAndroid: 'Android 8.0',
   minSdk: 26,
   // Verified from the official APK with apksigner. The app itself pins the
