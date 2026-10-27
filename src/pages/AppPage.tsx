@@ -286,6 +286,11 @@ export function AppPage() {
             ))}
           </ul>
         </section>
+
+        <p className="app-privacy-link">
+          لمعرفة كيفية تعامل التطبيق مع بياناتك، اقرأ{' '}
+          <a href="/app/privacy">سياسة خصوصية التطبيق</a>.
+        </p>
       </Container>
     </div>
   )

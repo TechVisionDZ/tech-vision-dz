@@ -2651,6 +2651,18 @@ a.article__tag:hover {
   font-weight: 700;
 }
 
+.app-privacy-link {
+  margin-block-start: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+
+.app-privacy-link a {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
 /* ==== Newsletter unsubscribe page — Dynamic Wave ==== */
 .unsubscribe {
   max-inline-size: 30rem;
@@ -2712,18 +2724,21 @@ a.article__tag:hover {
   line-height: 1.8;
 }
 
-.noor-policy {
+.noor-policy,
+.app-policy {
   max-inline-size: 50rem;
 }
 
-.noor-policy__switch {
+.noor-policy__switch,
+.app-policy__switch {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-block-end: var(--space-4);
 }
 
-.noor-policy__lang-button {
+.noor-policy__lang-button,
+.app-policy__lang-button {
   padding: 0.3rem 0.85rem;
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border);
@@ -2738,12 +2753,14 @@ a.article__tag:hover {
     color 0.15s ease;
 }
 
-.noor-policy__lang-button:hover {
+.noor-policy__lang-button:hover,
+.app-policy__lang-button:hover {
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
 
-.noor-policy__lang-button[aria-pressed='true'] {
+.noor-policy__lang-button[aria-pressed='true'],
+.app-policy__lang-button[aria-pressed='true'] {
   background: var(--gradient-wave-subtle);
   border-color: var(--color-primary);
   color: var(--color-primary);
@@ -2752,29 +2769,36 @@ a.article__tag:hover {
 
 .noor-policy__lang-button:focus-visible,
 .noor-policy h1:focus-visible,
-.noor-policy h1:focus {
+.noor-policy h1:focus,
+.app-policy__lang-button:focus-visible,
+.app-policy h1:focus-visible,
+.app-policy h1:focus {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
 
-.noor-policy__version {
+.noor-policy__version,
+.app-policy__version {
   margin-block-start: var(--space-2);
   color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
-.noor-policy__body section {
+.noor-policy__body section,
+.app-policy__body section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.noor-policy__body h2 {
+.noor-policy__body h2,
+.app-policy__body h2 {
   font-size: 1.2rem;
   line-height: 1.5;
 }
 
-.noor-policy__body ul {
+.noor-policy__body ul,
+.app-policy__body ul {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -2783,11 +2807,13 @@ a.article__tag:hover {
   list-style: disc;
 }
 
-.noor-policy__body li {
+.noor-policy__body li,
+.app-policy__body li {
   line-height: 1.85;
 }
 
-.noor-policy__body code {
+.noor-policy__body code,
+.app-policy__body code {
   overflow-wrap: anywhere;
   font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', monospace;
   font-size: 0.875em;
