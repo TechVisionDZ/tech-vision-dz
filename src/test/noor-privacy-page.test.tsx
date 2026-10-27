@@ -171,6 +171,8 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     expect(text).toContain('لا يتضمن NOOR نظام حسابات')
     expect(text).toContain('إذن الإشعارات')
     expect(text).toContain('noor@techvisiondz.com')
+    expect(text).toContain('techvision.noor')
+    expect(text).not.toContain('com.noor.islamic')
   })
 
   it('publishes the same verified disclosures in English', async () => {
@@ -195,5 +197,7 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     expect(text).toContain('no silent installation')
     expect(text).toContain('no account system')
     expect(text).toContain('noor@techvisiondz.com')
+    expect(text).toContain('techvision.noor')
+    expect(text).not.toContain('com.noor.islamic')
   })
 })

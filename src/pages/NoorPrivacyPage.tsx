@@ -16,7 +16,7 @@ function NoorPolicyAr() {
         <h2>نطاق هذه السياسة</h2>
         <p>
           تنطبق هذه السياسة على تطبيق NOOR لأندرويد (اسم الحزمة{' '}
-          <code dir="ltr">com.noor.islamic</code>، الإصدار{' '}
+          <code dir="ltr">{noorRelease.packageName}</code>، الإصدار{' '}
           {noorRelease.version}) فقط. لا تنطبق على موقع TECH VISION DZ
           الإلكتروني ولا على أي منتج آخر. تصف
           السياسة ما ورد في الشيفرة المصدرية للإصدار المذكور، وقد تختلف
@@ -192,7 +192,7 @@ function NoorPolicyEn() {
         <h2>Scope of This Policy</h2>
         <p>
           This policy applies only to the NOOR Android app (package name{' '}
-          <code dir="ltr">com.noor.islamic</code>, version{' '}
+          <code dir="ltr">{noorRelease.packageName}</code>, version{' '}
           {noorRelease.version}). It does not apply to the TECH VISION DZ
           website or any other product. The policy describes what the source
           code of that release contains; practices may change in later releases.
