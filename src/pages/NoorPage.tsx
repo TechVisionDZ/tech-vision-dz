@@ -8,6 +8,8 @@ import { canonicalUrl } from '../lib/origin'
 import { breadcrumbSchema, softwareApplicationSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
 
+const NOOR_APKPURE_URL = 'https://apkpure.com/p/dz.techvision.noor'
+
 const FEATURES = [
   'نص القرآن الكريم مضمّن داخل التطبيق ويعمل دون اتصال بالإنترنت.',
   'الأذكار مضمّنة وتعمل دون اتصال بالإنترنت.',
@@ -129,6 +131,15 @@ export function NoorPage() {
               rel="noopener noreferrer"
             >
               تحميل تطبيق NOOR
+            </ButtonLink>
+            <ButtonLink
+              variant="secondary"
+              size="lg"
+              to={NOOR_APKPURE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              تنزيل من APKPure
             </ButtonLink>
           </div>
           <p className="app-hero__meta" dir="ltr">
