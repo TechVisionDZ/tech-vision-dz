@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 1,
+  "lastUpdated": "2026-10-28T15:52:56.019Z",
+  "categories": [
+    {
+      "id": "smartphones-android",
+      "title": "الهواتف الذكية وأندرويد",
+      "description": "أخبار الهواتف ومراجعاتها وتحديثات أندرويد."
+    },
+    {
+      "id": "technology-news",
+      "title": "أخبار التكنولوجيا والابتكار الرقمي",
+      "description": "تغطيات مستجدات التقنية والشركات والابتكار الرقمي."
+    },
+    {
+      "id": "international-news",
+      "title": "الأخبار والتغطيات الدولية",
+      "description": "متابعة التطورات العالمية التي تتقاطع مع قطاع التكنولوجيا."
+    },
+    {
+      "id": "computer-hardware",
+      "title": "مكونات الحاسوب والرسوميات",
+      "description": "أخبار العتاد ومعالجات الرسوميات ومكونات الحاسوب."
+    }
+  ],
+  "sources": [
+    {
+      "id": "gsmarena",
+      "name": "GSMArena",
+      "url": "https://www.gsmarena.com/",
+      "categoryId": "smartphones-android",
+      "order": 0,
+      "descriptions": {
+        "ar": "معلومات ومراجعات وأخبار الهواتف المحمولة."
+      },
+      "logoPath": "/images/sources/gsmarena.ico"
+    },
+    {
+      "id": "androidauthority",
+      "name": "Android Authority",
+      "url": "https://www.androidauthority.com/",
+      "categoryId": "smartphones-android",
+      "order": 1,
+      "descriptions": {
+        "ar": "أخبار أندرويد والهواتف والتطبيقات والأجهزة الذكية."
+      },
+      "logoPath": "/images/sources/android-authority.ico"
+    },
+    {
+      "id": "9to5google",
+      "name": "9to5Google",
+      "url": "https://9to5google.com/",
+      "categoryId": "smartphones-android",
+      "order": 2,
+      "descriptions": {
+        "ar": "تغطية أخبار Google وأندرويد والمنتجات والخدمات المرتبطة بها."
+      },
+      "logoPath": "/images/sources/9to5google.png"
+    },
+    {
+      "id": "sammobile",
+      "name": "SamMobile",
+      "url": "https://www.sammobile.com/",
+      "categoryId": "smartphones-android",
+      "order": 3,
+      "descriptions": {
+        "ar": "أخبار أجهزة Samsung وبرامجها وتحديثاتها."
+      },
+      "logoPath": "/images/sources/sammobile.png"
+    },
+    {
+      "id": "frandroid",
+      "name": "Frandroid",
+      "url": "https://www.frandroid.com/",
+      "categoryId": "smartphones-android",
+      "order": 4,
+      "descriptions": {
+        "ar": "موقع فرنسي متخصص في أخبار التقنية ومراجعات الهواتف والأجهزة وأدلة الشراء."
+      },
+      "logoPath": "/images/sources/frandroid.png"
+    },
+    {
+      "id": "ximitime",
+      "name": "XimiTime",
+      "url": "https://ximitime.com/",
+      "categoryId": "smartphones-android",
+      "order": 5,
+      "descriptions": {
+        "ar": "أخبار هواتف Xiaomi وتحديثات HyperOS والمراجعات والتسريبات."
+      },
+      "logoPath": "/images/sources/ximitime.png"
+    },
+    {
+      "id": "huaweicentral",
+      "name": "Huawei Central",
+      "url": "https://www.huaweicentral.com/",
+      "categoryId": "smartphones-android",
+      "order": 6,
+      "descriptions": {
+        "ar": "أخبار Huawei وأجهزتها وتحديثات HarmonyOS والمراجعات."
+      },
+      "logoPath": "/images/sources/huawei-central.ico"
+    },
+    {
+      "id": "androidupdatetracker",
+      "name": "Android Update Tracker",
+      "url": "https://www.androidupdatetracker.com/",
+      "categoryId": "smartphones-android",
+      "order": 7,
+      "descriptions": {
+        "ar": "متابعة أحدث إصدارات أندرويد المتاحة للهواتف ومواعيد وصول التحديثات."
+      },
+      "logoPath": "/images/sources/android-update-tracker.png"
+    },
+    {
+      "id": "saudiandroid",
+      "name": "سعودي اندرويد",
+      "url": "https://www.saudiandroid.net/",
+      "categoryId": "smartphones-android",
+      "order": 8,
+      "descriptions": {
+        "ar": "أخبار أندرويد والهواتف والتطبيقات والأنظمة باللغة العربية."
+      },
+      "logoPath": "/images/sources/saudi-android.jpg"
+    },
+    {
+      "id": "theverge",
+      "name": "The Verge",
+      "url": "https://www.theverge.com/",
+      "categoryId": "technology-news",
+      "order": 9,
+      "descriptions": {
+        "ar": "أخبار التكنولوجيا والمنتجات والثقافة الرقمية."
+      },
+      "logoPath": "/images/sources/the-verge.png"
+    },
+    {
+      "id": "techcrunch",
+      "name": "TechCrunch",
+      "url": "https://techcrunch.com/",
+      "categoryId": "technology-news",
+      "order": 10,
+      "descriptions": {
+        "ar": "أخبار شركات التقنية والشركات الناشئة والابتكار."
+      },
+      "logoPath": "/images/sources/techcrunch.webp"
+    },
+    {
+      "id": "engadget",
+      "name": "Engadget",
+      "url": "https://www.engadget.com/",
+      "categoryId": "technology-news",
+      "order": 11,
+      "descriptions": {
+        "ar": "أخبار الأجهزة والإلكترونيات الاستهلاكية والتقنية."
+      },
+      "logoPath": "/images/sources/engadget.png"
+    },
+    {
+      "id": "wired",
+      "name": "WIRED",
+      "url": "https://www.wired.com/",
+      "categoryId": "technology-news",
+      "order": 12,
+      "descriptions": {
+        "ar": "تغطية التكنولوجيا والعلوم وتأثيرهما في المجتمع."
+      },
+      "logoPath": "/images/sources/wired.ico"
+    },
+    {
+      "id": "comss",
+      "name": "COMSS",
+      "url": "https://www.comss.ru/",
+      "categoryId": "technology-news",
+      "order": 13,
+      "descriptions": {
+        "ar": "أخبار برامج الحماية وأمن المعلومات وتحديثات Windows وأندرويد."
+      },
+      "logoPath": "/images/sources/comss.png"
+    },
+    {
+      "id": "tunecom",
+      "name": "Tunecom",
+      "url": "https://tunecom.ru/",
+      "categoryId": "technology-news",
+      "order": 14,
+      "descriptions": {
+        "ar": "شروحات وأخبار Windows وبرامج الحاسوب والأمن الرقمي ومكونات الأجهزة."
+      },
+      "logoPath": "/images/sources/tunecom.png"
+    },
+    {
+      "id": "aqweeb",
+      "name": "أكوا ويب",
+      "url": "https://aqweeb.com/",
+      "categoryId": "technology-news",
+      "order": 15,
+      "descriptions": {
+        "ar": "موقع تقني عربي يغطي الذكاء الاصطناعي والبرمجة والتطبيقات والألعاب والمراجعات."
+      },
+      "logoPath": "/images/sources/aqweeb.png"
+    },
+    {
+      "id": "aitnews",
+      "name": "البوابة التقنية",
+      "url": "https://aitnews.com/",
+      "categoryId": "technology-news",
+      "order": 16,
+      "descriptions": {
+        "ar": "أخبار ومستجدات التقنية والشركات والمنتجات باللغة العربية."
+      },
+      "logoPath": "/images/sources/ait-news.png"
+    },
+    {
+      "id": "tech-mag",
+      "name": "مجلة عالم التكنولوجيا",
+      "url": "https://www.tech-mag.net/",
+      "categoryId": "technology-news",
+      "order": 17,
+      "descriptions": {
+        "ar": "مجلة عربية شاملة تغطي أخبار التكنولوجيا والأجهزة والتطبيقات."
+      },
+      "logoPath": "/images/sources/tech-mag.jpg"
+    },
+    {
+      "id": "macrumors",
+      "name": "MacRumors",
+      "url": "https://www.macrumors.com/",
+      "categoryId": "technology-news",
+      "order": 18,
+      "descriptions": {
+        "ar": "أخبار Apple وتسريبات منتجاتها وتحديثات أنظمتها."
+      },
+      "logoPath": "/images/sources/macrumors.png"
+    },
+    {
+      "id": "9to5mac",
+      "name": "9to5Mac",
+      "url": "https://9to5mac.com/",
+      "categoryId": "technology-news",
+      "order": 19,
+      "descriptions": {
+        "ar": "تغطية أخبار Apple وأجهزة Mac وiPhone والبرامج والخدمات."
+      },
+      "logoPath": "/images/sources/9to5mac.png"
+    },
+    {
+      "id": "reuters",
+      "name": "Reuters",
+      "url": "https://www.reuters.com/",
+      "categoryId": "international-news",
+      "order": 20,
+      "descriptions": {
+        "ar": "تغطية إخبارية دولية تشمل الشركات والاقتصاد والتكنولوجيا."
+      },
+      "logoPath": "/images/sources/reuters.ico"
+    },
+    {
+      "id": "bloomberg",
+      "name": "Bloomberg",
+      "url": "https://www.bloomberg.com/",
+      "categoryId": "international-news",
+      "order": 21,
+      "descriptions": {
+        "ar": "أخبار الأعمال والأسواق والشركات وقطاع التكنولوجيا."
+      },
+      "logoPath": "/images/sources/bloomberg.ico"
+    },
+    {
+      "id": "apnews",
+      "name": "Associated Press",
+      "url": "https://apnews.com/",
+      "categoryId": "international-news",
+      "order": 22,
+      "descriptions": {
+        "ar": "تغطية إخبارية دولية وتقارير عن مستجدات التقنية."
+      },
+      "logoPath": "/images/sources/associated-press.png"
+    },
+    {
+      "id": "techpowerup",
+      "name": "TechPowerUp",
+      "url": "https://www.techpowerup.com/",
+      "categoryId": "computer-hardware",
+      "order": 23,
+      "descriptions": {
+        "ar": "أخبار ومراجعات بطاقات الرسوميات ومكونات الحاسوب."
+      },
+      "logoPath": "/images/sources/techpowerup.ico"
+    },
+    {
+      "id": "tomshardware",
+      "name": "Tom's Hardware",
+      "url": "https://www.tomshardware.com/",
+      "categoryId": "computer-hardware",
+      "order": 24,
+      "descriptions": {
+        "ar": "أخبار ومراجعات الحواسيب والمعالجات ومكونات العتاد."
+      },
+      "logoPath": "/images/sources/toms-hardware.ico"
+    },
+    {
+      "id": "videocardz",
+      "name": "VideoCardz",
+      "url": "https://videocardz.com/",
+      "categoryId": "computer-hardware",
+      "order": 25,
+      "descriptions": {
+        "ar": "أخبار بطاقات الرسوميات ومعالجاتها وتقنيات العرض."
+      },
+      "logoPath": "/images/sources/videocardz.png",
+      "logoBackground": "dark"
+    },
+    {
+      "id": "wccftech",
+      "name": "Wccftech",
+      "url": "https://wccftech.com/",
+      "categoryId": "computer-hardware",
+      "order": 26,
+      "descriptions": {
+        "ar": "أخبار ومراجعات العتاد والمعالجات والرسوميات والألعاب."
+      },
+      "logoPath": "/images/sources/wccftech.png",
+      "logoBackground": "light"
+    },
+    {
+      "id": "hothardware",
+      "name": "HotHardware",
+      "url": "https://hothardware.com/",
+      "categoryId": "computer-hardware",
+      "order": 27,
+      "descriptions": {
+        "ar": "أخبار ومراجعات الحواسيب والأجهزة الاستهلاكية وتقنيات الحوسبة."
+      },
+      "logoPath": "/images/sources/hothardware.png"
+    }
+  ]
+}
