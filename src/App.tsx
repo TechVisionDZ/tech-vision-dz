@@ -35,6 +35,11 @@ const PrivacyPolicyPage = lazy(() =>
   import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
 )
 const TermsPage = lazy(() => import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })))
+const CopyrightPolicyPage = lazy(() =>
+  import('./pages/CopyrightPolicyPage').then((m) => ({
+    default: m.CopyrightPolicyPage,
+  })),
+)
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
 const ChatPage = lazy(() => import('./pages/ChatPage').then((m) => ({ default: m.ChatPage })))
 const NotFoundPage = lazy(() =>
@@ -197,6 +202,7 @@ function App() {
               <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
               <Route path="/terms" element={<TermsPage />} />
+              <Route path="/copyright-policy" element={<CopyrightPolicyPage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/go/d/:slug" element={<DownloadRedirectPage />} />

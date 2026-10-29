@@ -110,6 +110,7 @@ const STATIC_ROUTES = [
   { path: '/Noor/Privacy', changefreq: 'yearly', priority: '0.3' },
   { path: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },
+  { path: '/copyright-policy', changefreq: 'yearly', priority: '0.3' },
 ]
 
 function xmlEscape(value) {
