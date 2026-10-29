@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { sourceCategories, technologySources } from '../data/technologySources'
+import { sourceCategories, technologySources, type SourceCategory } from '../data/technologySources'
 
 describe('sources manifest', () => {
   it('generates a valid sources.json in public/ with all canonical sources', () => {
@@ -16,7 +16,7 @@ describe('sources manifest', () => {
     expect(Array.isArray(manifest.categories)).toBe(true)
     expect(manifest.categories).toHaveLength(sourceCategories.length)
     for (const category of sourceCategories) {
-      expect(manifest.categories.find((c: any) => c.id === category.id)).toEqual(
+      expect(manifest.categories.find((c: SourceCategory) => c.id === category.id)).toEqual(
         expect.objectContaining({
           id: category.id,
           title: category.title,
@@ -28,7 +28,7 @@ describe('sources manifest', () => {
     expect(Array.isArray(manifest.sources)).toBe(true)
     expect(manifest.sources).toHaveLength(technologySources.length)
 
-    const ids = manifest.sources.map((s: any) => s.id)
+    const ids = manifest.sources.map((s: { id: string }) => s.id)
     expect(new Set(ids).size).toBe(ids.length)
 
     for (let i = 0; i < technologySources.length; i++) {
