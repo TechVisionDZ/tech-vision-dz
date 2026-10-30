@@ -60,9 +60,9 @@ describe('NoorPage (official /Noor landing page)', () => {
     expect(noorRelease.version).toBe(generatedNoorRelease.version)
     expect(noorRelease.versionCode).toBe(generatedNoorRelease.versionCode)
     expect(noorRelease.releaseTag).toBe(generatedNoorRelease.releaseTag)
+    expect(noorRelease.releaseName).toBe(generatedNoorRelease.releaseName)
     expect(noorRelease.apkSizeBytes).toBe(generatedNoorRelease.apkSizeBytes)
     expect(noorRelease.apkSizeLabel).toBe(generatedNoorRelease.apkSizeLabel)
-    expect(noorRelease.manifestSha256).toBe(generatedNoorRelease.manifestSha256)
     expect(noorRelease.sha256.toUpperCase()).toBe(
       generatedNoorRelease.sha256.toUpperCase(),
     )
@@ -130,9 +130,6 @@ describe('NoorPage (official /Noor landing page)', () => {
     // APK file fingerprint, and must not be shown as if it were the same value.
     expect(document.body.textContent).not.toContain(
       noorRelease.signingCertificateSha256,
-    )
-    expect(noorRelease.sha256.toUpperCase()).toBe(
-      noorRelease.manifestSha256.toUpperCase(),
     )
   })
 
@@ -243,10 +240,7 @@ describe('NoorPage (official /Noor landing page)', () => {
   it('states the verified install and update safety behaviour', () => {
     renderPage()
     const text = document.body.textContent ?? ''
-    expect(text).toContain('لا يثبّت التحديثات بصمت')
-    expect(text).toContain(
-      'يتحقق تطبيق NOOR من SHA-256 واسم الحزمة ورقم النسخة وشهادة التوقيع',
-    )
+    expect(text).toContain('يتلقى تطبيق NOOR التحديثات حصريًا عبر متاجر التطبيقات الرسمية')
     expect(text).toContain('app-release.apk')
   })
 })

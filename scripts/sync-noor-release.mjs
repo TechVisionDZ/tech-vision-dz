@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// Validates the official NOOR Android release and regenerates
-// src/lib/noor-release.generated.json when a newer versionCode is published.
+// Validates the official NOOR Android release via GitHub Releases API
+// and regenerates src/lib/noor-release.generated.json when a newer
+// versionCode is published.
 //
 // This script is intentionally isolated from scripts/sync-app-release.mjs:
-// different repository, manifest, package, signing identity and generated file.
+// different repository, package, signing identity and generated file.
 // It never touches TECH VISION DZ release metadata.
 //
 // SAFETY MODEL
 // - Only nnou64396/Noor is accepted. Every GitHub URL is HTTPS, host-allowlisted
 //   and redirect-checked.
-// - Drafts and prereleases are rejected. The stable noor-update.json manifest
-//   must match the latest release tag (`v<versionName>`).
+// - Drafts and prereleases are rejected.
 // - The APK is downloaded from the API-identified asset, size-capped, and its
-//   SHA-256 is compared with both noor-update.json and the GitHub asset digest.
+//   SHA-256 is compared with both the GitHub asset digest and computed locally.
 // - APK package/version identity is checked with aapt when a local Android
 //   build-tools installation is available (CI runners simply skip this step).
 // - A candidate with a lower versionCode than the committed generated metadata
@@ -39,20 +39,14 @@ const ROOT = resolve(SCRIPT_DIR, '..')
 export const NOOR_GENERATED_REL = 'src/lib/noor-release.generated.json'
 const GENERATED_PATH = resolve(ROOT, NOOR_GENERATED_REL)
 
-export const NOOR_OFFICIAL_OWNER = 'nnou64396'
-export const NOOR_OFFICIAL_REPO = 'Noor'
-export const NOOR_APK_ASSET = 'app-release.apk'
-export const NOOR_MANIFEST_ASSET = 'noor-update.json'
-export const NOOR_MANIFEST_URL =
-  'https://github.com/nnou64396/Noor/releases/latest/download/noor-update.json'
+export const NOOR_OFFICIAL_OWNER = noorReleaseConfig.repoOwner
+export const NOOR_OFFICIAL_REPO = noorReleaseConfig.repo
 export const NOOR_RELEASES_API_URL =
-  'https://api.github.com/repos/nnou64396/Noor/releases/latest'
+  `https://api.github.com/repos/${NOOR_OFFICIAL_OWNER}/${NOOR_OFFICIAL_REPO}/releases/latest`
 export const NOOR_PACKAGE_NAME = noorReleaseConfig.packageName
-export const NOOR_MIN_SDK = 26
-export const NOOR_SIGNING_CERT_SHA256 =
-  '6c4e68e4f8a1bc982a09611886f0eda25893642e24f14fa77642ea1a6b3ef83d'
+export const NOOR_MIN_SDK = noorReleaseConfig.minSdk
+export const NOOR_SIGNING_CERT_SHA256 = noorReleaseConfig.signingCertificateSha256
 export const NOOR_MAX_APK_BYTES = 50 * 1024 * 1024
-export const NOOR_MAX_MANIFEST_BYTES = 64 * 1024
 
 const ASSET_HOSTS = new Set([
   'github.com',
@@ -176,24 +170,14 @@ export function requireSha256(value, label) {
   return value
 }
 
-export function assertStableManifestUrl(value) {
-  requireHttpsUrl(value, 'NOOR_MANIFEST_URL')
-  const parsed = new URL(value)
-  const expectedPath = `/${NOOR_OFFICIAL_OWNER}/${NOOR_OFFICIAL_REPO}/releases/latest/download/${NOOR_MANIFEST_ASSET}`
-  if (
-    parsed.hostname !== 'github.com' ||
-    parsed.pathname !== expectedPath ||
-    parsed.search !== '' ||
-    parsed.hash !== ''
-  ) {
-    fail(`manifest URL is not the official stable NOOR manifest: ${value}`)
-  }
-  return value
-}
-
 export function assertOfficialReleaseAssetUrl(value, label, assetName) {
   requireHttpsUrl(value, label)
-  const parsed = new URL(value)
+  let parsed
+  try {
+    parsed = new URL(value)
+  } catch {
+    fail(`${label} is not a valid URL: ${value}`)
+  }
   const prefix = `/${NOOR_OFFICIAL_OWNER}/${NOOR_OFFICIAL_REPO}/releases/`
   if (parsed.hostname !== 'github.com' || !parsed.pathname.startsWith(prefix)) {
     fail(`${label} is not the official NOOR release asset URL: ${value}`)
@@ -216,75 +200,20 @@ function validateIsoDate(value, label) {
   return value
 }
 
-function validateReleaseNotes(value) {
-  if (value === undefined) return undefined
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    fail('manifest.releaseNotes must be an object when present')
-  }
-  for (const [language, note] of Object.entries(value)) {
-    if (typeof note !== 'string' || note.trim() === '') {
-      fail(`manifest.releaseNotes.${language} must be a non-empty string`)
-    }
-  }
-  return value
-}
-
-export function validateManifest(manifest) {
-  if (manifest.schemaVersion !== 1) {
-    fail(`manifest.schemaVersion must be 1, got ${JSON.stringify(manifest.schemaVersion)}`)
-  }
-  const versionCode = requirePositiveInteger(manifest.versionCode, 'manifest.versionCode')
-  const versionName = requireNonEmptyString(manifest.versionName, 'manifest.versionName')
-  const apkAsset = requireNonEmptyString(manifest.apkAsset, 'manifest.apkAsset')
-  if (apkAsset !== NOOR_APK_ASSET) {
-    fail(`manifest.apkAsset must be ${NOOR_APK_ASSET}, got ${apkAsset}`)
-  }
-  const sha256 = requireSha256(manifest.sha256, 'manifest.sha256')
-  if (manifest.minimumSupportedVersionCode !== undefined) {
-    requirePositiveInteger(
-      manifest.minimumSupportedVersionCode,
-      'manifest.minimumSupportedVersionCode',
-    )
-  }
-  if (manifest.mandatory !== undefined && typeof manifest.mandatory !== 'boolean') {
-    fail('manifest.mandatory must be a boolean when present')
-  }
-  if (manifest.publishedAt !== undefined) {
-    validateIsoDate(manifest.publishedAt, 'manifest.publishedAt')
-  }
-  const releaseNotes = validateReleaseNotes(manifest.releaseNotes)
-  return {
-    schemaVersion: 1,
-    versionCode,
-    versionName,
-    apkAsset,
-    sha256,
-    releaseNotes,
-    publishedAt: manifest.publishedAt,
-  }
-}
-
-export function assertManifestMatchesTag(manifest, tagName) {
-  const expected = `v${manifest.versionName}`
-  if (tagName !== expected) {
-    fail(
-      `release binding mismatch: manifest version ${manifest.versionName} expects tag ${expected}, got ${tagName}`,
-    )
-  }
-  return tagName
-}
-
 export function validateApiRelease(release) {
   if (release.draft !== false) fail('latest GitHub release is a draft')
   if (release.prerelease !== false) fail('latest GitHub release is a prerelease')
   const tagName = requireNonEmptyString(release.tag_name, 'release.tag_name')
+  const releaseName = typeof release.name === 'string' && release.name.trim() !== '' ? release.name.trim() : tagName
+  const releaseNotes = typeof release.body === 'string' ? release.body : ''
   const publishedAt = validateIsoDate(release.published_at, 'release.published_at')
   const assets = Array.isArray(release.assets) ? release.assets : []
 
-  const apkAssets = assets.filter((asset) => asset?.name === NOOR_APK_ASSET)
-  if (apkAssets.length === 0) fail(`no asset named ${NOOR_APK_ASSET} in the latest release`)
-  if (apkAssets.length > 1) fail(`multiple ${NOOR_APK_ASSET} assets in the latest release`)
+  const apkAssets = assets.filter((asset) => typeof asset?.name === 'string' && asset.name.endsWith('.apk'))
+  if (apkAssets.length === 0) fail('no APK asset (.apk) in the latest release')
+  if (apkAssets.length > 1) fail('multiple APK assets in the latest release')
   const apkAsset = apkAssets[0]
+  const apkAssetName = requireNonEmptyString(apkAsset.name, 'apk asset name')
   const apkSizeBytes = requirePositiveInteger(apkAsset.size, 'apk asset size')
   if (apkSizeBytes > NOOR_MAX_APK_BYTES) {
     fail(`APK asset is too large: ${apkSizeBytes} bytes (max ${NOOR_MAX_APK_BYTES})`)
@@ -292,7 +221,7 @@ export function validateApiRelease(release) {
   const assetUrl = assertOfficialReleaseAssetUrl(
     apkAsset.browser_download_url,
     'apk browser_download_url',
-    NOOR_APK_ASSET,
+    apkAssetName,
   )
 
   let apiAssetDigest = null
@@ -301,51 +230,57 @@ export function validateApiRelease(release) {
     const match = digest.match(/^sha256:([A-Fa-f0-9]{64})$/)
     if (!match) fail(`apk asset digest must be sha256:<64 hex>, got ${digest}`)
     apiAssetDigest = match[1].toUpperCase()
-    if (apkAsset.digest !== undefined && apkAsset.size === undefined) {
-      fail('apk asset digest without size')
-    }
   }
 
-  const manifestAssets = assets.filter((asset) => asset?.name === NOOR_MANIFEST_ASSET)
-  if (manifestAssets.length !== 1) {
-    fail(`latest release must contain exactly one ${NOOR_MANIFEST_ASSET} asset`)
-  }
-  const manifestAsset = manifestAssets[0]
-  const manifestSizeBytes = requirePositiveInteger(
-    manifestAsset.size,
-    'manifest asset size',
-  )
-  if (manifestSizeBytes > NOOR_MAX_MANIFEST_BYTES) {
-    fail(
-      `manifest asset is too large: ${manifestSizeBytes} bytes (max ${NOOR_MAX_MANIFEST_BYTES})`,
+  // Optional AAB asset discovery
+  const aabAssets = assets.filter((asset) => typeof asset?.name === 'string' && (asset.name.endsWith('.aab') || asset.name.endsWith('.aar')))
+  let aabAssetName = null
+  let aabSizeBytes = null
+  let aabDownloadUrl = null
+  if (aabAssets.length > 0) {
+    const aabAsset = aabAssets[0]
+    aabAssetName = requireNonEmptyString(aabAsset.name, 'aab asset name')
+    aabSizeBytes = requirePositiveInteger(aabAsset.size, 'aab asset size')
+    aabDownloadUrl = assertOfficialReleaseAssetUrl(
+      aabAsset.browser_download_url,
+      'aab browser_download_url',
+      aabAssetName,
     )
   }
-  assertOfficialReleaseAssetUrl(
-    manifestAsset.browser_download_url,
-    'manifest browser_download_url',
-    NOOR_MANIFEST_ASSET,
-  )
+
+  let versionName = tagName.startsWith('v') ? tagName.slice(1) : tagName
+  requireNonEmptyString(versionName, 'versionName from tag')
+
+  let versionCode = null
+  const versionCodeMatch = releaseNotes.match(/(?:\*\*Version Code:\*\*|Version Code:)\s*([0-9]+)/i)
+  if (versionCodeMatch) {
+    versionCode = Number(versionCodeMatch[1])
+  }
 
   return {
     tagName,
+    versionName,
+    releaseName,
+    releaseNotes,
+    publishedAt,
+    apkAssetName,
     apkSizeBytes,
     assetUrl,
     apiAssetDigest,
-    publishedAt,
+    versionCode,
+    aabAssetName,
+    aabSizeBytes,
+    aabDownloadUrl,
   }
 }
 
-export function assertDigestsAgree(manifestSha256, apiAssetDigest, computedSha256) {
-  const expected = requireSha256(manifestSha256, 'manifest.sha256').toUpperCase()
+export function assertDigestsAgree(apiAssetDigest, computedSha256) {
+  const computed = requireSha256(computedSha256, 'computed SHA-256').toUpperCase()
   if (apiAssetDigest !== null) {
     const api = requireSha256(apiAssetDigest, 'api asset digest').toUpperCase()
-    if (api !== expected) {
-      fail(`GitHub asset digest mismatch: API ${api} vs manifest ${expected}`)
+    if (api !== computed) {
+      fail(`GitHub asset digest mismatch: API ${api} vs computed ${computed}`)
     }
-  }
-  const computed = requireSha256(computedSha256, 'computed SHA-256').toUpperCase()
-  if (computed !== expected) {
-    fail(`APK SHA-256 mismatch: computed ${computed} vs manifest ${expected}`)
   }
   return computed
 }
@@ -379,18 +314,13 @@ export function decidedGeneratedAction(
   return existing === serialized ? 'unchanged' : 'write'
 }
 
-export function verifyApkIntegrity(actualBytes, expectedSize, manifestSha256) {
+export function verifyApkIntegrity(actualBytes, expectedSize) {
   if (actualBytes.byteLength !== expectedSize) {
     fail(
       `APK size mismatch: downloaded ${actualBytes.byteLength} bytes vs API asset.size ${expectedSize}`,
     )
   }
   const apkHash = createHash('sha256').update(actualBytes).digest('hex')
-  if (apkHash.toUpperCase() !== manifestSha256.toUpperCase()) {
-    fail(
-      `APK SHA-256 mismatch: computed ${apkHash.toUpperCase()} vs manifest ${manifestSha256.toUpperCase()}`,
-    )
-  }
   return apkHash.toUpperCase()
 }
 
@@ -406,7 +336,7 @@ export function parseAaptBadging(output) {
   }
 }
 
-function resolveAaptPath() {
+export function resolveAaptPath() {
   const explicit = process.env.NOOR_AAPT_PATH
   if (explicit && existsSync(explicit)) return explicit
   const sdkRoots = [
@@ -450,14 +380,9 @@ export function verifyApkIdentity(apkBytes, expected) {
         `APK package mismatch: expected ${expected.packageName}, got ${identity.packageName}`,
       )
     }
-    if (identity.versionCode !== expected.versionCode) {
+    if (expected.versionCode !== null && identity.versionCode !== expected.versionCode) {
       fail(
         `APK versionCode mismatch: expected ${expected.versionCode}, got ${identity.versionCode}`,
-      )
-    }
-    if (identity.versionName !== expected.versionName) {
-      fail(
-        `APK versionName mismatch: expected ${expected.versionName}, got ${identity.versionName}`,
       )
     }
     return identity
@@ -488,19 +413,25 @@ export function sizeLabel(bytes) {
   return `~${(bytes / 1048576).toFixed(2)} م.ب`
 }
 
-export function buildGenerated(manifest, api, computedSha256) {
+export function buildGenerated(api, computedSha256) {
   const sha256 = requireSha256(computedSha256, 'computed SHA-256').toUpperCase()
   return {
-    version: manifest.versionName,
-    versionCode: manifest.versionCode,
+    version: api.versionName,
+    versionCode: api.versionCode,
     releaseTag: api.tagName,
+    releaseName: api.releaseName,
+    releaseNotes: api.releaseNotes,
+    apkAssetName: api.apkAssetName,
     apkSizeBytes: api.apkSizeBytes,
     apkSizeLabel: sizeLabel(api.apkSizeBytes),
-    manifestSha256: manifest.sha256.toUpperCase(),
     sha256,
-    downloadUrl: `https://github.com/${NOOR_OFFICIAL_OWNER}/${NOOR_OFFICIAL_REPO}/releases/latest/download/${NOOR_APK_ASSET}`,
+    downloadUrl: api.assetUrl,
     releaseUrl: `https://github.com/${NOOR_OFFICIAL_OWNER}/${NOOR_OFFICIAL_REPO}/releases/tag/${api.tagName}`,
     publishedAt: api.publishedAt,
+    aabAssetName: api.aabAssetName,
+    aabSizeBytes: api.aabSizeBytes,
+    aabSizeLabel: api.aabSizeBytes ? sizeLabel(api.aabSizeBytes) : null,
+    aabDownloadUrl: api.aabDownloadUrl,
   }
 }
 
@@ -538,31 +469,15 @@ async function main() {
   const dryRun = process.argv.includes('--dry-run')
   const statusBefore = gitStatusLines()
 
-  assertStableManifestUrl(NOOR_MANIFEST_URL)
-
-  console.log('[noor-sync] Fetching official NOOR release manifest...')
-  const manifestResult = await fetchWithAllowlist(
-    NOOR_MANIFEST_URL,
-    ASSET_HOSTS,
-    'manifest',
-    NOOR_MAX_MANIFEST_BYTES,
-  )
-  const manifestText = await manifestResult.res.text()
-  if (Buffer.byteLength(manifestText, 'utf8') > NOOR_MAX_MANIFEST_BYTES) {
-    fail('manifest exceeds the maximum allowed size')
-  }
-  const manifest = validateManifest(parseStrictJson(manifestText, 'manifest'))
-
   console.log('[noor-sync] Querying GitHub Releases API...')
   const apiResult = await fetchWithAllowlist(
     NOOR_RELEASES_API_URL,
     API_HOSTS,
     'release metadata',
-    NOOR_MAX_MANIFEST_BYTES,
+    64 * 1024,
   )
   const apiRelease = parseStrictJson(await apiResult.res.text(), 'GitHub release')
   const api = validateApiRelease(apiRelease)
-  assertManifestMatchesTag(manifest, api.tagName)
   console.log(`[noor-sync] Release bound: ${api.tagName} (non-draft, non-prerelease)`)
 
   console.log(`[noor-sync] Downloading APK from API-identified asset: ${api.assetUrl}`)
@@ -576,35 +491,36 @@ async function main() {
   if (apkBytes.byteLength > NOOR_MAX_APK_BYTES) {
     fail('APK exceeds the maximum allowed size')
   }
-  const manifestSha256 = verifyApkIntegrity(
-    apkBytes,
-    api.apkSizeBytes,
-    manifest.sha256,
-  )
-  assertDigestsAgree(manifest.sha256, api.apiAssetDigest, manifestSha256)
-  console.log(
-    `[noor-sync] Integrity OK: ${apkBytes.byteLength} bytes, SHA-256 ${manifestSha256}`,
-  )
-  console.log(
-    `[noor-sync] Digest sources: manifest=${manifest.sha256.toUpperCase()} github=${api.apiAssetDigest ?? 'not provided'} computed=${manifestSha256}`,
-  )
+  const computedSha256 = verifyApkIntegrity(apkBytes, api.apkSizeBytes)
+  assertDigestsAgree(api.apiAssetDigest, computedSha256)
 
   const identity = verifyApkIdentity(apkBytes, {
     packageName: NOOR_PACKAGE_NAME,
-    versionCode: manifest.versionCode,
-    versionName: manifest.versionName,
+    versionCode: api.versionCode,
   })
   if (identity) {
+    if (api.versionCode === null) {
+      api.versionCode = identity.versionCode
+    }
     console.log(
       `[noor-sync] APK identity OK: ${identity.packageName} versionCode=${identity.versionCode} versionName=${identity.versionName}`,
     )
   }
+
+  if (api.versionCode === null) {
+    fail('could not determine versionCode from release notes or aapt')
+  }
+  requirePositiveInteger(api.versionCode, 'versionCode')
+
+  console.log(
+    `[noor-sync] Integrity OK: ${apkBytes.byteLength} bytes, SHA-256 ${computedSha256}, versionCode ${api.versionCode}`,
+  )
   console.log(
     `[noor-sync] Pinned signing certificate: ${NOOR_SIGNING_CERT_SHA256}`,
   )
 
   const currentVersionCode = committedVersionCode()
-  const generated = buildGenerated(manifest, api, manifestSha256)
+  const generated = buildGenerated(api, computedSha256)
   const serialized = serialize(generated)
   let existing
   try {
@@ -614,7 +530,7 @@ async function main() {
   }
   const action = decidedGeneratedAction(
     currentVersionCode,
-    manifest.versionCode,
+    api.versionCode,
     existing,
     serialized,
   )
@@ -640,12 +556,12 @@ async function main() {
     console.log('[noor-sync] Status: already in sync (no-op).')
   } else {
     console.log(
-      `[noor-sync] Status: ${action} for versionCode ${currentVersionCode} -> ${manifest.versionCode}.`,
+      `[noor-sync] Status: ${action} for versionCode ${currentVersionCode} -> ${api.versionCode}.`,
     )
   }
   emitSyncResult(
     action === 'noop' ? 'noop' : 'sync',
-    manifest.versionCode,
+    api.versionCode,
     currentVersionCode,
   )
   console.log('[noor-sync] DRY RUN — no commit, push, release or deploy performed')

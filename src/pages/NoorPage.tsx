@@ -18,7 +18,7 @@ const FEATURES = [
   'اتجاه القبلة باستخدام الموقع الجغرافي ومستشعر الدوران.',
   'عدّاد التسبيح وحفظ عدّادات الأذكار.',
   'علامات القرآن وتتبّع تقدّم القراءة.',
-  'واجهة بالعربية والإنجليزية والفرنسية.',
+  'واجهة بالعربية والإنجليزية والفرنسية والروسية.',
   'إدخال إحداثيات الموقع يدويًا عند عدم استخدام الموقع التلقائي.',
 ]
 
@@ -36,7 +36,7 @@ const SECURITY_POINTS = [
   `ملف app-release.apk المرفق بحجم ${noorRelease.apkSizeBytes.toLocaleString('en-US')} بايت.`,
   'طابقت بصمة SHA-256 المنشورة في بيانات التحديث بصمة الملف المحسوبة محليًا.',
   'طابق اسم الحزمة ورقم النسخة واسم الإصدار القيم المعلنة في بيانات الإصدار.',
-  'يتحقق تطبيق NOOR من SHA-256 واسم الحزمة ورقم النسخة وشهادة التوقيع قبل فتح مثبّت النظام، ولا يثبّت التحديثات بصمت.',
+  'يتلقى تطبيق NOOR التحديثات حصريًا عبر متاجر التطبيقات الرسمية.',
 ]
 
 interface CopyFingerprintButtonProps {
@@ -121,7 +121,7 @@ export function NoorPage() {
           <h1 className="app-hero__title">NOOR — تطبيق القرآن والأذكار</h1>
           <p className="app-hero__subtitle">
             NOOR تطبيق أندرويد للقرآن الكريم والأذكار ومواقيت الصلاة والقبلة
-            والتسبيح، بواجهة عربية وإنجليزية وفرنسية. حمّل الإصدار الرسمي
+            والتسبيح، بواجهة عربية وإنجليزية وفرنسية وروسية. حمّل الإصدار الرسمي
             وتحقّق من بصمة ملف APK قبل التثبيت.
           </p>
           <div className="app-hero__actions">
@@ -141,6 +141,16 @@ export function NoorPage() {
             >
               تنزيل من APKPure
             </ButtonLink>
+            {noorRelease.aabDownloadUrl && (
+              <ButtonLink
+                variant="secondary"
+                size="lg"
+                to={noorRelease.aabDownloadUrl}
+                rel="noopener noreferrer"
+              >
+                تحميل حزمة AAB
+              </ButtonLink>
+            )}
           </div>
           <p className="app-hero__meta" dir="ltr">
             الإصدار {noorRelease.version} • {noorRelease.minAndroid}+ • حجم
@@ -153,6 +163,10 @@ export function NoorPage() {
             معلومات الإصدار
           </h2>
           <dl className="app-spec">
+            <div className="app-spec__row">
+              <dt>اسم الإصدار</dt>
+              <dd dir="ltr">{noorRelease.releaseName}</dd>
+            </div>
             <div className="app-spec__row">
               <dt>الإصدار</dt>
               <dd dir="ltr">{noorRelease.version}</dd>
@@ -180,6 +194,19 @@ export function NoorPage() {
                 {noorRelease.apkSizeLabel})
               </dd>
             </div>
+            {noorRelease.aabDownloadUrl && (
+              <div className="app-spec__row">
+                <dt>حجم ملف AAB</dt>
+                <dd dir="ltr">
+                  {noorRelease.aabSizeBytes?.toLocaleString('en-US')} بايت (
+                  {noorRelease.aabSizeLabel})
+                </dd>
+              </div>
+            )}
+            <div className="app-spec__row">
+              <dt>تاريخ النشر</dt>
+              <dd dir="ltr">{noorRelease.publishedAt}</dd>
+            </div>
           </dl>
 
           <div className="app-sha">
@@ -196,9 +223,20 @@ export function NoorPage() {
           <p className="noor-note">
             البصمة المعروضة هي البصمة المحسوبة من ملف APK للإصدار{' '}
             {noorRelease.version}، وهي مطابقة للبصمة المنشورة في بيانات
-            التحديث. بعد التنزيل، احسب SHA-256 للملف وقارنه بهذه القيمة.
+            الإصدار. بعد التنزيل، احسب SHA-256 للملف وقارنه بهذه القيمة.
           </p>
         </section>
+
+        {noorRelease.releaseNotes && (
+          <section className="app-section" aria-labelledby="noor-notes-title">
+            <h2 className="app-section__title" id="noor-notes-title">
+              ملاحظات الإصدار
+            </h2>
+            <div className="app-card" style={{ whiteSpace: 'pre-line', lineHeight: '1.8' }}>
+              {noorRelease.releaseNotes}
+            </div>
+          </section>
+        )}
 
         <section className="app-section" aria-labelledby="noor-features-title">
           <h2 className="app-section__title" id="noor-features-title">

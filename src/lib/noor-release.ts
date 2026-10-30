@@ -8,17 +8,21 @@ export interface NoorRelease {
   packageName: string
   minAndroid: string
   minSdk: number
+  apkAssetName: string
   apkSizeBytes: number
   apkSizeLabel: string
-  /** SHA-256 published in noor-update.json on GitHub. */
-  manifestSha256: string
-  /** SHA-256 computed locally from the downloaded APK during verification. */
   sha256: string
   signingCertificateSha256: string
   downloadUrl: string
   releaseUrl: string
   releaseTag: string
+  releaseName: string
+  releaseNotes: string
   publishedAt: string
+  aabAssetName?: string | null
+  aabSizeBytes?: number | null
+  aabSizeLabel?: string | null
+  aabDownloadUrl?: string | null
 }
 
 export const noorRelease: NoorRelease = {
@@ -28,13 +32,19 @@ export const noorRelease: NoorRelease = {
   packageName: noorReleaseConfig.packageName,
   minAndroid: noorReleaseConfig.minAndroid,
   minSdk: noorReleaseConfig.minSdk,
+  apkAssetName: generated.apkAssetName,
   apkSizeBytes: generated.apkSizeBytes,
   apkSizeLabel: generated.apkSizeLabel,
-  manifestSha256: generated.manifestSha256,
   sha256: generated.sha256,
   signingCertificateSha256: noorReleaseConfig.signingCertificateSha256,
   downloadUrl: generated.downloadUrl,
   releaseUrl: generated.releaseUrl,
   releaseTag: generated.releaseTag,
+  releaseName: generated.releaseName,
+  releaseNotes: generated.releaseNotes,
   publishedAt: generated.publishedAt,
+  aabAssetName: generated.aabAssetName ?? null,
+  aabSizeBytes: generated.aabSizeBytes ?? null,
+  aabSizeLabel: generated.aabSizeLabel ?? null,
+  aabDownloadUrl: generated.aabDownloadUrl ?? null,
 }
