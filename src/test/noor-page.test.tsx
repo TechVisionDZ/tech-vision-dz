@@ -66,7 +66,8 @@ describe('NoorPage (official /Noor landing page)', () => {
     expect(noorRelease.sha256.toUpperCase()).toBe(
       generatedNoorRelease.sha256.toUpperCase(),
     )
-    expect(noorRelease.downloadUrl).toBe(generatedNoorRelease.downloadUrl)
+    expect(noorRelease.downloadUrl).toBe(STABLE_APK_URL)
+    expect(noorRelease.releaseAssetUrl).toBe(generatedNoorRelease.downloadUrl)
     expect(noorRelease.releaseUrl).toBe(generatedNoorRelease.releaseUrl)
   })
 
