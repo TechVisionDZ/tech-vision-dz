@@ -107,7 +107,7 @@ jobs:
             echo "::endgroup::"
           fi
 
-      - name: Enforce strict version gate (commit only when versionCode increases)
+      - name: Enforce strict version gate (commit only when versionCode does not downgrade)
         id: version-gate
         if: steps.sync.outputs.noor_sync_result == 'sync' && inputs.dry_run != true
         env:
@@ -118,8 +118,8 @@ jobs:
             echo "ERROR: invalid version codes candidate='$CANDIDATE' current='$CURRENT'" >&2
             exit 1
           fi
-          if [[ "$CANDIDATE" -le "$CURRENT" ]]; then
-            echo "ERROR: version gate failed candidate=$CANDIDATE !> current=$CURRENT" >&2
+          if [[ "$CANDIDATE" -lt "$CURRENT" ]]; then
+            echo "ERROR: version downgrade blocked candidate=$CANDIDATE < current=$CURRENT" >&2
             exit 1
           fi
           echo "Version gate OK: $CURRENT -> $CANDIDATE"

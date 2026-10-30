@@ -101,6 +101,17 @@ describe('sync-noor-release isolation and security rules', () => {
       expect(api.publishedAt).toBe('2026-10-30T11:32:08Z')
     })
 
+    it('handles missing optional AAB gracefully', () => {
+      const releaseWithoutAab = {
+        ...goodApiRelease,
+        assets: [goodApiRelease.assets[0]],
+      }
+      const api = validateApiRelease(releaseWithoutAab)
+      expect(api.aabAssetName).toBeNull()
+      expect(api.aabSizeBytes).toBeNull()
+      expect(api.aabDownloadUrl).toBeNull()
+    })
+
     it('rejects drafts and prereleases', () => {
       expect(() =>
         validateApiRelease({ ...goodApiRelease, draft: true }),
@@ -175,7 +186,7 @@ describe('sync-noor-release isolation and security rules', () => {
     })
   })
 
-  describe('downgrade protection and idempotency', () => {
+  describe('downgrade protection, idempotency and metadata-only refresh policy', () => {
     it('classifies downgrade, no-op and sync candidates', () => {
       expect(computeSyncResult(9, 8)).toBe('downgrade')
       expect(computeSyncResult(9, 9)).toBe('noop')
@@ -183,21 +194,45 @@ describe('sync-noor-release isolation and security rules', () => {
     })
 
     it('blocks a downgrade', () => {
-      expect(() => decidedGeneratedAction(9, 8, '{}', '{}')).toThrow(
+      expect(() => decidedGeneratedAction(9, 8, '{}', {})).toThrow(
         /version downgrade blocked/,
       )
     })
 
-    it('blocks replacing last-known-good metadata at the same versionCode', () => {
-      expect(() => decidedGeneratedAction(9, 9, 'old', 'new')).toThrow(
-        /refusing to replace last-known-good metadata/,
+    it('treats identical same-version metadata as a no-op', () => {
+      const api = validateApiRelease(goodApiRelease)
+      const generated = buildGenerated(api, SHA.toLowerCase())
+      const serialized = serialize(generated)
+      expect(decidedGeneratedAction(9, 9, serialized, generated)).toBe('noop')
+    })
+
+    it('allows safe metadata-only refresh at the same versionCode when SHA-256 is identical', () => {
+      const api = validateApiRelease(goodApiRelease)
+      const generated = buildGenerated(api, SHA.toLowerCase())
+      const oldGenerated = { ...generated, releaseNotes: 'Old notes' }
+      const oldSerialized = serialize(oldGenerated)
+
+      expect(decidedGeneratedAction(9, 9, oldSerialized, generated)).toBe('write')
+    })
+
+    it('blocks same-version replacement if the APK SHA-256 digest differs', () => {
+      const api = validateApiRelease(goodApiRelease)
+      const generated = buildGenerated(api, SHA.toLowerCase())
+      const oldGenerated = { ...generated, sha256: OTHER_SHA }
+      const oldSerialized = serialize(oldGenerated)
+
+      expect(() => decidedGeneratedAction(9, 9, oldSerialized, generated)).toThrow(
+        /versionCode is unchanged but the APK SHA-256 digest differs/,
       )
     })
 
-    it('treats identical same-version metadata as a no-op and unchanged sync idempotently', () => {
-      expect(decidedGeneratedAction(9, 9, 'same', 'same')).toBe('noop')
-      expect(decidedGeneratedAction(9, 10, 'same', 'same')).toBe('unchanged')
-      expect(decidedGeneratedAction(9, 10, 'old', 'new')).toBe('write')
+    it('permits syncing to a newer versionCode', () => {
+      const api = validateApiRelease(goodApiRelease)
+      const generated = buildGenerated(api, SHA.toLowerCase())
+      const oldGenerated = { ...generated, versionCode: 8 }
+      const oldSerialized = serialize(oldGenerated)
+
+      expect(decidedGeneratedAction(8, 9, oldSerialized, generated)).toBe('write')
     })
   })
 

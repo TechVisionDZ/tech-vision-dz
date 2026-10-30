@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Validates the official NOOR Android release via GitHub Releases API
 // and regenerates src/lib/noor-release.generated.json when a newer
-// versionCode is published.
+// versionCode or updated release metadata is published.
 //
 // This script is intentionally isolated from scripts/sync-app-release.mjs:
 // different repository, package, signing identity and generated file.
@@ -16,9 +16,10 @@
 // - APK package/version identity is checked with aapt when a local Android
 //   build-tools installation is available (CI runners simply skip this step).
 // - A candidate with a lower versionCode than the committed generated metadata
-//   is rejected. An equal versionCode is a no-op only when the metadata is
-//   byte-identical, so a re-uploaded APK cannot silently replace a known-good
-//   release.
+//   is rejected. An equal versionCode allows safe metadata-only refresh (e.g.
+//   release notes or publication timestamp updates) only when the APK SHA-256
+//   digest is 100% identical; any binary change at the same versionCode is
+//   strictly blocked to prevent unversioned APK replacement.
 // - The generated file is replaced atomically and only after every check
 //   passes. The previous file therefore remains the last known good metadata on
 //   any failure.
@@ -294,8 +295,8 @@ export function computeSyncResult(currentVersionCode, candidateVersionCode) {
 export function decidedGeneratedAction(
   currentVersionCode,
   candidateVersionCode,
-  existing,
-  serialized,
+  existingString,
+  candidateGenerated,
 ) {
   const result = computeSyncResult(currentVersionCode, candidateVersionCode)
   if (result === 'downgrade') {
@@ -303,15 +304,29 @@ export function decidedGeneratedAction(
       `version downgrade blocked: candidate ${candidateVersionCode} < committed ${currentVersionCode}`,
     )
   }
+
+  const candidateSerialized = serialize(candidateGenerated)
+
   if (result === 'noop') {
-    if (existing !== undefined && existing !== serialized) {
-      fail(
-        'versionCode is unchanged but the verified release metadata differs; refusing to replace last-known-good metadata',
-      )
+    if (existingString !== undefined) {
+      let existingParsed
+      try {
+        existingParsed = parseStrictJson(existingString, 'existing metadata')
+      } catch {
+        fail('invalid existing generated metadata JSON')
+      }
+      const existingSha = requireSha256(existingParsed.sha256, 'existing sha256').toUpperCase()
+      const candidateSha = requireSha256(candidateGenerated.sha256, 'candidate sha256').toUpperCase()
+      if (existingSha !== candidateSha) {
+        fail(
+          `versionCode is unchanged but the APK SHA-256 digest differs (committed: ${existingSha}, candidate: ${candidateSha}); refusing to replace APK without a versionCode increment`,
+        )
+      }
     }
-    return 'noop'
+    return existingString === candidateSerialized ? 'noop' : 'write'
   }
-  return existing === serialized ? 'unchanged' : 'write'
+
+  return existingString === candidateSerialized ? 'unchanged' : 'write'
 }
 
 export function verifyApkIntegrity(actualBytes, expectedSize) {
@@ -521,7 +536,6 @@ async function main() {
 
   const currentVersionCode = committedVersionCode()
   const generated = buildGenerated(api, computedSha256)
-  const serialized = serialize(generated)
   let existing
   try {
     existing = readFileSync(GENERATED_PATH, 'utf8')
@@ -532,8 +546,9 @@ async function main() {
     currentVersionCode,
     api.versionCode,
     existing,
-    serialized,
+    generated,
   )
+  const serialized = serialize(generated)
 
   if (dryRun) {
     console.log('[noor-sync] Dry run: generated metadata not written')
