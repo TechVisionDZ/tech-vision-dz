@@ -194,6 +194,12 @@ describe('NoorPage (official /Noor landing page)', () => {
     expect(text).not.toContain('جميع الإصدارات')
   })
 
+  it('does not render the release notes section', () => {
+    renderPage()
+    expect(screen.queryByText('ملاحظات الإصدار')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'ملاحظات الإصدار' })).toBeNull()
+  })
+
   it('keeps the APK download on the verified release-download mechanism', () => {
     renderPage()
 

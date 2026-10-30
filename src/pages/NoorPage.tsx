@@ -227,17 +227,6 @@ export function NoorPage() {
           </p>
         </section>
 
-        {noorRelease.releaseNotes && (
-          <section className="app-section" aria-labelledby="noor-notes-title">
-            <h2 className="app-section__title" id="noor-notes-title">
-              ملاحظات الإصدار
-            </h2>
-            <div className="app-card" style={{ whiteSpace: 'pre-line', lineHeight: '1.8' }}>
-              {noorRelease.releaseNotes}
-            </div>
-          </section>
-        )}
-
         <section className="app-section" aria-labelledby="noor-features-title">
           <h2 className="app-section__title" id="noor-features-title">
             المميزات
