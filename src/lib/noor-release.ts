@@ -13,7 +13,10 @@ export interface NoorRelease {
   apkSizeLabel: string
   sha256: string
   signingCertificateSha256: string
+  /** Stable public download URL for users and landing page CTAs. */
   downloadUrl: string
+  /** Version-specific release asset URL used during artifact verification. */
+  releaseAssetUrl: string
   releaseUrl: string
   releaseTag: string
   releaseName: string
@@ -37,7 +40,8 @@ export const noorRelease: NoorRelease = {
   apkSizeLabel: generated.apkSizeLabel,
   sha256: generated.sha256,
   signingCertificateSha256: noorReleaseConfig.signingCertificateSha256,
-  downloadUrl: generated.downloadUrl,
+  downloadUrl: `https://github.com/${noorReleaseConfig.repoOwner}/${noorReleaseConfig.repo}/releases/latest/download/${generated.apkAssetName || 'app-release.apk'}`,
+  releaseAssetUrl: generated.downloadUrl,
   releaseUrl: generated.releaseUrl,
   releaseTag: generated.releaseTag,
   releaseName: generated.releaseName,
