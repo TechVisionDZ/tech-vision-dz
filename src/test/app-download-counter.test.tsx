@@ -14,6 +14,11 @@ vi.mock('../lib/supabase/queries/appDownloadStats', () => ({
   recordAppDownload: recordSpy,
 }))
 
+vi.mock('../lib/supabase/client', () => ({
+  isSupabaseConfigured: true,
+  supabase: {},
+}))
+
 const STABLE_APK_URL =
   'https://github.com/nnou64396/tech-vision-dz-android/releases/latest/download/app-release.apk'
 

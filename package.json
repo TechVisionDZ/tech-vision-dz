@@ -9,6 +9,7 @@
     "sources": "node --experimental-strip-types scripts/generate-sources.mjs",
     "sync:app-release": "node scripts/sync-app-release.mjs",
     "sync:noor-release": "node scripts/sync-noor-release.mjs",
+    "verify:migration-grants": "node scripts/verify-migration-grants.mjs",
     "prebuild": "npm run sitemap && npm run sources",
     "build": "tsc -b && vite build",
     "postbuild": "node scripts/generate-og.mjs",

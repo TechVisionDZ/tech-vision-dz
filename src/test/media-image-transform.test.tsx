@@ -14,6 +14,19 @@ import {
 } from '../lib/mediaUrl'
 import type { Article } from '../types'
 
+vi.mock('../lib/supabase/client', () => ({
+  isSupabaseConfigured: true,
+  supabase: {
+    storage: {
+      from: (bucket: string) => ({
+        getPublicUrl: (path: string) => ({
+          data: { publicUrl: `https://cjkfpnblatwnuqfwabwm.supabase.co/storage/v1/object/public/${bucket}/${path}` },
+        }),
+      }),
+    },
+  },
+}))
+
 const ORIGIN = 'https://cjkfpnblatwnuqfwabwm.supabase.co'
 const OBJECT = `${ORIGIN}/storage/v1/object/public/media/2026/01/cover.jpg`
 const TRANSFORMED =

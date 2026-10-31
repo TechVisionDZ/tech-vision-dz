@@ -89,9 +89,13 @@ function upsertHreflangLinks(
     head.appendChild(el)
   }
 
-  const defaultAlt = alternates.find(
-    (a) => a.languageCode === DEFAULT_LANGUAGE,
-  )
+  // Prefer the source language (Darija) as x-default. Some pages, such as the
+  // bilingual legal documents, do not have a Darija variant; for those the
+  // first alternate is the page's default entry point.
+  const defaultAlt =
+    alternates.find((a) => a.languageCode === DEFAULT_LANGUAGE) ??
+    alternates.find((a) => a.languageCode === 'ar') ??
+    alternates[0]
   if (defaultAlt) {
     const el = document.createElement('link')
     el.setAttribute('rel', 'alternate')

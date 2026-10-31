@@ -1,8 +1,22 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('../lib/supabase/client', () => ({
+  isSupabaseConfigured: true,
+  supabase: {
+    storage: {
+      from: (bucket: string) => ({
+        getPublicUrl: (path: string) => ({
+          data: { publicUrl: `https://cjkfpnblatwnuqfwabwm.supabase.co/storage/v1/object/public/${bucket}/${path}` },
+        }),
+      }),
+    },
+  },
+}))
 import { formatDate } from '../lib/format'
 import { coverPlaceholderUrl } from '../lib/coverPlaceholder'
 import {
   DEFAULT_LANGUAGE,
+  TARGET_LANGUAGES,
   isSupportedLanguage,
   resolveLanguage,
   seoLanguageCode,
@@ -62,19 +76,23 @@ describe('locale', () => {
   })
 
   it('recognizes all supported languages only', () => {
+    expect(TARGET_LANGUAGES).toEqual(['ar', 'en', 'fr', 'ru'])
     expect(isSupportedLanguage('arq')).toBe(true)
     expect(isSupportedLanguage('ar')).toBe(true)
     expect(isSupportedLanguage('en')).toBe(true)
     expect(isSupportedLanguage('fr')).toBe(true)
+    expect(isSupportedLanguage('ru')).toBe(true)
     expect(isSupportedLanguage('de')).toBe(false)
   })
 
   it('maps DB language codes to valid SEO/social codes', () => {
     expect(seoLanguageCode('arq')).toBe('ar-DZ')
     expect(seoLanguageCode('ar')).toBe('ar')
+    expect(seoLanguageCode('ru')).toBe('ru')
     expect(ogLocaleCode('arq')).toBe('ar_DZ')
     expect(ogLocaleCode('en')).toBe('en_US')
     expect(ogLocaleCode('fr')).toBe('fr_FR')
+    expect(ogLocaleCode('ru')).toBe('ru_RU')
   })
 
   it('derives html lang and direction per language', () => {
@@ -83,17 +101,21 @@ describe('locale', () => {
     expect(htmlDir('ar')).toBe('rtl')
     expect(htmlDir('en')).toBe('ltr')
     expect(htmlDir('fr')).toBe('ltr')
+    expect(htmlLang('ru')).toBe('ru')
+    expect(htmlDir('ru')).toBe('ltr')
   })
 
   it('provides localized display names', () => {
     expect(languageDisplayName('arq')).toBe('الدارجة الجزائرية')
     expect(languageDisplayName('en')).toBe('English')
     expect(languageDisplayName('fr')).toBe('Français')
+    expect(languageDisplayName('ru')).toBe('Русский')
   })
 
   it('resolves a supported ?lang= value', () => {
     expect(resolveLanguage('ar')).toBe('ar')
     expect(resolveLanguage('fr')).toBe('fr')
+    expect(resolveLanguage('ru')).toBe('ru')
   })
 
   it('falls back to the default for unknown/empty values', () => {
@@ -136,6 +158,9 @@ describe('origin helpers', () => {
     ).toBe(true)
     expect(
       articleLanguageUrl('fr', 'hello-world').endsWith('/fr/article/hello-world/'),
+    ).toBe(true)
+    expect(
+      articleLanguageUrl('ru', 'hello-world').endsWith('/ru/article/hello-world/'),
     ).toBe(true)
     expect(articleLanguageUrl('fr', 'hello-world')).not.toContain(
       '/fr/article/hello-icon',
