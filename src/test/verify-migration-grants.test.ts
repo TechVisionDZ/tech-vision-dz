@@ -4,8 +4,6 @@ import {
   cleanIdentifier,
   extractCommentHints,
   inspectEdgeFunctions,
-  isTableIntentionallyPrivate,
-  parseSql,
   splitSqlStatements,
   stripComments,
 } from '../../scripts/verify-migration-grants.mjs'
