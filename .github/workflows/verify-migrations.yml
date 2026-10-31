@@ -1,0 +1,51 @@
+# ============================================================================
+# verify-migrations.yml
+#
+# Runs the static Supabase migration security checker and test suite on CI.
+#
+# Triggers:
+#   - Push to main
+#   - Pull requests targeting main
+#
+# Failure Policy:
+#   - Fails on critical security findings (missing RLS, dangerous anon blanket grants).
+#   - Runs tests via vitest.
+#   - Operates completely statically without database connections or credentials.
+# ============================================================================
+name: Verify Migration Security & Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-migrations-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit and integration test suite
+        run: node ./node_modules/vitest/vitest.mjs run
+
+      - name: Run Supabase Migration Security Checker
+        run: npm run verify:migration-grants
