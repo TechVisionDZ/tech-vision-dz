@@ -12,3 +12,12 @@ verify_jwt = false
 # Invoked server-to-server; the function verifies the x-webhook-secret header
 # against NEWSLETTER_WEBHOOK_SECRET itself, so no JWT verification is needed.
 verify_jwt = false
+
+[functions.newsletter-autosend]
+# Invoked by the scheduled workflow with the x-webhook-secret header
+# (NEWSLETTER_AUTOSEND_WEBHOOK_SECRET) or by an admin session JWT; the function
+# verifies both itself, so no platform JWT verification is needed.
+verify_jwt = false
+
+[functions.send-push-notification]
+verify_jwt = false
