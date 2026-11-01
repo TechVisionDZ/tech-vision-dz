@@ -28,6 +28,7 @@ const MISSING_NOTICE: Record<string, string> = {
   ar: 'لم تتوفّر هذه المقالة بالعربية الفصحى بعد، تعرض النُسخة الأصلية بالدارجة.',
   en: "This article is not available in English yet. Showing the original Algerian Darija version.",
   fr: 'Cet article n’est pas encore disponible en français. Affichage de la version originale en darija.',
+  ru: 'Эта статья пока недоступна на русском языке. Показана оригинальная версия на алжирском дарижа.',
 }
 
 export function ArticlePage() {

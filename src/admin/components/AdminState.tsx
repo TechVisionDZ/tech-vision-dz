@@ -66,6 +66,7 @@ const STATUS_LABELS: Record<string, string> = {
   active: 'نشط',
   paused: 'موقوف مؤقتاً',
   sending: 'قيد الإرسال',
+  partial: 'إرسال جزئي',
   sent: 'مرسل',
   failed: 'فشل',
 }

@@ -42,6 +42,7 @@ describe('ArticlePage language routing', () => {
     ['/ar/article/maqala-bil-fusha', 'ar'],
     ['/en/article/hello-world', 'en'],
     ['/fr/article/bonjour-monde', 'fr'],
+    ['/ru/article/privet-mir', 'ru'],
   ])('resolves %s against the %s language code', async (path, code) => {
     const slug = path.split('/')[3]
     renderArticle(path)

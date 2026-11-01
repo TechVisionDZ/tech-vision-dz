@@ -51,6 +51,9 @@ describe('article SEO URLs (trailing-slash)', () => {
     expect(articleLanguageUrl('fr', 'my-slug')).toBe(
       `${origin}/fr/article/my-slug/`,
     )
+    expect(articleLanguageUrl('ru', 'my-slug')).toBe(
+      `${origin}/ru/article/my-slug/`,
+    )
   })
 
   it('no-slash article URL form is never emitted by origin helpers', () => {

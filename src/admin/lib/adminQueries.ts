@@ -988,6 +988,9 @@ export interface ArticleEditorDraftInput {
   reading_time_minutes: number | null
   scheduled_for: string | null
   translations: ArticleTranslationInput[]
+  // Explicit opt-in for removing translations. The editor has no removal
+  // action today, so omitting this field preserves every existing row.
+  removed_language_codes?: string[]
   tag_ids: string[]
   cover_media_id: string | null
   gallery_media_ids: string[]
@@ -1108,37 +1111,48 @@ export async function getArticleForEdit(id: string): Promise<ArticleForEdit | nu
   }
 }
 
-async function saveTranslations(
-  articleId: string,
-  translations: ArticleTranslationInput[],
-): Promise<void> {
-  const codes = translations.map((t) => t.language_code)
+// Allowlist validation: language codes are short, lowercase, alphabetic
+// tokens (e.g. 'arq', 'ru', 'fr'). Reject anything else before it can reach a
+// filter/upsert so malformed values cannot break out of a server filter
+// (defense-in-depth against SQL-injection-style filter tampering).
+const LANGUAGE_CODE_RE = /^[a-z]{2,3}$/
 
-  // Allowlist validation: language codes are short, lowercase, alphabetic
-  // tokens (e.g. 'ar', 'fr', 'en'). Reject anything else before it can reach a
-  // filter/upsert so malformed values cannot break out of a server filter
-  // (defense-in-depth against SQL-injection-style filter tampering).
-  const LANGUAGE_CODE_RE = /^[a-z]{2,3}$/
+function assertLanguageCodes(codes: string[]): void {
   if (!codes.every((code) => LANGUAGE_CODE_RE.test(code))) {
     throw new Error('Invalid language code')
   }
+  if (new Set(codes).size !== codes.length) {
+    throw new Error('Duplicate language code')
+  }
+}
 
-  if (codes.length === 0) {
-    const { error: delAll } = await supabase
-      .from('article_translations')
-      .delete()
-      .eq('article_id', articleId)
-    if (delAll) {
-      throw delAll
-    }
-  } else {
-    // Use the array form (not string interpolation) so PostgREST parameters
-    // the values rather than inlining user input into a filter literal.
+async function saveTranslations(
+  articleId: string,
+  translations: ArticleTranslationInput[],
+  removedLanguageCodes: string[] = [],
+): Promise<void> {
+  const codes = translations.map((t) => t.language_code)
+  assertLanguageCodes(codes)
+  assertLanguageCodes(removedLanguageCodes)
+
+  // A language cannot be both saved and removed in the same operation.
+  const kept = new Set(codes)
+  if (removedLanguageCodes.some((code) => kept.has(code))) {
+    throw new Error('Cannot remove and keep the same language')
+  }
+
+  // Only delete translations the caller explicitly asked to remove. The editor
+  // submits every active language, but a partial/empty payload (for example
+  // while creating a new article or after a failed language load) must never
+  // wipe translations the admin did not remove. `saveableTranslations` also
+  // filters incomplete rows, so an implicit "not in this array" delete would
+  // silently drop existing Russian/Arabic/French/English translations.
+  if (removedLanguageCodes.length > 0) {
     const { error: del } = await supabase
       .from('article_translations')
       .delete()
       .eq('article_id', articleId)
-      .notIn('language_code', codes)
+      .in('language_code', removedLanguageCodes)
     if (del) {
       throw del
     }
@@ -1280,7 +1294,11 @@ export async function createArticleDraft(
     throw error
   }
 
-  await saveTranslations(data.id, saveableTranslations(input.translations))
+  await saveTranslations(
+    data.id,
+    saveableTranslations(input.translations),
+    input.removed_language_codes ?? [],
+  )
   await saveTags(data.id, input.tag_ids)
   await setArticleCover(data.id, input.cover_media_id)
   await setArticleGallery(data.id, input.gallery_media_ids)
@@ -1323,7 +1341,11 @@ export async function updateArticleDraft(
     throw error
   }
 
-  await saveTranslations(id, saveableTranslations(input.translations))
+  await saveTranslations(
+    id,
+    saveableTranslations(input.translations),
+    input.removed_language_codes ?? [],
+  )
   await saveTags(id, input.tag_ids)
   await setArticleCover(id, input.cover_media_id)
   await setArticleGallery(id, input.gallery_media_ids)
@@ -2433,7 +2455,12 @@ export async function deleteNewsletterSubscriber(id: string): Promise<void> {
 // Newsletter campaigns (admin)
 // ============================================================================
 
-export type NewsletterCampaignStatus = 'draft' | 'sending' | 'sent' | 'failed'
+export type NewsletterCampaignStatus =
+  | 'draft'
+  | 'sending'
+  | 'partial'
+  | 'sent'
+  | 'failed'
 
 export interface AdminNewsletterCampaign {
   id: string
@@ -2532,6 +2559,13 @@ export async function deleteNewsletterCampaign(id: string): Promise<void> {
   }
 }
 
+// Page size for loading the delivery log (matches the send-newsletter
+// subscriber page size). The max is a runaway guard: a campaign cannot
+// realistically exceed it, but the bound guarantees the paging loop terminates
+// even if the server never returns a short page.
+const DELIVERY_LOG_PAGE_SIZE = 500
+const DELIVERY_LOG_MAX_ROWS = 100_000
+
 export interface AdminNewsletterDeliveryRow {
   id: string
   subscriber_id: string | null
@@ -2547,17 +2581,125 @@ export interface AdminNewsletterDeliveryRow {
 export async function getAdminNewsletterDeliveryRows(
   campaignId: string,
 ): Promise<AdminNewsletterDeliveryRow[]> {
-  const { data, error } = await supabase
-    .from('newsletter_delivery_log')
-    .select(
-      'id, subscriber_id, email, status, provider_message_id, error_text, attempted_at, sent_at, is_test',
-    )
-    .eq('campaign_id', campaignId)
-    .order('attempted_at', { ascending: true })
-  if (error) {
-    throw error
+  // A campaign can log one row per recipient per attempt (up to 100 recipients
+  // per batch, several batches, up to 3 attempts), so the log can exceed one
+  // PostgREST response. Fetch every page explicitly — otherwise the server's
+  // default row cap would silently truncate the list and undercount the
+  // derived unique-recipient statistics.
+  //
+  // Ordering matches the previous ascending attempted_at, with id appended as a
+  // deterministic unique tie-breaker (id is the primary key) so rows shared by
+  // the same timestamp can never be skipped or duplicated across page
+  // boundaries. Mirrors loadEligibleSubscribers in the send-newsletter function.
+  const rows: AdminNewsletterDeliveryRow[] = []
+
+  for (let from = 0; ; from += DELIVERY_LOG_PAGE_SIZE) {
+    const to = from + DELIVERY_LOG_PAGE_SIZE - 1
+    const { data, error } = await supabase
+      .from('newsletter_delivery_log')
+      .select(
+        'id, subscriber_id, email, status, provider_message_id, error_text, attempted_at, sent_at, is_test',
+      )
+      .eq('campaign_id', campaignId)
+      .order('attempted_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+
+    if (error) {
+      throw error
+    }
+
+    const page = (data ?? []) as AdminNewsletterDeliveryRow[]
+    for (const row of page) {
+      rows.push(row)
+    }
+
+    // A short page means this was the final page. The guard also bounds the
+    // loop so a misbehaving server that always returns a full page can never
+    // spin forever.
+    if (page.length < DELIVERY_LOG_PAGE_SIZE) {
+      break
+    }
+    if (rows.length >= DELIVERY_LOG_MAX_ROWS) {
+      break
+    }
   }
-  return (data ?? []) as AdminNewsletterDeliveryRow[]
+
+  return rows
+}
+
+// ---------------------------------------------------------------------------
+// Derived delivery statistics (unique recipients vs. attempts)
+//
+// The stored campaign counters (recipient_count / sent_count / failed_count)
+// accumulate across every send invocation, so a retry counts the same person
+// again — they are *attempt* totals, not unique-recipient totals.
+//
+// The delivery log is the system of record for what was actually attempted, so
+// unique-recipient statistics are derived here instead. Identity is the logged
+// subscriber_id; when the subscriber row was deleted the FK is set to NULL
+// (0062: ON DELETE SET NULL) and the stored notification email is the only
+// remaining identity, so it is used as the fallback key.
+//
+// Only non-test rows count: a test send never targets the subscriber list.
+// ---------------------------------------------------------------------------
+
+export interface CampaignDeliverySummary {
+  /** Distinct real recipients that appear at least once in the log. */
+  uniqueRecipients: number
+  /** Distinct recipients with at least one successful ('sent') delivery. */
+  delivered: number
+  /** Distinct recipients never delivered but with at least one failure. */
+  failed: number
+  /** Distinct recipients still only 'queued' (never sent or failed). */
+  queued: number
+  /** Total delivery-log rows (one per attempt), test rows excluded. */
+  attempts: number
+}
+
+function deliveryIdentityKey(row: AdminNewsletterDeliveryRow): string {
+  if (typeof row.subscriber_id === 'string' && row.subscriber_id.length > 0) {
+    return `id:${row.subscriber_id}`
+  }
+  return `email:${row.email.trim().toLowerCase()}`
+}
+
+export function summarizeCampaignDeliveries(
+  rows: AdminNewsletterDeliveryRow[] | null | undefined,
+): CampaignDeliverySummary {
+  const list = Array.isArray(rows) ? rows : []
+  const statusesByIdentity = new Map<string, Set<string>>()
+  let attempts = 0
+
+  for (const row of list) {
+    if (row.is_test) continue
+    attempts += 1
+    const key = deliveryIdentityKey(row)
+    const seen = statusesByIdentity.get(key) ?? new Set<string>()
+    seen.add(row.status)
+    statusesByIdentity.set(key, seen)
+  }
+
+  let delivered = 0
+  let failed = 0
+  let queued = 0
+  for (const statuses of statusesByIdentity.values()) {
+    if (statuses.has('sent')) {
+      delivered += 1
+    } else if (statuses.has('failed')) {
+      failed += 1
+    } else {
+      queued += 1
+    }
+  }
+
+  return {
+    uniqueRecipients: statusesByIdentity.size,
+    delivered,
+    failed,
+    queued,
+    attempts,
+  }
 }
 
 export async function getAdminActiveNewsletterSubscriberCount(): Promise<number> {
@@ -2580,6 +2722,10 @@ export interface SendNewsletterCampaignResult {
   failed: number
   failures: string[]
   test_override: boolean
+  /** Recipients still pending after this batch (batching/partial support). */
+  remaining?: number
+  /** Resting campaign status after this invocation: sent | failed | partial. */
+  status?: string
 }
 
 // Invokes the send-newsletter Edge Function with the caller's own session

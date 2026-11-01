@@ -582,6 +582,10 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
         }
       : null
 
+  const selectedLanguageOption = languages.find(
+    (language) => language.code === selectedLanguage,
+  )
+
   const previewArticle = previewing
     ? buildPreviewArticle(formState, languages, selectedLanguage, {
         articleId: articleId ?? (formState.translations[0]?.slug ?? 'preview'),
@@ -730,7 +734,10 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
       )}
 
       {previewing && previewArticle ? (
-        <div className="admin-editor__preview">
+        <div
+          className="admin-editor__preview"
+          dir={selectedLanguageOption?.is_rtl ? 'rtl' : 'ltr'}
+        >
           <ArticleView article={previewArticle} />
         </div>
       ) : previewing ? (

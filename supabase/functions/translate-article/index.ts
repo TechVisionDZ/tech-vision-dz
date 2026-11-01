@@ -22,6 +22,10 @@ import {
   isAdmin,
 } from './_shared/supabase.ts'
 import { createProvider } from './_shared/providers.ts'
+import {
+  isManualOnly,
+  manualOnlyJobUpdate,
+} from './_shared/manual-only.ts'
 import { sourceHash, truncate } from './_shared/validation.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.112.4'
 
@@ -59,6 +63,7 @@ interface LanguageRow {
   is_rtl: boolean
   is_primary: boolean
   is_active: boolean
+  is_auto_translate: boolean
 }
 
 interface RequestContext {
@@ -99,11 +104,13 @@ Deno.serve(async (req: Request) => {
     const limited = jobs.slice(0, MAX_JOBS_PER_RUN)
     let translated = 0
     let failed = 0
+    let skipped = 0
 
     for (const job of limited) {
       const outcome = await processJob(context, job, body?.force === true)
       if (outcome === 'translated') translated += 1
       else if (outcome === 'failed') failed += 1
+      else skipped += 1
     }
 
     return json({
@@ -111,6 +118,7 @@ Deno.serve(async (req: Request) => {
       processed: limited.length,
       translated,
       failed,
+      skipped,
       model: MODEL,
     })
   } catch (error) {
@@ -295,6 +303,24 @@ function failJob(context: RequestContext, job: JobRow, message: string): Promise
     })
 }
 
+// Records a manual-only job without ever calling an AI provider. Completed
+// jobs are left untouched so a manually authored translation is never
+// disturbed; everything else becomes 'skipped' and drops out of the sweep.
+function skipManualOnlyJob(context: RequestContext, job: JobRow): Promise<void> {
+  const update = manualOnlyJobUpdate(job)
+  if (!update) {
+    return Promise.resolve()
+  }
+  return context.supabase
+    .from('translation_jobs')
+    .update({ ...update, updated_at: new Date().toISOString() })
+    .eq('article_id', job.article_id)
+    .eq('language_code', job.language_code)
+    .then(({ error }) => {
+      if (error) throw new Error(`Failed to mark job skipped: ${error.message}`)
+    })
+}
+
 async function processJob(
   context: RequestContext,
   job: JobRow,
@@ -311,6 +337,24 @@ async function processJob(
     await completeJob(context, job)
     return 'skipped'
   }
+
+  // Resolve the target language BEFORE claiming the job or calling a provider.
+  // This is the authoritative server-side manual-only gate: even a pre-existing
+  // pending/failed/outdated Russian job, a stale 'translating' claim, or a
+  // direct admin invocation can never reach the AI provider.
+  let language: LanguageRow
+  try {
+    language = await loadTargetLanguage(supabase, job.language_code)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown target language error'
+    await failJob(context, job, message)
+    return 'failed'
+  }
+  if (isManualOnly(language)) {
+    await skipManualOnlyJob(context, job)
+    return 'skipped'
+  }
+
   if (job.status === 'completed' && !force) {
     return 'skipped'
   }
@@ -334,7 +378,6 @@ async function processJob(
       return 'skipped'
     }
 
-    const language = await loadTargetLanguage(supabase, job.language_code)
     const aiResult = await provider.translate(
       {
         title: source.title,
@@ -383,7 +426,7 @@ async function processJob(
 async function loadPrimaryLanguage(supabase: SupabaseClient): Promise<LanguageRow | null> {
   const { data, error } = await supabase
     .from('languages')
-    .select('code, name, native_name, is_rtl, is_primary, is_active')
+    .select('code, name, native_name, is_rtl, is_primary, is_active, is_auto_translate')
     .eq('is_primary', true)
     .limit(1)
   if (error) throw new Error(`Failed to load languages: ${error.message}`)
@@ -394,7 +437,7 @@ async function loadPrimaryLanguage(supabase: SupabaseClient): Promise<LanguageRo
 async function loadTargetLanguage(supabase: SupabaseClient, code: string): Promise<LanguageRow> {
   const { data, error } = await supabase
     .from('languages')
-    .select('code, name, native_name, is_rtl, is_primary, is_active')
+    .select('code, name, native_name, is_rtl, is_primary, is_active, is_auto_translate')
     .eq('code', code)
     .limit(1)
   if (error) throw new Error(`Failed to load target language: ${error.message}`)

@@ -2,9 +2,10 @@
 //
 // TECH VISION DZ uses Algerian Darija ('arq') as the source language. Authors
 // write source content once; the Edge Function translates it to MSA ('ar'),
-// English ('en'), French ('fr') and Russian ('ru'). The DB code 'arq' is
-// internal-only — SEO tags must never expose 'arq' to crawlers; use the helpers
-// in this module.
+// English ('en') and French ('fr'). Russian ('ru') is a supported public
+// language authored manually in the admin editor, never machine-translated.
+// The DB code 'arq' is internal-only — SEO tags must never expose 'arq' to
+// crawlers; use the helpers in this module.
 
 export const DEFAULT_LANGUAGE = 'arq' as const
 export const TARGET_LANGUAGES = ['ar', 'en', 'fr', 'ru'] as const

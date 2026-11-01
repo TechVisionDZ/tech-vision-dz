@@ -163,10 +163,25 @@ function targetInstruction(target: TranslationTarget): string {
       'nouns.'
     )
   }
-  if (target.languageCode === 'en') {
-    return 'Target language: English. Produce natural, professional technology-news English. When a neutral English term or the established brand name exists, prefer it.'
+  switch (target.languageCode) {
+    case 'en':
+      return 'Target language: English. Produce natural, professional technology-news English. When a neutral English term or the established brand name exists, prefer it.'
+    case 'fr':
+      return 'Target language: French. Produce natural, professional technology-news French. When a neutral French term or the established brand name exists, prefer it.'
+    default: {
+      const languageName =
+        target.languageName?.trim() ||
+        target.nativeName?.trim() ||
+        target.languageCode
+      return (
+        `Target language: ${languageName}. Produce a natural, grammatically ` +
+        'correct, professional translation in this language. Preserve the ' +
+        'technical meaning accurately, use established technical terminology, ' +
+        'and keep original company and product/brand names as written where ' +
+        'appropriate.'
+      )
+    }
   }
-  return 'Target language: French. Produce natural, professional technology-news French. When a neutral French term or the established brand name exists, prefer it.'
 }
 
 export function buildPrompts(
@@ -184,7 +199,7 @@ export function buildPrompts(
     '- Preserve embedded media and images; never invent image captions.\n' +
     '- Keep the same reading length and paragraph structure as the source.\n' +
     '- Produce a SEO title (seo_title, up to 60 characters), a meta description (meta_description, up to 160 characters) and keywords derived from the content.\n' +
-    '- The slug must be a URL-safe slug derived from the translated title: lowercase, digits and single hyphens only, no spaces, no punctuation, no Arabic-script characters for English/French (use a Latin transliteration); for Modern Standard Arabic the slug may contain Arabic letters, digits and hyphens. Never reuse the source slug verbatim if it would break uniqueness in the target language.\n' +
+    '- The slug must be a URL-safe slug derived from the translated title: lowercase, digits and single hyphens only, no spaces, no punctuation, no Arabic-script characters for English/French (English and French slugs must use a Latin transliteration); for Modern Standard Arabic the slug may contain Arabic letters, digits and hyphens. Never reuse the source slug verbatim if it would break uniqueness in the target language.\n' +
     '- Respond ONLY with a single JSON object using exactly these keys: title, slug, excerpt, body, seo_title, meta_description, keywords. body is the full translated HTML body. excerpt may be a shorter version of the body lead; do not include HTML tags in excerpt, title, seo_title or meta_description. keywords is a comma-separated string.\n' +
     `- ${targetInstruction(target)}\n` +
     `- Source language: Algerian Darija (الدارجة الجزائرية).`
