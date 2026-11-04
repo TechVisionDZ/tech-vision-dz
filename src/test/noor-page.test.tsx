@@ -16,6 +16,7 @@ const writeText = vi.fn()
 
 const STABLE_APK_URL =
   'https://github.com/nnou64396/Noor/releases/latest/download/app-release.apk'
+const APKPURE_URL = 'https://apkpure.com/p/dz.techvision.noor'
 
 function renderPage() {
   return render(
@@ -48,12 +49,22 @@ afterEach(() => {
 })
 
 describe('NoorPage (official /Noor landing page)', () => {
-  it('points the download CTA at the stable GitHub latest release asset', () => {
+  it('keeps APKPure as the only APK download button', () => {
     renderPage()
-    const cta = screen.getByRole('link', { name: 'تحميل تطبيق NOOR' })
-    expect(cta.getAttribute('href')).toBe(STABLE_APK_URL)
-    expect(noorRelease.downloadUrl).toBe(STABLE_APK_URL)
-    expect(noorRelease.downloadUrl.includes('/go/d/')).toBe(false)
+    expect(
+      screen.getByRole('link', { name: 'تنزيل من APKPure' }).getAttribute('href'),
+    ).toBe(APKPURE_URL)
+    expect(screen.queryByRole('link', { name: 'تحميل تطبيق NOOR' })).toBeNull()
+    expect(
+      Array.from(document.querySelectorAll('a')).some((link) =>
+        link.getAttribute('href')?.endsWith('.apk'),
+      ),
+    ).toBe(false)
+  })
+
+  it('does not render a Noor hero logo', () => {
+    const { container } = renderPage()
+    expect(container.querySelector('.noor-hero img')).toBeNull()
   })
 
   it('derives every release-specific value from the generated NOOR metadata', () => {
@@ -174,7 +185,7 @@ describe('NoorPage (official /Noor landing page)', () => {
     renderPage()
 
     const hrefs = renderedHrefs()
-    expect(hrefs).toContain(STABLE_APK_URL)
+    expect(hrefs).toContain(APKPURE_URL)
     expect(hrefs).not.toContain('https://github.com/nnou64396/Noor')
     expect(hrefs.some((href) => /github\.com\/[^/]+\/Noor$/.test(href ?? ''))).toBe(
       false,
@@ -200,15 +211,12 @@ describe('NoorPage (official /Noor landing page)', () => {
     expect(screen.queryByRole('heading', { name: 'ملاحظات الإصدار' })).toBeNull()
   })
 
-  it('keeps the APK download on the verified release-download mechanism', () => {
+  it('does not expose a direct APK download link', () => {
     renderPage()
 
     const hrefs = renderedHrefs()
     const downloadLinks = hrefs.filter((href) => href?.endsWith('.apk'))
-    expect(downloadLinks).toEqual([STABLE_APK_URL])
-    expect(
-      screen.getByRole('link', { name: 'تحميل تطبيق NOOR' }).getAttribute('href'),
-    ).toBe(noorRelease.downloadUrl)
+    expect(downloadLinks).toEqual([])
   })
 
   it('sets /Noor canonical, social metadata and SoftwareApplication JSON-LD', () => {
@@ -232,7 +240,7 @@ describe('NoorPage (official /Noor landing page)', () => {
       .map((s) => JSON.parse(s.textContent ?? '{}') as Record<string, unknown>)
       .find((parsed) => parsed['@type'] === 'SoftwareApplication')
     expect(software?.softwareVersion).toBe(generatedNoorRelease.version)
-    expect(software?.downloadUrl).toBe(STABLE_APK_URL)
+    expect(software).not.toHaveProperty('downloadUrl')
     expect(software?.applicationCategory).toBe('LifestyleApplication')
   })
 

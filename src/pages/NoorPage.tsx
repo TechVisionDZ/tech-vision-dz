@@ -23,7 +23,7 @@ const FEATURES = [
 ]
 
 const INSTALL_STEPS = [
-  'اضغط زر تنزيل تطبيق NOOR لتحميل ملف app-release.apk.',
+  'نزّل تطبيق NOOR من APKPure.',
   'بعد اكتمال التنزيل، افتح ملف APK من إشعار التنزيل أو من مدير الملفات.',
   'إذا طلب Android ذلك، اسمح بتثبيت التطبيقات من هذا المصدر لهذا التطبيق فقط.',
   'تحقّق اختياريًا من بصمة SHA-256 ومقارنتها بالقيمة المعروضة في هذه الصفحة.',
@@ -93,7 +93,6 @@ export function NoorPage() {
       softwareApplicationSchema({
         name: noorRelease.name,
         url: canonicalUrl('/Noor'),
-        downloadUrl: noorRelease.downloadUrl,
         softwareVersion: noorRelease.version,
         operatingSystem: `${noorRelease.minAndroid}+`,
         applicationCategory: 'LifestyleApplication',
@@ -110,13 +109,6 @@ export function NoorPage() {
     <div className="page-section app-page noor-page">
       <Container>
         <section className="app-hero noor-hero">
-          <img
-            className="noor-hero__icon"
-            src="/images/noor-icon-512.png"
-            width="512"
-            height="512"
-            alt="أيقونة تطبيق NOOR"
-          />
           <span className="app-hero__badge">تطبيق NOOR الرسمي</span>
           <h1 className="app-hero__title">NOOR — تطبيق القرآن والأذكار</h1>
           <p className="app-hero__subtitle">
@@ -125,13 +117,6 @@ export function NoorPage() {
             وتحقّق من بصمة ملف APK قبل التثبيت.
           </p>
           <div className="app-hero__actions">
-            <ButtonLink
-              size="lg"
-              to={noorRelease.downloadUrl}
-              rel="noopener noreferrer"
-            >
-              تحميل تطبيق NOOR
-            </ButtonLink>
             <ButtonLink
               variant="secondary"
               size="lg"

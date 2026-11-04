@@ -31,7 +31,7 @@ export function AppDownloadWidget() {
   const { pathname } = useLocation()
   const [dismissed, setDismissed] = useState(readDismissed)
 
-  if (pathname === '/app') return null
+  if (pathname === '/app' || pathname === '/Noor') return null
   if (dismissed) return null
 
   return (

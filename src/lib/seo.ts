@@ -196,7 +196,7 @@ export function personSchema(author: Author): JsonLd {
 interface SoftwareApplicationOptions {
   name: string
   url: string
-  downloadUrl: string
+  downloadUrl?: string
   softwareVersion: string
   operatingSystem?: string
   applicationCategory?: string
@@ -211,10 +211,12 @@ export function softwareApplicationSchema(
     '@type': 'SoftwareApplication',
     name: opts.name,
     url: opts.url,
-    downloadUrl: opts.downloadUrl,
     applicationCategory: opts.applicationCategory ?? 'NewsApplication',
     operatingSystem: opts.operatingSystem ?? 'Android',
     softwareVersion: opts.softwareVersion,
+  }
+  if (opts.downloadUrl) {
+    schema.downloadUrl = opts.downloadUrl
   }
   if (opts.fileSize) {
     schema.fileSize = opts.fileSize

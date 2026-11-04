@@ -1,20 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { render, cleanup, screen } from '@testing-library/react'
 import { AppPage } from '../pages/AppPage'
 import { appRelease } from '../lib/app-release'
 import generatedAppRelease from '../lib/app-release.generated.json'
 
-// The /app counter is fetched from Supabase on mount. Keep this suite focused
-// on the landing-page contract by disabling the Supabase-backed stats fetch
-// (no real network I/O in tests). With isSupabaseConfigured false the AppPage
-// renders no counter — the download URL/CTA assertions below are unaffected.
-vi.mock('../lib/supabase/client', () => ({
-  isSupabaseConfigured: false,
-  supabase: {},
-}))
-
 const STABLE_APK_URL =
   'https://github.com/nnou64396/tech-vision-dz-android/releases/latest/download/app-release.apk'
+const APKPURE_URL = 'https://apkpure.com/p/com.techvisiondz.app'
 
 afterEach(() => {
   cleanup()
@@ -24,12 +16,16 @@ afterEach(() => {
 })
 
 describe('AppPage (official /app landing page)', () => {
-  it('points the download CTA at the stable GitHub latest release asset', () => {
+  it('keeps APKPure as the only APK download button', () => {
     render(<AppPage />)
-    const cta = screen.getByRole('link', { name: 'تحميل التطبيق الرسمي' })
-    expect(cta.getAttribute('href')).toBe(appRelease.downloadUrl)
-    expect(appRelease.downloadUrl).toBe(STABLE_APK_URL)
-    expect(appRelease.downloadUrl.includes('/go/d/')).toBe(false)
+    const apkpure = screen.getByRole('link', { name: 'تنزيل من APKPure' })
+    expect(apkpure.getAttribute('href')).toBe(APKPURE_URL)
+    expect(screen.queryByRole('link', { name: 'تحميل التطبيق الرسمي' })).toBeNull()
+    expect(
+      Array.from(document.querySelectorAll('a')).some((link) =>
+        link.getAttribute('href')?.endsWith('.apk'),
+      ),
+    ).toBe(false)
   })
 
   it('derives every release-specific value from the generated release file', () => {
@@ -57,12 +53,10 @@ describe('AppPage (official /app landing page)', () => {
     expect(screen.getByText(generatedAppRelease.version)).toBeTruthy()
     expect(screen.getByText(String(generatedAppRelease.versionCode))).toBeTruthy()
     expect(screen.getByText(generatedAppRelease.sha256)).toBeTruthy()
-    expect(
-      screen.getByText(`يتم تنزيله مباشرة من إطلاق GitHub الرسمي ${appRelease.releaseTag}`),
-    ).toBeTruthy()
+    expect(document.body.textContent).not.toContain('GitHub')
   })
 
-  it('injects SoftwareApplication and BreadcrumbList structured data for the generated release', () => {
+  it('omits direct APK download metadata while keeping app and breadcrumb structured data', () => {
     render(<AppPage />)
     const scripts = Array.from(
       document.querySelectorAll('script[type="application/ld+json"]'),
@@ -78,7 +72,15 @@ describe('AppPage (official /app landing page)', () => {
       .map((s) => JSON.parse(s.textContent ?? '{}') as Record<string, unknown>)
       .find((parsed) => parsed['@type'] === 'SoftwareApplication')
     expect(software?.softwareVersion).toBe(generatedAppRelease.version)
-    expect(software?.downloadUrl).toBe(STABLE_APK_URL)
+    expect(software).not.toHaveProperty('downloadUrl')
+  })
+
+  it('does not show a download counter, loading placeholder, or upcoming stores', () => {
+    render(<AppPage />)
+    expect(document.querySelector('.app-hero__download-count')).toBeNull()
+    expect(screen.queryByText('…')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /المتاجر الرسمية/ })).toBeNull()
+    expect(screen.queryByText('Google Play')).toBeNull()
   })
 
   it('sets the canonical path for /app', () => {

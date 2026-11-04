@@ -1,12 +1,6 @@
-import { useEffect, useState } from 'react'
 import { ButtonLink } from '../components/Button'
 import { Container } from '../components/Container'
 import { appRelease } from '../lib/app-release'
-import { isSupabaseConfigured } from '../lib/supabase/client'
-import {
-  getAppDownloadTotal,
-  recordAppDownload,
-} from '../lib/supabase/queries/appDownloadStats'
 import { canonicalUrl } from '../lib/origin'
 import { breadcrumbSchema, softwareApplicationSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -26,20 +20,18 @@ const FEATURES = [
 const AUTH_POINTS = [
   'إصدار رسمي من TECH VISION DZ',
   'ملف APK أصلي غير معدّل',
-  `يتم تنزيله مباشرة من إطلاق GitHub الرسمي ${appRelease.releaseTag}`,
+  'تأكد من مطابقة اسم الحزمة والإصدار قبل التثبيت',
   'بصمة SHA-256 متاحة للتحقق',
   'لا يوجد أي ملف مخترق أو معدّل (cracked / modded)',
 ]
 
 const INSTALL_STEPS = [
-  'حمّل ملف التطبيق (app-release.apk) من زر التنزيل أعلاه.',
+  'نزّل تطبيق TECH VISION DZ من APKPure.',
   'افتح الملف المحمّل على هاتفك.',
   'إذا طلب الهاتف ذلك، اسمح بالتثبيت من هذا المصدر.',
   'أكمل عملية التثبيت.',
   'افتح تطبيق TECH VISION DZ وابدأ التصفح.',
 ]
-
-const UPCOMING_STORES = ['Google Play']
 
 const APKPURE_URL = 'https://apkpure.com/p/com.techvisiondz.app'
 
@@ -62,13 +54,6 @@ function CheckMark() {
 }
 
 export function AppPage() {
-  // Supabase is not configured (local dev / tests): there is no real counter
-  // to show, so start unavailable synchronously and never fetch.
-  const [downloadTotal, setDownloadTotal] = useState<number | null>(null)
-  const [totalState, setTotalState] = useState<'loading' | 'ready' | 'unavailable'>(
-    isSupabaseConfigured ? 'loading' : 'unavailable',
-  )
-
   usePageMeta({
     title: 'التطبيق',
     description:
@@ -78,7 +63,6 @@ export function AppPage() {
       softwareApplicationSchema({
         name: appRelease.name,
         url: canonicalUrl('/app'),
-        downloadUrl: appRelease.downloadUrl,
         softwareVersion: appRelease.version,
         operatingSystem: `${appRelease.minAndroid}+`,
         fileSize: `${(appRelease.apkSizeBytes / 1000000).toFixed(2)}MB`,
@@ -89,29 +73,6 @@ export function AppPage() {
       ]),
     ],
   })
-
-  useEffect(() => {
-    if (!isSupabaseConfigured) {
-      return
-    }
-    let active = true
-    void getAppDownloadTotal()
-      .then((total) => {
-        if (!active) {
-          return
-        }
-        setDownloadTotal(total)
-        setTotalState(total === null ? 'unavailable' : 'ready')
-      })
-      .catch(() => {
-        if (active) {
-          setTotalState('unavailable')
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [])
 
   return (
     <div className="page-section app-page">
@@ -125,15 +86,6 @@ export function AppPage() {
           </p>
           <div className="app-hero__actions">
             <ButtonLink
-              size="lg"
-              to={appRelease.downloadUrl}
-              onClick={() => {
-                void recordAppDownload()
-              }}
-            >
-              تحميل التطبيق الرسمي
-            </ButtonLink>
-            <ButtonLink
               variant="secondary"
               size="lg"
               to={APKPURE_URL}
@@ -143,24 +95,6 @@ export function AppPage() {
               تنزيل من APKPure
             </ButtonLink>
           </div>
-          {totalState === 'ready' && downloadTotal !== null ? (
-            <p className="app-hero__download-count" aria-live="polite">
-              <span className="app-hero__download-count__icon" aria-hidden="true">
-                📥
-              </span>
-              <span className="app-hero__download-count__number" dir="ltr">
-                {downloadTotal.toLocaleString('en-US')}
-              </span>
-              <span>تحميل</span>
-            </p>
-          ) : totalState === 'loading' ? (
-            <p
-              className="app-hero__download-count app-hero__download-count--loading"
-              aria-hidden="true"
-            >
-              …
-            </p>
-          ) : null}
           <p className="app-hero__meta" dir="ltr">
             الإصدار {appRelease.version} • {appRelease.minAndroid}+ •
             حجم الملف {appRelease.apkSizeLabel}
@@ -233,10 +167,9 @@ export function AppPage() {
           </h2>
           <div className="app-card app-card--auth">
             <p className="app-card__lead">
-              هذا هو الملف الرسمي لتطبيق TECH VISION DZ لأندرويد، ويمكنك
-              تنزيل التطبيق أيضاً عبر APKPure كمصدر بديل. قبل التثبيت، تحقق
-              من اسم التطبيق واسم الحزمة والمُنشئ، ولا تثبّت نسخاً مخترقة أو
-              معدّلة.
+              يمكنك تنزيل تطبيق TECH VISION DZ لأندرويد عبر APKPure. قبل
+              التثبيت، تحقق من اسم التطبيق واسم الحزمة والمُنشئ، ولا تثبّت
+              نسخاً مخترقة أو معدّلة.
             </p>
             <ul className="app-check-list">
               {AUTH_POINTS.map((point) => (
@@ -266,25 +199,6 @@ export function AppPage() {
               </li>
             ))}
           </ol>
-        </section>
-
-        <section className="app-section" aria-labelledby="app-stores-title">
-          <h2 className="app-section__title" id="app-stores-title">
-            المتاجر الرسمية — قريباً
-          </h2>
-          <p className="app-section__note">
-            نسخة التطبيق من المتاجر الرسمية قادمة لاحقاً. حالياً، الطريقة
-            الأساسية هي تحميل التطبيق من هذه الصفحة الرسمية، ويمكنك كذلك
-            استخدام APKPure كبديل لتنزيل التطبيق.
-          </p>
-          <ul className="app-stores" aria-label="المتاجر القادمة">
-            {UPCOMING_STORES.map((store) => (
-              <li key={store} className="app-stores__item">
-                {store}
-                <span className="app-stores__soon">قريباً</span>
-              </li>
-            ))}
-          </ul>
         </section>
 
         <p className="app-privacy-link">

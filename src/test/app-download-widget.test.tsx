@@ -35,6 +35,11 @@ describe('AppDownloadWidget (floating APK download widget)', () => {
     expect(screen.queryByRole('link', { name: CTA_LABEL })).toBeNull()
   })
 
+  it('does not render on /Noor', () => {
+    renderWidget('/Noor')
+    expect(screen.queryByRole('link', { name: CTA_LABEL })).toBeNull()
+  })
+
   it('dismisses persistently and stores the dismissal key', () => {
     renderWidget('/')
     fireEvent.click(screen.getByRole('button', { name: DISMISS_LABEL }))
