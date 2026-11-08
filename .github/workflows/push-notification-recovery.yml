@@ -1,0 +1,103 @@
+# ============================================================================
+# push-notification-recovery.yml
+#
+# Independent recovery scheduler for the push notification queue.
+#
+# The existing Supabase Database Webhook remains the event-driven delivery
+# path. This workflow is the safety net: it invokes the same Edge Function on a
+# fixed schedule so that public.claim_push_notification_queue() can recover:
+#   * enqueue attempts that failed temporarily,
+#   * primary-language ('arq') slugs that became valid after the 'ar'
+#     translation completed,
+#   * stale processing rows older than 15 minutes,
+#   * retryable failed rows below the attempt limit.
+#
+# Required GitHub Actions repository secret:
+#   PUSH_WEBHOOK_SECRET — the existing x-push-webhook-secret value used by the
+#   send-push-notification Edge Function. It is never printed or committed.
+# ============================================================================
+name: Push Notification Recovery
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-notification-recovery
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PUSH_WEBHOOK_SECRET: ${{ secrets.PUSH_WEBHOOK_SECRET }}
+    steps:
+      - name: Dispatch send-push-notification
+        run: |
+          set -euo pipefail
+
+          if [ -z "${PUSH_WEBHOOK_SECRET}" ]; then
+            echo "::error::Push notification webhook secret is not configured in GitHub Actions repository secrets."
+            exit 1
+          fi
+
+          response_file="${RUNNER_TEMP:-/tmp}/push-notification-response.json"
+          status_file="${RUNNER_TEMP:-/tmp}/push-notification-status.txt"
+
+          if ! curl -sS -X POST \
+            "https://cjkfpnblatwnuqfwabwm.supabase.co/functions/v1/send-push-notification" \
+            -H "content-type: application/json" \
+            -H "x-push-webhook-secret: ${PUSH_WEBHOOK_SECRET}" \
+            -d '{}' \
+            --max-time 60 \
+            --retry 2 \
+            --retry-delay 5 \
+            -o "${response_file}" \
+            -w "%{http_code}" > "${status_file}"; then
+            echo "::error::send-push-notification request failed before receiving an HTTP response."
+            exit 1
+          fi
+
+          status=$(cat "${status_file}")
+
+          echo "HTTP Response Status: ${status}"
+          echo '--- Response Body ---'
+          cat "${response_file}" || true
+          echo ''
+          echo '---------------------'
+
+          if [ "${status}" -lt 200 ] || [ "${status}" -ge 300 ]; then
+            echo "::error::send-push-notification returned HTTP ${status}."
+            exit 1
+          fi
+
+          python3 - "${response_file}" <<'PY'
+          import json
+          import sys
+
+          path = sys.argv[1]
+          try:
+              with open(path, encoding="utf-8") as handle:
+                  data = json.load(handle)
+          except Exception as exc:
+              print(f"Invalid JSON response: {exc}")
+              sys.exit(1)
+
+          if not isinstance(data, dict):
+              print("Response body is not a JSON object")
+              sys.exit(1)
+
+          if data.get("success") is not True:
+              print(
+                  "Push worker reported failure: "
+                  f"processed={data.get('processed')} "
+                  f"sent={data.get('sent')} "
+                  f"failed={data.get('failed')}"
+              )
+              sys.exit(1)
+          PY
