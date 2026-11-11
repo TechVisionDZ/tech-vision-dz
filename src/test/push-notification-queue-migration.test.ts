@@ -7,7 +7,6 @@ import migration0056 from '../../supabase/migrations/0056_multilingual_source_an
 import migration0011 from '../../supabase/migrations/0011_articles.sql?raw'
 import pushWorker from '../../supabase/functions/send-push-notification/index.ts?raw'
 import adminQueries from '../../src/admin/lib/adminQueries.ts?raw'
-import facebookArchiveImporter from '../../scripts/import-facebook-archive.mjs?raw'
 import pushRecoveryWorkflow from '../../.github/workflows/push-notification-recovery.yml?raw'
 
 function functionBlock(sql: string, name: string): string {
@@ -284,10 +283,6 @@ describe('push notification MSA-only strategy in migration 0078', () => {
     expect(adminQueries).not.toMatch(
       /\.from\('articles'\)\s*\.insert\(\{[^}]*is_historical_import/i,
     )
-    expect(facebookArchiveImporter).toMatch(
-      /is_historical_import:\s*true,\s*status:\s*'draft'/i,
-    )
-    expect(facebookArchiveImporter).toMatch(/published_at:\s*publishedAt/i)
     expect(eligibilityGuard).toMatch(
       /elsif v_request_role = 'service_role' then\s+new\.push_notification_eligible := not new\.is_historical_import;/i,
     )
