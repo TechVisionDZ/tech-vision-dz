@@ -58,21 +58,13 @@ function PolicyContentAr() {
             في الدردشة عند تسجيل الدخول.
           </li>
         </ul>
-        <p>معلومات تُجمع تلقائيًا:</p>
-        <ul>
-          <li>
-            معرّف عشوائي يُخزَّن في متصفحك، ويُستخدم لاحتساب الزيارات ومشاهدات
-            المقالات.
-          </li>
-          <li>رمز الدولة (على مستوى الدولة فقط) عند احتساب الزيارة.</li>
-        </ul>
         <p>
-          تقتصر جداول الإحصاءات الخاصة بنا على المعرّف العشوائي ورمز الدولة
-          وتاريخ الزيارة (ومعرّف المقال ووقت المشاهدة في إحصاءات مشاهدات
-          المقالات)؛ ولا تتضمّن عنوان IP ولا معرّف المتصفح (user agent) ولا
-          المُحيل (referrer) ولا معرّف الحساب. يصف هذا الكلام جداول الإحصاءات
-          الخاصة بنا فقط، ولا يصف ما قد تجمعه الخدمات الخارجية المذكورة أدناه
-          أو تسجّله بشكل مستقل.
+          لا يجمع الموقع أي معرّف تحليلي تلقائيًا: لا معرّف زائر عشوائي، ولا
+          رمز دولة، ولا احتساب لمشاهدات المقالات. أُزيلت أدوات القياس من
+          الواجهة بالكامل، ولم يبقَ في المتصفح أي معرّف تتبّع. تبقى في قاعدة
+          البيانات إحصاءات تاريخية مجمّعة أُنشئت قبل الإزالة؛ ولا يصل إلى
+          المتصفح منها إلا الأرقام المجمّعة داخل لوحة الإدارة، دون أي صف خام
+          ودون أي معرّف زائر.
         </p>
       </section>
 
@@ -83,7 +75,6 @@ function PolicyContentAr() {
           <li>نشر تعليقاتك ورسائل الدردشة التي ترسلها.</li>
           <li>إرسال النشرة البريدية التي طلبتها.</li>
           <li>الردّ على رسائلك الواردة عبر نموذج الاتصال.</li>
-          <li>قياس إجمالي الزيارات ومدى رواج المقالات.</li>
         </ul>
       </section>
 
@@ -95,13 +86,15 @@ function PolicyContentAr() {
         </p>
         <ul>
           <li>تفضيل السمة (الوضع الفاتح أو الداكن).</li>
-          <li>المعرّف العشوائي المستخدم في إحصاءات الزيارات.</li>
           <li>
             طوابع زمنية لمنع تكرار الإرسال في الاشتراك بالنشرة البريدية ونموذج
             الاتصال.
           </li>
           <li>ذاكرة مؤقتة لمواقيت الصلاة.</li>
-          <li>علامة يومية في تخزين الجلسة تحتوي على التاريخ فقط.</li>
+          <li>
+            بيانات جلسة الدخول التي يحفظها Supabase Auth بعد تسجيل الدخول، حتى
+            تبقى مسجّلاً عند التنقل بين الصفحات.
+          </li>
         </ul>
       </section>
 
@@ -113,11 +106,7 @@ function PolicyContentAr() {
             Supabase: قاعدة البيانات والمصادقة والتخزين والاتصال المباشر
             (الدردشة).
           </li>
-          <li>Microsoft Clarity: أدوات تحليل السلوك.</li>
-          <li>Adsterra: إعلانات على صفحات المقالات.</li>
-          <li>Monetag: إشعارات دفع إعلانية (Push Notifications) عبر المتصفح.</li>
-          <li>Google Fonts: الخطوط.</li>
-          <li>Cloudflare: الاستضافة وتحديد رمز الدولة.</li>
+          <li>Cloudflare: الاستضافة وتقديم صفحات الموقع.</li>
           <li>Resend: إرسال رسائل النشرة البريدية.</li>
           <li>Aladhan: مواقيت الصلاة.</li>
           <li>
@@ -126,19 +115,32 @@ function PolicyContentAr() {
           </li>
         </ul>
         <p>
-          قد تعالج هذه الخدمات معلومات عند استخدامها أو تحميلها، وذلك وفق
-          تطبيقاتها وسياساتها الخاصة. ويُحمَّل بعضها مباشرةً مع الصفحة، مثل سكربت
-          تحليل السلوك Microsoft Clarity الذي يُحمَّل عند فتح الصفحات، وإعلانات
-          Adsterra في صفحات المقالات. لا نحدّد بدقة كل ما تجمعه هذه الخدمات أو
-          تسجّله.
+          لا يُحمَّل أي سكربت إعلاني أو تحليلي من طرف ثالث مع صفحات الموقع: لا
+          إعلانات مدفوعة، ولا إشعارات دفع إعلانية، ولا أدوات تتبّع سلوكي. ولا
+          تُحمَّل الخدمات المذكورة أعلاه إلا عند استخدام الميزة التي تحتاجها،
+          وفق تطبيقاتها وسياساتها الخاصة.
         </p>
         <p>
-          تُحمَّل خدمة Monetag مع صفحات الموقع لإرسال إشعارات دفع إعلانية عبر
-          المتصفح. يمنع المتصفح إرسال أي إشعار قبل طلب إذنه، ولا تُرسَل هذه
-          الإشعارات إلا إذا سمح المستخدم بإشعارات المتصفح؛ ويمكنه السماح أو
-          الرفض ثم تغيير قراره لاحقًا من إعدادات المتصفح. تعالج Monetag
-          المعلومات وفق ممارساتها وسياساتها الخاصة الموصوفة في
-          <a href="https://monetag.com/privacy/">سياسة خصوصية Monetag</a>.
+          الخطوط والأنماط تُقدَّم من خادم الموقع نفسه، فلا يتصل متصفحك بأي مزوّد
+          خطوط خارجي.
+        </p>
+        <p>
+          المحتوى المضمّن من يوتيوب وفيسبوك وإكس وإنستغرام وتيك توك لا يُحمَّل
+          تلقائيًا: يظهر مكانه بديل محلي، ولا يتصل متصفحك بخوادم المنصة إلا بعد
+          ضغطك زر «تحميل المحتوى المضمّن». عندها فقط تتلقى المنصة طلب التحميل،
+          وقد تطّلع على عنوان IP الخاص بك وبيانات المتصفح المعتادة. وتوفّر
+          النسخة النصية رابطًا مباشرًا لمشاهدة المنشور الأصلي دون تحميل أي
+          إطار.
+        </p>
+        <p>
+          مواقيت الصلاة تُجلَب من خدمة Aladhan. يستخدم الطلب إحداثيات ثابتة
+          مضبوطة في الموقع نفسه (مدينة البليدة)، ولا يقرأ موقعك الجغرافي من
+          جهازك ولا يطلب منك إذن الوصول إلى الموقع. يُرسَل الطلب من متصفحك
+          مباشرة إلى خادم Aladhan، الذي قد يطّلع على عنوان IP الخاص بك وعلى
+          بيانات الطلب المعتادة مثل وقت الطلب ونوع المتصفح. الغرض من الطلب
+          واحد فقط: جلب مواقيت الصلاة لليوم المعروض. تُحفظ المواقيت المستلمة
+          في متصفحك لليوم نفسه، فلا يتكرر الطلب عادةً أكثر من مرة واحدة في
+          اليوم. ولا يوفّر الموقع خيارًا لتعطيل هذا الطلب.
         </p>
       </section>
 
@@ -233,22 +235,14 @@ function PolicyContentEn() {
             while signed in.
           </li>
         </ul>
-        <p>Information collected automatically:</p>
-        <ul>
-          <li>
-            A random identifier stored in your browser, used to count visits and
-            article views.
-          </li>
-          <li>A country code (country level only) when a visit is counted.</li>
-        </ul>
         <p>
-          Our own statistics tables record only the random identifier, the
-          country code, and the visit date (and, for article-view statistics,
-          the article identifier and view time). They do not include IP
-          addresses, browser identifiers (user agent), referrers, or account
-          identifiers. This statement covers our own statistics tables only; it
-          does not describe what the external services listed below may collect
-          or log independently.
+          The website collects no automatic analytics identifier: no random
+          visitor identifier, no country code and no article-view counting. The
+          measurement tools were removed from the front end entirely, and no
+          tracking identifier is left in your browser. Aggregated historical
+          statistics created before their removal remain in the database; only
+          aggregate numbers inside the admin dashboard ever reach a browser,
+          never a raw row and never a visitor identifier.
         </p>
       </section>
 
@@ -259,7 +253,6 @@ function PolicyContentEn() {
           <li>To publish the comments and chat messages you submit.</li>
           <li>To send the newsletter you requested.</li>
           <li>To reply to your messages sent through the contact form.</li>
-          <li>To measure overall visits and how popular articles are.</li>
         </ul>
       </section>
 
@@ -271,13 +264,15 @@ function PolicyContentEn() {
         </p>
         <ul>
           <li>Your theme preference (light or dark mode).</li>
-          <li>The random identifier used for visit statistics.</li>
           <li>
             Timestamps that prevent repeated submissions in the newsletter
             subscription and the contact form.
           </li>
           <li>A cache of prayer times.</li>
-          <li>A daily flag in session storage that contains only the date.</li>
+          <li>
+            Your sign-in session, which Supabase Auth stores after you log in so
+            you stay signed in while navigating.
+          </li>
         </ul>
       </section>
 
@@ -288,11 +283,7 @@ function PolicyContentEn() {
           <li>
             Supabase: database, authentication, storage and realtime (chat).
           </li>
-          <li>Microsoft Clarity: behaviour analytics tools.</li>
-          <li>Adsterra: advertising on article pages.</li>
-          <li>Monetag: advertising push notifications through the browser.</li>
-          <li>Google Fonts: typography.</li>
-          <li>Cloudflare: hosting and country-code detection.</li>
+          <li>Cloudflare: hosting and serving the website's pages.</li>
           <li>Resend: sending newsletter emails.</li>
           <li>Aladhan: prayer times.</li>
           <li>
@@ -301,22 +292,36 @@ function PolicyContentEn() {
           </li>
         </ul>
         <p>
-          These services may process information when they are used or loaded,
-          according to their own implementations and policies. Some of them load
-          directly with the page, such as the Microsoft Clarity
-          behaviour-analytics script that loads when pages are opened, and
-          Adsterra on article pages. We do not determine exactly what these
-          services collect or log.
+          No third-party advertising or analytics script loads with the site's
+          pages: there are no paid ads, no advertising push notifications and no
+          behaviour-tracking tools. The services listed above load only when the
+          feature that needs them is used, under their own implementations and
+          policies.
         </p>
         <p>
-          The Monetag service loads with the website's pages to send
-          advertising push notifications through the browser. The browser
-          requires permission before any notification is sent, and
-          notifications are delivered only if you allow browser notifications;
-          you can allow or refuse them, and change that decision later in your
-          browser settings. Monetag processes information under its own
-          practices and policies, described in the
-          <a href="https://monetag.com/privacy/">Monetag privacy policy</a>.
+          Fonts and styles are served by this website's own server, so your
+          browser never contacts an external font provider.
+        </p>
+        <p>
+          Embedded YouTube, Facebook, X, Instagram and TikTok content does not
+          load automatically: a local placeholder stands in for it, and your
+          browser only contacts the platform after you press “Load embedded
+          content”. Only then does the platform receive the request, and it may
+          see your IP address and the usual browser information. A plain link to
+          the original post is always available, and following it loads no
+          frame at all.
+        </p>
+        <p>
+          Prayer times come from the Aladhan service. The request uses fixed
+          coordinates configured in the website itself (the city of Blida); it
+          never reads your device's location and never asks you for location
+          permission. Your browser sends the request directly to Aladhan's
+          server, which may see your IP address and the usual request
+          information, such as the request time and browser type. The request
+          serves one purpose only: fetching the prayer times for the displayed
+          day. The returned times are cached in your browser for that same day,
+          so the request normally happens no more than once a day. The website
+          does not offer a way to disable this request.
         </p>
       </section>
 

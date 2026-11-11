@@ -294,13 +294,92 @@ export function parseEmbedLine(line: string): ValidEmbed | null {
   return candidate
 }
 
+// Lightweight block markers. Bodies stay plain text: a line is only treated as
+// a heading/list/quote when it uses an explicit, unambiguous marker, so older
+// articles with ordinary prose render exactly as before.
+const HEADING_RE = /^(#{2,3})\s+(\S.*)$/
+const BULLET_RE = /^[-*]\s+(\S.*)$/
+const ORDERED_RE = /^\d{1,3}[.)]\s+(\S.*)$/
+const QUOTE_RE = /^>\s?(.*)$/
+
 /**
- * Split an article body into typed blocks. Each line is either a plain
- * paragraph or — only when it is a valid, re-validated embed marker — an embed.
+ * Split an article body into typed blocks. Embeds keep absolute priority: a
+ * valid, re-validated marker line is always an embed. Otherwise consecutive
+ * bullet/ordered lines collapse into one list, consecutive quote lines into one
+ * quotation, and blank lines separate blocks.
  */
 export function parseArticleLines(lines: string[]): ArticleContentBlock[] {
-  return lines.map((line) => {
+  const blocks: ArticleContentBlock[] = []
+  let list: { ordered: boolean; items: string[] } | null = null
+  let quoteLines: string[] | null = null
+
+  const flushList = () => {
+    if (list) {
+      blocks.push({ type: 'list', ordered: list.ordered, items: list.items })
+      list = null
+    }
+  }
+  const flushQuote = () => {
+    if (quoteLines) {
+      const text = quoteLines.join('\n').trim()
+      if (text) blocks.push({ type: 'quote', text })
+      quoteLines = null
+    }
+  }
+  const flushAll = () => {
+    flushList()
+    flushQuote()
+  }
+
+  for (const raw of lines) {
+    const line = typeof raw === 'string' ? raw.trim() : ''
+
     const embed = parseEmbedLine(line)
-    return embed ? { type: 'embed', embed } : { type: 'paragraph', text: line }
-  })
+    if (embed) {
+      flushAll()
+      blocks.push({ type: 'embed', embed })
+      continue
+    }
+
+    if (!line) {
+      flushAll()
+      continue
+    }
+
+    const heading = HEADING_RE.exec(line)
+    if (heading) {
+      flushAll()
+      blocks.push({
+        type: 'heading',
+        level: heading[1].length === 2 ? 2 : 3,
+        text: heading[2].trim(),
+      })
+      continue
+    }
+
+    const quoted = QUOTE_RE.exec(line)
+    if (quoted) {
+      flushList()
+      if (!quoteLines) quoteLines = []
+      quoteLines.push(quoted[1].trim())
+      continue
+    }
+
+    const bullet = BULLET_RE.exec(line)
+    const ordered = bullet ? null : ORDERED_RE.exec(line)
+    if (bullet || ordered) {
+      flushQuote()
+      const isOrdered = Boolean(ordered)
+      if (list && list.ordered !== isOrdered) flushList()
+      if (!list) list = { ordered: isOrdered, items: [] }
+      list.items.push((bullet?.[1] ?? ordered?.[1] ?? '').trim())
+      continue
+    }
+
+    flushAll()
+    blocks.push({ type: 'paragraph', text: line })
+  }
+
+  flushAll()
+  return blocks
 }

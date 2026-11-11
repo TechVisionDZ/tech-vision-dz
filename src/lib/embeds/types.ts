@@ -52,7 +52,11 @@ export type ValidEmbed =
   | InstagramEmbed
   | TiktokEmbed
 
-// A parsed article-body line: either a plain paragraph or a validated embed.
+// A parsed article-body block. Bodies are stored as plain newline-separated
+// text, so a block is derived from the line shape (never stored as markup).
 export type ArticleContentBlock =
   | { type: 'paragraph'; text: string }
   | { type: 'embed'; embed: ValidEmbed }
+  | { type: 'heading'; level: 2 | 3; text: string }
+  | { type: 'list'; ordered: boolean; items: string[] }
+  | { type: 'quote'; text: string }

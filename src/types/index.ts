@@ -47,9 +47,7 @@ export interface Article {
   tagLinks?: ArticleTagLink[]
   readingTimeMinutes: number
   featured?: boolean
-  trending?: boolean
   content: string[]
-  hero?: boolean
   gallery?: string[]
   video?: ArticleVideo | ArticleSoftwareVideoUpload | null
   software?: ArticleSoftware | null

@@ -1,44 +1,15 @@
 import { supabase } from '../client'
 
-// Site-wide visitor analytics (migration 0067).
+// Site-wide visitor analytics (migration 0067), admin read side only.
 //
-// This is completely independent of the per-article view counter
-// (incrementArticleViews / article_view_events, migrations 0033 + 0036). It
-// records whole-site visits so the admin dashboard can later show traffic
-// trends, and it shares nothing with article statistics.
-//
-// PRIVACY: the only public write path is the SECURITY DEFINER function
-// record_site_visit(). There is no table-level INSERT path for anon or
-// authenticated, and the function stores no IP, user agent, referrer,
-// coordinates or account data. `visitorId` is the random per-browser UUID from
-// src/lib/visitorId.ts — never a user id.
-
-export async function recordSiteVisit(
-  visitorId: string,
-  countryCode: string | null = null,
-): Promise<boolean> {
-  try {
-    const { data, error } = await supabase.rpc('record_site_visit', {
-      p_visitor_id: visitorId,
-      p_country_code: countryCode,
-    })
-    if (error) {
-      return false
-    }
-    return data === true
-  } catch {
-    // Never throws: an analytics outage must not affect the visitor.
-    return false
-  }
-}
-
-// ============================================================================
-// Admin read layer (Phase 2B)
+// The public write path (record_site_visit) and its per-browser visitor
+// identifier were removed in the Phase 9 privacy hardening pass, so nothing in
+// the client records a visit any more. The admin readers below are kept so the
+// existing dashboard keeps showing the historical data that is already in the
+// database; migrations and RLS are untouched, and no new writes are possible
+// from the browser.
 //
 // Asymmetric error contract, on purpose:
-//
-//   * recordSiteVisit() above is a public, fire-and-forget write. It swallows
-//     every failure because a visitor must never see an analytics error.
 //
 //   * The three readers below back an admin screen. They THROW on failure so
 //     the page can distinguish "still loading", "failed" and "loaded" and offer

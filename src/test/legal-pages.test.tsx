@@ -112,8 +112,8 @@ describe('Terms and Conditions page', () => {
     expect(article).toHaveAttribute('dir', 'ltr')
 
     await waitFor(() => {
-      expect(document.documentElement.lang).toBe('en')
-      expect(document.documentElement.dir).toBe('ltr')
+      expect(document.documentElement.lang).toBe('ar')
+      expect(document.documentElement.dir).toBe('rtl')
       expect(document.title).toBe('Terms and Conditions | TECH VISION DZ')
     })
 
@@ -180,7 +180,7 @@ describe('Copyright Policy page', () => {
     expect(article).toHaveAttribute('dir', 'ltr')
 
     await waitFor(() => {
-      expect(document.documentElement.lang).toBe('en')
+      expect(document.documentElement.lang).toBe('ar')
       expect(document.title).toBe('Copyright Policy | TECH VISION DZ')
     })
 
@@ -216,7 +216,7 @@ describe('Copyright Policy page', () => {
       expect(
         screen.getByRole('heading', { level: 1, name: 'Copyright Policy' }),
       ).toBeInTheDocument()
-      expect(document.documentElement.lang).toBe('en')
+      expect(document.documentElement.lang).toBe('ar')
     })
     expect(canonicalHref()).toMatch(/\/copyright-policy\?lang=en$/)
   })

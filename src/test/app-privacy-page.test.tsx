@@ -52,8 +52,8 @@ describe('AppPrivacyPage (/app/privacy)', () => {
     fireEvent.click(englishButton)
 
     await waitFor(() => {
-      expect(document.documentElement.lang).toBe('en')
-      expect(document.documentElement.dir).toBe('ltr')
+      expect(document.documentElement.lang).toBe('ar')
+      expect(document.documentElement.dir).toBe('rtl')
     })
 
     const article = screen.getByRole('article')

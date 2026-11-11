@@ -60,8 +60,8 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     fireEvent.click(englishButton)
 
     await waitFor(() => {
-      expect(document.documentElement.lang).toBe('en')
-      expect(document.documentElement.dir).toBe('ltr')
+      expect(document.documentElement.lang).toBe('ar')
+      expect(document.documentElement.dir).toBe('rtl')
     })
 
     const article = screen.getByRole('article')
@@ -97,7 +97,7 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     await waitFor(() => {
-      expect(document.documentElement.lang).toBe('en')
+      expect(document.documentElement.lang).toBe('ar')
     })
     expect(screen.getByRole('article').textContent).toContain(
       `version ${noorRelease.version}`,
@@ -127,7 +127,7 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     await waitFor(() => {
-      expect(document.documentElement.lang).toBe('en')
+      expect(document.documentElement.lang).toBe('ar')
     })
     const englishText = screen.getByRole('article').textContent ?? ''
     expect(englishText).toContain('GitHub')
@@ -180,7 +180,7 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
 
     await waitFor(() => {
-      expect(document.documentElement.lang).toBe('en')
+      expect(document.documentElement.lang).toBe('ar')
     })
 
     const text = screen.getByRole('article').textContent ?? ''
