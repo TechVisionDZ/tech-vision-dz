@@ -6,12 +6,17 @@ import { LoginPage } from '../pages/auth/LoginPage'
 import { resolveLoginDestination } from '../lib/auth-aal'
 import { AuthContext, type AuthState } from '../lib/auth-context'
 
-const { passkeySignInMock } = vi.hoisted(() => ({
-  passkeySignInMock: vi.fn(),
-}))
+const { passkeySignInMock, loginUserMock, resendConfirmationMock } =
+  vi.hoisted(() => ({
+    passkeySignInMock: vi.fn(),
+    loginUserMock: vi.fn(),
+    resendConfirmationMock: vi.fn(),
+  }))
 
 vi.mock('../lib/user-auth', () => ({
-  loginUser: vi.fn(),
+  loginUser: (...args: unknown[]) => loginUserMock(...args),
+  resendConfirmationEmail: (...args: unknown[]) =>
+    resendConfirmationMock(...args),
   signInWithGoogle: vi.fn(),
   signInWithPasskey: (...args: unknown[]) => passkeySignInMock(...args),
 }))
@@ -185,6 +190,70 @@ describe('LoginPage Passkey sign-in', () => {
     expect(
       screen.getByRole('button', { name: /المتابعة باستخدام Google/ }),
     ).toBeEnabled()
+  })
+})
+
+describe('LoginPage unconfirmed email', () => {
+  beforeEach(() => {
+    loginUserMock.mockReset()
+    resendConfirmationMock.mockReset()
+  })
+
+  it('offers a resend action when the account is not confirmed', async () => {
+    loginUserMock.mockResolvedValue({
+      ok: false,
+      error: 'Email not confirmed',
+    })
+    resendConfirmationMock.mockResolvedValue({ ok: true, error: null })
+    renderPage(makeState({ session: null }))
+
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), {
+      target: { value: 'user@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText('كلمة المرور'), {
+      target: { value: 'password123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }))
+
+    const resend = await screen.findByRole('button', {
+      name: 'أعد إرسال رابط التأكيد',
+    })
+    expect(
+      screen.getByText(
+        'حسابك غير مفعّل بعد. افتح رابط التأكيد الذي أرسلناه إلى بريدك.',
+      ),
+    ).toBeInTheDocument()
+
+    fireEvent.click(resend)
+    await waitFor(() => {
+      expect(resendConfirmationMock).toHaveBeenCalledWith('user@example.com')
+    })
+    expect(
+      await screen.findByText('تم إرسال رابط التأكيد إلى بريدك الإلكتروني.'),
+    ).toBeInTheDocument()
+  })
+
+  it('hides the resend action for other failures', async () => {
+    loginUserMock.mockResolvedValue({
+      ok: false,
+      error: 'Invalid login credentials',
+    })
+    renderPage(makeState({ session: null }))
+
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), {
+      target: { value: 'user@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText('كلمة المرور'), {
+      target: { value: 'password123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }))
+
+    expect(
+      await screen.findByText('البريد الإلكتروني أو كلمة المرور غير صحيحة.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'أعد إرسال رابط التأكيد' }),
+    ).not.toBeInTheDocument()
   })
 })
 

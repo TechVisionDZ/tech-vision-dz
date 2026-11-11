@@ -16,6 +16,7 @@ import {
 import { isValidPassword } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
 import { resolveRedirectDestination } from '../../lib/auth-aal'
+import { toArabicAuthError } from '../../lib/auth-error-messages'
 
 interface FactorRow {
   id: string
@@ -229,7 +230,10 @@ export function AccountSecurityPage() {
       setPassword('')
       setConfirm('')
     } else {
-      setPassMsg({ type: 'error', text: result.error ?? 'تعذر تحديث كلمة المرور.' })
+      setPassMsg({
+        type: 'error',
+        text: toArabicAuthError(result.error) ?? 'تعذر تحديث كلمة المرور.',
+      })
     }
   }
 
@@ -237,7 +241,7 @@ export function AccountSecurityPage() {
     setMfaMsg(null)
     const r = await enrollMfaTotp()
     if (r.error) {
-      setMfaMsg({ type: 'error', text: r.error })
+      setMfaMsg({ type: 'error', text: toArabicAuthError(r.error) ?? r.error })
       return
     }
     setQrCode(r.qrCode)
@@ -255,7 +259,10 @@ export function AccountSecurityPage() {
     setMfaMsg(null)
     const r = await verifyMfaChallenge(pendingFactorId, verifyCode.trim())
     if (!r.ok) {
-      setMfaMsg({ type: 'error', text: r.error ?? 'تعذر التحقق.' })
+      setMfaMsg({
+        type: 'error',
+        text: toArabicAuthError(r.error) ?? 'تعذر التحقق.',
+      })
       return
     }
     setQrCode(null)
@@ -277,7 +284,10 @@ export function AccountSecurityPage() {
     setMfaMsg(null)
     const r = await unenrollMfa(id)
     if (!r.ok) {
-      setMfaMsg({ type: 'error', text: r.error ?? 'تعذر إزالة العامل.' })
+      setMfaMsg({
+        type: 'error',
+        text: toArabicAuthError(r.error) ?? 'تعذر إزالة العامل.',
+      })
       return
     }
     await applyMfaState()

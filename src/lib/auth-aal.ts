@@ -26,11 +26,48 @@ export function resolveLoginDestination(isAdmin: boolean): string {
   return isAdmin ? '/admin' : '/account'
 }
 
+// Sentinel origin used to ask the URL parser what a redirect target really
+// resolves to. It is never navigated to; only the parsed origin is inspected.
+const REDIRECT_PROBE_ORIGIN = 'https://internal.invalid'
+
+/**
+ * True only for a path that stays on this site once the URL parser has
+ * normalised it.
+ *
+ * A `startsWith('/') && !startsWith('//')` check alone is not enough: browsers
+ * treat a backslash as a path separator, so `/<backslash><backslash>evil.example`
+ * (what an attacker writes as `/\\evil.example`) resolves to
+ * `https://evil.example/`. Parsing against a sentinel origin catches that and
+ * any future normalisation quirk, and control characters are rejected outright
+ * because they have no legitimate use in an internal route.
+ */
+export function isSafeInternalRedirectPath(value: unknown): value is string {
+  if (typeof value !== 'string') {
+    return false
+  }
+  if (value.length === 0 || value.length > 2048) {
+    return false
+  }
+  if (!value.startsWith('/')) {
+    return false
+  }
+  // eslint-disable-next-line no-control-regex
+  if (/[\\\u0000-\u001f\u007f]/.test(value)) {
+    return false
+  }
+  try {
+    return new URL(value, REDIRECT_PROBE_ORIGIN).origin === REDIRECT_PROBE_ORIGIN
+  } catch {
+    return false
+  }
+}
+
 /**
  * Resolve a safe internal redirect destination. Only same-site relative paths
- * are accepted (never `//host` or `http(s)...`), so an external caller cannot
- * use this as an open redirect. The returned path is purely a UX convenience:
- * the actual authorization decision always comes from the session AAL.
+ * are accepted (never `//host`, a backslash-obfuscated host, or `http(s)...`),
+ * so an external caller cannot use this as an open redirect. The returned path
+ * is purely a UX convenience: the actual authorization decision always comes
+ * from the session AAL.
  */
 export function resolveRedirectDestination(
   fromState: unknown,
@@ -43,7 +80,7 @@ export function resolveRedirectDestination(
       : (typeof (fromState as { from?: unknown } | null)?.from === 'string'
           ? (fromState as { from: string }).from
           : query.get('redirect')) ?? fallback
-  if (raw && raw.startsWith('/') && !raw.startsWith('//')) {
+  if (isSafeInternalRedirectPath(raw)) {
     return raw
   }
   return fallback

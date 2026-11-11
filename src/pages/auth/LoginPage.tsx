@@ -4,12 +4,14 @@ import { useAuth } from '../../lib/auth-context'
 import { resolveLoginDestination, resolveRedirectDestination } from '../../lib/auth-aal'
 import {
   loginUser,
+  resendConfirmationEmail,
   signInWithGoogle,
   signInWithPasskey,
 } from '../../lib/user-auth'
 import { validateLogin } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
 import type { SocialProvider } from '../../lib/user-auth'
+import { toArabicAuthError } from '../../lib/auth-error-messages'
 
 export function LoginPage() {
   usePageMeta({ title: 'تسجيل الدخول', robots: 'noindex,follow' })
@@ -22,6 +24,9 @@ export function LoginPage() {
   const [socialPending, setSocialPending] = useState<SocialProvider | null>(null)
   const [passkeyPending, setPasskeyPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resendOk, setResendOk] = useState(false)
 
   const from = useMemo(
     () =>
@@ -39,17 +44,25 @@ export function LoginPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (submitting || socialPending !== null || passkeyPending) {
+      return
+    }
     const validation = validateLogin({ email, password })
     if (!validation.ok) {
       setError(validation.error ?? 'يرجى التحقق من البيانات.')
       return
     }
     setError(null)
+    setUnconfirmed(false)
+    setResendOk(false)
     setSubmitting(true)
     try {
       const result = await loginUser(email, password)
       if (!result.ok) {
-        setError(result.error ?? 'تعذر تسجيل الدخول.')
+        setError(toArabicAuthError(result.error) ?? 'تعذر تسجيل الدخول.')
+        // Unconfirmed accounts are a dead end without a way to resend, so
+        // offer it inline when the provider reports that exact state.
+        setUnconfirmed(/email not confirmed/i.test(result.error ?? ''))
         return
       }
       // No explicit navigation here: once the session, isAdmin and AAL settle
@@ -58,6 +71,24 @@ export function LoginPage() {
       // enrolled, or back to the requested safe `from` destination.
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleResendConfirmation() {
+    if (resending || !email.trim()) {
+      return
+    }
+    setResending(true)
+    try {
+      const result = await resendConfirmationEmail(email.trim())
+      setResendOk(result.ok)
+      setError(
+        result.ok
+          ? null
+          : (toArabicAuthError(result.error) ?? 'تعذر إعادة الإرسال.'),
+      )
+    } finally {
+      setResending(false)
     }
   }
 
@@ -84,12 +115,17 @@ export function LoginPage() {
   }
 
   async function handlePasskey() {
+    if (passkeyPending || submitting || socialPending !== null) {
+      return
+    }
     setError(null)
     setPasskeyPending(true)
     try {
       const result = await signInWithPasskey()
       if (!result.ok) {
-        setError(result.error ?? 'تعذر تسجيل الدخول بمفتاح المرور.')
+        setError(
+          toArabicAuthError(result.error) ?? 'تعذر تسجيل الدخول بمفتاح المرور.',
+        )
       }
       // On success the SDK updates the standard Supabase session. The auth
       // context and existing redirect/MFA guards then handle navigation.
@@ -107,7 +143,7 @@ export function LoginPage() {
             سجّل الدخول للتعليق على المقالات وحفظ ما يعجبك.
           </p>
 
-          <form className="auth-form" onSubmit={handleSubmit}>
+          <form className="auth-form" onSubmit={handleSubmit} aria-busy={submitting}>
             <label className="auth-field">
               <span className="auth-field__label">البريد الإلكتروني</span>
               <input
@@ -134,12 +170,43 @@ export function LoginPage() {
               />
             </label>
 
-            {error && <p className="auth-form__error">{error}</p>}
+            {error && (
+              <p className="auth-form__error" role="alert">
+                {error}
+              </p>
+            )}
+
+            {unconfirmed && (
+              <p className="auth-form__aux">
+                حسابك يحتاج إلى تأكيد البريد.{" "}
+                <button
+                  type="button"
+                  className="auth-form__aux-link"
+                  onClick={() => void handleResendConfirmation()}
+                  disabled={resending}
+                  aria-busy={resending}
+                >
+                  {resending
+                    ? 'جاري إرسال رابط التأكيد...'
+                    : 'أعد إرسال رابط التأكيد'}
+                </button>
+              </p>
+            )}
+
+            {resendOk && (
+              <p
+                className="auth-form__message auth-form__message--success"
+                role="status"
+              >
+                تم إرسال رابط التأكيد إلى بريدك الإلكتروني.
+              </p>
+            )}
 
             <button
               type="submit"
               className="button button--primary auth-form__submit"
               disabled={submitting || socialPending !== null || passkeyPending}
+              aria-busy={submitting}
             >
               {submitting ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}
             </button>
@@ -155,6 +222,7 @@ export function LoginPage() {
               className="button button--secondary auth-social"
               onClick={() => void handleSocial()}
               disabled={socialPending !== null || submitting || passkeyPending}
+              aria-busy={socialPending !== null}
             >
               <svg className="auth-social__icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -183,6 +251,7 @@ export function LoginPage() {
               className="button button--secondary auth-social"
               onClick={() => void handlePasskey()}
               disabled={passkeyPending || submitting || socialPending !== null}
+              aria-busy={passkeyPending}
             >
               {passkeyPending
                 ? 'جاري التحقق بمفتاح المرور...'

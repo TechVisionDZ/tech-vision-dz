@@ -4,6 +4,24 @@ import { useAuth } from '../../lib/auth-context'
 import { verifyLoginMfaCode } from '../../lib/user-auth'
 import { resolveRedirectDestination } from '../../lib/auth-aal'
 import { usePageMeta } from '../../lib/usePageMeta'
+import { toArabicAuthError } from '../../lib/auth-error-messages'
+
+// Same card shell as the challenge form so the two loading states never flash
+// a bare paragraph on a different background.
+function AuthLoading({ label }: { label: string }) {
+  return (
+    <div className="page-section">
+      <div className="container container--narrow">
+        <div className="auth-card auth-card--loading">
+          <p className="auth-loading" role="status" aria-live="polite">
+            <span className="auth-loading__spinner" aria-hidden="true" />
+            {label}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function MfaChallengePage() {
   usePageMeta({ title: 'التحقق بخطوتين', robots: 'noindex,follow' })
@@ -39,13 +57,7 @@ export function MfaChallengePage() {
   }, [loading, session, mfaNeeded, aal, nextAal, destination, navigate])
 
   if (loading) {
-    return (
-      <div className="page-section">
-        <div className="container container--narrow">
-          <p className="empty-state">جاري التحقق من الجلسة...</p>
-        </div>
-      </div>
-    )
+    return <AuthLoading label="جاري التحقق من الجلسة..." />
   }
 
   // Signed out: must log in first.
@@ -56,13 +68,7 @@ export function MfaChallengePage() {
   // The AAL check is still resolving; show a brief loading state instead of the
   // form so we never flash a challenge (or redirect) based on stale AAL.
   if (aal === null || nextAal === null) {
-    return (
-      <div className="page-section">
-        <div className="container container--narrow">
-          <p className="empty-state">جاري التحقق من الأمان...</p>
-        </div>
-      </div>
-    )
+    return <AuthLoading label="جاري التحقق من الأمان..." />
   }
 
   if (canceled) {
@@ -71,6 +77,9 @@ export function MfaChallengePage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (submitting) {
+      return
+    }
     const cleaned = code.trim()
     if (!/^\d{6}$/.test(cleaned)) {
       setError('أدخل رمز التحقق المكوّن من 6 أرقام.')
@@ -82,7 +91,7 @@ export function MfaChallengePage() {
       const result = await verifyLoginMfaCode(cleaned)
       if (!result.ok) {
         // Invalid code, expired challenge, or network error.
-        setError(result.error ?? 'رمز التحقق غير صحيح.')
+        setError(toArabicAuthError(result.error) ?? 'رمز التحقق غير صحيح.')
         return
       }
       // Session promoted to AAL2 by Supabase. The layout guard + effect will
@@ -104,7 +113,7 @@ export function MfaChallengePage() {
             أدرج الرمز من تطبيق المصادقة التابع لحسابك لإكمال تسجيل الدخول.
           </p>
 
-          <form className="auth-form" onSubmit={handleSubmit}>
+          <form className="auth-form" onSubmit={handleSubmit} aria-busy={submitting}>
             <label className="auth-field">
               <span className="auth-field__label">رمز التحقق (6 أرقام)</span>
               <input
@@ -115,26 +124,33 @@ export function MfaChallengePage() {
                 onChange={(e) => setCode(e.target.value)}
                 className="auth-field__input"
                 dir="ltr"
+                maxLength={6}
                 autoFocus
               />
             </label>
 
-            {error && <p className="auth-form__error">{error}</p>}
+            {error && (
+              <p className="auth-form__error" role="alert">
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"
               className="button button--primary auth-form__submit"
               disabled={submitting}
+              aria-busy={submitting}
             >
               {submitting ? 'جاري التحقق...' : 'تأكيد الرمز'}
             </button>
           </form>
 
-          <div className="auth-card__actions">
+          <div className="auth-card__actions" aria-busy={submitting}>
             <button
               type="button"
               className="button button--ghost auth-form__submit"
               onClick={() => setCanceled(true)}
+              disabled={submitting}
             >
               إلغاء
             </button>
@@ -144,6 +160,7 @@ export function MfaChallengePage() {
               onClick={() => {
                 void signOut().then(() => navigate('/auth/login'))
               }}
+              disabled={submitting}
             >
               تسجيل الخروج والمحاولة من جديد
             </button>

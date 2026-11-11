@@ -20,6 +20,9 @@ export function ForgotPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (submitting) {
+      return
+    }
     const validation = validateResetRequest({ email })
     if (!validation.ok) {
       setError(validation.error ?? 'يرجى التحقق من البيانات.')
@@ -28,14 +31,10 @@ export function ForgotPage() {
     setError(null)
     setSubmitting(true)
     try {
-      // Deliberately report success even for unknown emails to avoid an
-      // account-enumeration signal. The error message on the server side is
-      // neutralized here for the same reason.
-      const result = await requestPasswordReset(email)
-      setSuccess(result.ok || true)
-      if (!result.ok) {
-        setError(result.error ?? null)
-      }
+      // Deliberately report success even when the provider rejects the request
+      // (unknown email, throttling) to avoid an account-enumeration signal.
+      await requestPasswordReset(email)
+      setSuccess(true)
     } finally {
       setSubmitting(false)
     }
@@ -55,6 +54,9 @@ export function ForgotPage() {
               <Link className="button button--primary" to="/auth/login">
                 العودة لتسجيل الدخول
               </Link>
+              <Link className="button button--ghost" to="/auth/forgot">
+                إرسال رابط جديد
+              </Link>
             </div>
           </div>
         </div>
@@ -71,7 +73,7 @@ export function ForgotPage() {
             أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.
           </p>
 
-          <form className="auth-form" onSubmit={handleSubmit}>
+          <form className="auth-form" onSubmit={handleSubmit} aria-busy={submitting}>
             <label className="auth-field">
               <span className="auth-field__label">البريد الإلكتروني</span>
               <input
@@ -85,12 +87,17 @@ export function ForgotPage() {
               />
             </label>
 
-            {error && <p className="auth-form__error">{error}</p>}
+            {error && (
+              <p className="auth-form__error" role="alert">
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"
               className="button button--primary auth-form__submit"
               disabled={submitting}
+              aria-busy={submitting}
             >
               {submitting ? 'جاري الإرسال...' : 'إرسال رابط الاستعادة'}
             </button>

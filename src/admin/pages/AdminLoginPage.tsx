@@ -1,8 +1,10 @@
+import '../admin.css'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase/client'
 import { useAuth } from '../lib/auth'
 import { resolveLoginDestination } from '../../lib/auth-aal'
+import { toArabicAuthError } from '../../lib/auth-error-messages'
 import { usePageMeta } from '../../lib/usePageMeta'
 
 export function AdminLoginPage() {
@@ -30,7 +32,10 @@ export function AdminLoginPage() {
     try {
       const { error: signInError } = await signIn(email, password)
       if (signInError) {
-        setError(signInError)
+        // Same translation the public login form uses: the provider's raw text
+        // ("Invalid login credentials", rate-limit wording, …) is not shown
+        // verbatim, so the CMS never surfaces internal auth wording.
+        setError(toArabicAuthError(signInError) ?? 'تعذر تسجيل الدخول.')
         return
       }
       const { data, error: rpcError } = await supabase.rpc('is_admin')

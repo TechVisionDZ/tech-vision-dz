@@ -62,7 +62,7 @@ export function AccountSavedPage() {
             const coverSrc = coverUrl ?? coverPlaceholderUrl(row.slug || row.id)
             return (
               <li key={row.id} className="saved-item">
-                <Link to={`/article/${row.slug}`} className="saved-item__link">
+                <Link to={`/article/${row.slug}/`} className="saved-item__link">
                   <img className="saved-item__cover" src={coverSrc} alt="" loading="lazy" />
                   <span className="saved-item__body">
                     <span className="saved-item__title">{row.title}</span>

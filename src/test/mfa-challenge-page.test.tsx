@@ -94,7 +94,8 @@ describe('MfaChallengePage', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '123456' } })
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الرمز' }))
     await waitFor(() => {
-      expect(screen.getByText('Invalid TOTP code entered')).toBeInTheDocument()
+      // Provider errors are surfaced to Arabic readers, not raw English.
+      expect(screen.getByText('رمز التحقق غير صحيح.')).toBeInTheDocument()
     })
   })
 

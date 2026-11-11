@@ -51,6 +51,61 @@ describe('resolveRedirectDestination', () => {
   it('defaults safely when nothing valid is provided', () => {
     expect(resolveRedirectDestination(null, new URLSearchParams(), '/account')).toBe('/account')
   })
+
+  it('rejects backslash-obfuscated hosts, control characters and non-http schemes', () => {
+    // Browsers read a backslash as a path separator, so `/` followed by two
+    // backslashes and a host resolves to an external origin even though the
+    // string starts with a single slash. Built from char codes so the escaping
+    // in this file cannot hide what the payload really is.
+    const BS = String.fromCharCode(92)
+    const obfuscated = `/${BS}${BS}evil.com`
+
+    // Prove the payload is genuinely cross-origin before asserting it is refused.
+    expect(new URL(obfuscated, 'https://techvisiondz.com').origin).toBe(
+      'https://evil.com',
+    )
+
+    const query = (value: string) =>
+      new URLSearchParams(`redirect=${encodeURIComponent(value)}`)
+
+    for (const bad of [
+      obfuscated,
+      `/${BS}evil.com`,
+      `/${BS}/evil.com`,
+      '/\tevil.com',
+      `/${String.fromCharCode(0)}evil.com`,
+      'javascript:alert(document.cookie)',
+      'data:text/html,<script>alert(1)</script>',
+      '///evil.com',
+      'http://evil.com',
+      '',
+    ]) {
+      expect(
+        resolveRedirectDestination(null, query(bad), '/account'),
+        `must reject ${JSON.stringify(bad)}`,
+      ).toBe('/account')
+    }
+
+    expect(
+      resolveRedirectDestination({ from: obfuscated }, new URLSearchParams(), '/account'),
+    ).toBe('/account')
+  })
+
+  it('still accepts real internal paths, including query, hash and Arabic segments', () => {
+    expect(
+      resolveRedirectDestination(
+        null,
+        new URLSearchParams('redirect=/article/a-b/?x=1#comments'),
+        '/account',
+      ),
+    ).toBe('/article/a-b/?x=1#comments')
+    expect(
+      resolveRedirectDestination(null, new URLSearchParams('redirect=/بحث'), '/account'),
+    ).toBe('/بحث')
+    expect(
+      resolveRedirectDestination(null, new URLSearchParams('redirect=/admin/articles'), '/account'),
+    ).toBe('/admin/articles')
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -121,6 +176,27 @@ const adminGuardRoutes = (
 )
 
 describe('RequireAdmin (admin MFA enforcement)', () => {
+  it('renders no protected content while the session is still resolving', () => {
+    renderWithAuth(adminGuardRoutes, makeAuthState({ loading: true, session: null }), [
+      '/admin',
+    ])
+    expect(screen.queryByText('ADMIN_DASHBOARD')).not.toBeInTheDocument()
+    expect(screen.getByText(/جاري التحقق من الجلسة/)).toBeInTheDocument()
+  })
+
+  it('renders no protected content until the AAL is known', () => {
+    // A session that claims admin but has not resolved its assurance level must
+    // not reveal the CMS or redirect on a guess.
+    renderWithAuth(
+      adminGuardRoutes,
+      makeAuthState({ isAdmin: true, aal: null, nextAal: null }),
+      ['/admin'],
+    )
+    expect(screen.queryByText('ADMIN_DASHBOARD')).not.toBeInTheDocument()
+    expect(screen.queryByText('ADMIN_LOGIN')).not.toBeInTheDocument()
+    expect(screen.getByText(/جاري التحقق من الأمان/)).toBeInTheDocument()
+  })
+
   it('sends a signed-out visitor to /admin/login', () => {
     renderWithAuth(adminGuardRoutes, makeAuthState({ session: null }), ['/admin'])
     expect(screen.getByText('ADMIN_LOGIN')).toBeInTheDocument()

@@ -5,6 +5,7 @@ import { resolveRedirectDestination } from '../../lib/auth-aal'
 import { registerUser, resendConfirmationEmail } from '../../lib/user-auth'
 import { validateSignUp } from '../../lib/user-auth-utils'
 import { usePageMeta } from '../../lib/usePageMeta'
+import { toArabicAuthError } from '../../lib/auth-error-messages'
 
 export function RegisterPage() {
   usePageMeta({ title: 'إنشاء حساب', robots: 'noindex,follow' })
@@ -24,6 +25,7 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [requiresConfirmation, setRequiresConfirmation] = useState(false)
+  const [resending, setResending] = useState(false)
   const [resent, setResent] = useState(false)
 
   if (!loading && session) {
@@ -32,6 +34,9 @@ export function RegisterPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (submitting) {
+      return
+    }
     const validation = validateSignUp({
       displayName,
       email,
@@ -51,7 +56,7 @@ export function RegisterPage() {
         displayName: validation.displayName,
       })
       if (!result.ok) {
-        setError(result.error ?? 'تعذر إنشاء الحساب.')
+        setError(toArabicAuthError(result.error) ?? 'تعذر إنشاء الحساب.')
         return
       }
       // Whether or not email confirmation is required, show the confirmation
@@ -64,12 +69,22 @@ export function RegisterPage() {
   }
 
   async function handleResend() {
-    if (!email.trim()) {
+    if (!email.trim() || resending) {
       return
     }
-    const result = await resendConfirmationEmail(email)
-    setResent(result.ok)
-    setError(result.ok ? null : (result.error ?? 'تعذر إعادة الإرسال.'))
+    setResending(true)
+    setResent(false)
+    try {
+      const result = await resendConfirmationEmail(email)
+      setResent(result.ok)
+      setError(
+        result.ok
+          ? null
+          : (toArabicAuthError(result.error) ?? 'تعذر إعادة الإرسال.'),
+      )
+    } finally {
+      setResending(false)
+    }
   }
 
   if (requiresConfirmation) {
@@ -83,18 +98,27 @@ export function RegisterPage() {
               الرسالة لتفعيل حسابك، ثم سجّل الدخول.
             </p>
             {resent && (
-              <p className="auth-form__message auth-form__message--success">
+              <p
+                className="auth-form__message auth-form__message--success"
+                role="status"
+              >
                 تم إرسال رسالة التأكيد مرة أخرى.
               </p>
             )}
-            {error && <p className="auth-form__error">{error}</p>}
+            {error && (
+              <p className="auth-form__error" role="alert">
+                {error}
+              </p>
+            )}
             <div className="auth-card__actions">
               <button
                 type="button"
                 className="button button--secondary auth-form__submit"
                 onClick={() => void handleResend()}
+                disabled={resending}
+                aria-busy={resending}
               >
-                إعادة إرسال رسالة التأكيد
+                {resending ? 'جاري الإرسال...' : 'إعادة إرسال رسالة التأكيد'}
               </button>
               <Link className="button button--primary" to="/auth/login">
                 تسجيل الدخول
@@ -115,7 +139,7 @@ export function RegisterPage() {
             يمكنك التعليق على المقالات وحفظها بعد إنشاء حسابك.
           </p>
 
-          <form className="auth-form" onSubmit={handleSubmit}>
+          <form className="auth-form" onSubmit={handleSubmit} aria-busy={submitting}>
             <label className="auth-field">
               <span className="auth-field__label">الاسم الظاهر (اختياري)</span>
               <input
@@ -167,12 +191,17 @@ export function RegisterPage() {
               />
             </label>
 
-            {error && <p className="auth-form__error">{error}</p>}
+            {error && (
+              <p className="auth-form__error" role="alert">
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"
               className="button button--primary auth-form__submit"
               disabled={submitting}
+              aria-busy={submitting}
             >
               {submitting ? 'جاري إنشاء الحساب...' : 'إنشاء الحساب'}
             </button>
