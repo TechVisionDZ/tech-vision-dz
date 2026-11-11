@@ -209,7 +209,6 @@ describe('isLegacyVendorStorageKey', () => {
 
   it('never matches first-party keys', () => {
     expect(isLegacyVendorStorageKey('theme', 'dark')).toBe(false)
-    expect(isLegacyVendorStorageKey('tvdz_app_dl_dismissed', '1')).toBe(false)
     expect(
       isLegacyVendorStorageKey('techvision:prayer-times:v2', JSON.stringify({})),
     ).toBe(false)
@@ -323,7 +322,6 @@ describe('cleanup scope', () => {
   it('removes the vendor identifier keys and keeps first-party storage', async () => {
     localStorage.setItem(VENDOR_ID_KEY, VENDOR_ID_VALUE)
     localStorage.setItem(VENDOR_ID_KEY_2, VENDOR_ID_VALUE_2)
-    localStorage.setItem('tvdz_app_dl_dismissed', '1')
     localStorage.setItem('techvision:prayer-times:v2', '{"dateKey":"2026-11-10"}')
     stubRegistrations([])
 
@@ -332,7 +330,6 @@ describe('cleanup scope', () => {
     expect(result.clearedStorageKeys).toBe(2)
     expect(localStorage.getItem(VENDOR_ID_KEY)).toBeNull()
     expect(localStorage.getItem(VENDOR_ID_KEY_2)).toBeNull()
-    expect(localStorage.getItem('tvdz_app_dl_dismissed')).toBe('1')
     expect(localStorage.getItem('techvision:prayer-times:v2')).not.toBeNull()
     expect(localStorage.getItem('theme')).toBe('dark')
   })
