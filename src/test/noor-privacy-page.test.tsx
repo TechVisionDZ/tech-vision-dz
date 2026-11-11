@@ -118,21 +118,24 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     ).toBe(false)
   })
 
-  it('discloses GitHub for release discovery and APK delivery without linking to it', async () => {
+  it('discloses the prayer alert permissions without claiming an in-app updater', async () => {
     renderPage()
     const arabicText = screen.getByRole('article').textContent ?? ''
-    expect(arabicText).toContain('GitHub')
-    expect(arabicText).toContain('لفحص التحديثات')
-    expect(arabicText).toContain('ولتنزيل ملف APK عند طلب المستخدم')
+    expect(arabicText).toContain('SCHEDULE_EXACT_ALARM')
+    expect(arabicText).toContain('USE_EXACT_ALARM')
+    expect(arabicText).toContain('POST_NOTIFICATIONS')
+    expect(arabicText).toContain('RECEIVE_BOOT_COMPLETED')
+    expect(arabicText).not.toContain('noor_update.apk')
 
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     await waitFor(() => {
       expect(document.documentElement.lang).toBe('ar')
     })
     const englishText = screen.getByRole('article').textContent ?? ''
-    expect(englishText).toContain('GitHub')
-    expect(englishText).toContain('to check for updates')
-    expect(englishText).toContain('deliver the APK when the user requests it')
+    expect(englishText).toContain('SCHEDULE_EXACT_ALARM')
+    expect(englishText).toContain('POST_NOTIFICATIONS')
+    expect(englishText).toContain('Prayer Alerts, Adhan and Permissions')
+    expect(englishText).not.toContain('noor_update.apk')
   })
 
   it('uses the /Noor/Privacy canonical without hreflang alternates', () => {
@@ -163,11 +166,10 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     expect(text).toContain('file/datastore/')
     expect(text).toContain('api.aladhan.com')
     expect(text).toContain('everyayah.com')
-    expect(text).toContain('GitHub')
     expect(text).toContain('Play Services Fused Location Provider')
     expect(text).toContain('30 يومًا')
-    expect(text).toContain('noor_update.apk')
-    expect(text).toContain('لا يوجد تثبيت صامت')
+    expect(text).toContain('SCHEDULE_EXACT_ALARM')
+    expect(text).not.toContain('noor_update.apk')
     expect(text).toContain('لا يتضمن NOOR نظام حسابات')
     expect(text).toContain('إذن الإشعارات')
     expect(text).toContain('noor@techvisiondz.com')
@@ -190,11 +192,10 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     expect(text).toContain('file/datastore/')
     expect(text).toContain('api.aladhan.com')
     expect(text).toContain('everyayah.com')
-    expect(text).toContain('GitHub')
     expect(text).toContain('Fused Location Provider')
     expect(text).toContain('30 days')
-    expect(text).toContain('noor_update.apk')
-    expect(text).toContain('no silent installation')
+    expect(text).toContain('SCHEDULE_EXACT_ALARM')
+    expect(text).not.toContain('noor_update.apk')
     expect(text).toContain('no account system')
     expect(text).toContain('noor@techvisiondz.com')
     expect(text).toContain('techvision.noor')

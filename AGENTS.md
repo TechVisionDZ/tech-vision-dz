@@ -57,7 +57,7 @@ src/
 ├── components/              # shared public components + components.css
 ├── data/mock.ts             # fallback site settings used by src/lib/site.ts
 ├── hooks/                   # useTheme, usePrayerTimes, usePagedList
-├── layouts/PublicLayout.tsx # public shell: header, ticker, widgets, footer
+├── layouts/PublicLayout.tsx # public shell: header, widgets, footer
 ├── lib/
 │   ├── supabase/            # client.ts, types.ts, storage.ts, mappers.ts, queries/
 │   ├── embeds/              # embed parsing + rendering for article bodies

@@ -8,8 +8,8 @@ type Language = 'ar' | 'en'
 
 const APP_PRIVACY_PATH = '/app/privacy'
 const CONTACT_EMAIL = 'privacy@techvisiondz.com'
-const LAST_UPDATED_AR = '27 أكتوبر 2026'
-const LAST_UPDATED_EN = 'October 27, 2026'
+const LAST_UPDATED_AR = '11 نوفمبر 2026'
+const LAST_UPDATED_EN = 'November 11, 2026'
 
 function AppPolicyAr() {
   return (
@@ -54,19 +54,9 @@ function AppPolicyAr() {
             <code dir="ltr">techvision_settings_prefs</code>.
           </li>
           <li>
-            حالة التحديث، مثل وقت آخر فحص تلقائي ووقت التأجيل، في{' '}
-            <code dir="ltr">techvision_update_prefs</code>.
-          </li>
-          <li>
             جلسة Supabase، التي يحفظها SDK الخاص بـ Supabase في
             SharedPreferences على الجهاز، لتبقى مسجّل الدخول بين عمليات تشغيل
             التطبيق.
-          </li>
-          <li>
-            ملف APK مؤقت عند تنزيل تحديث في{' '}
-            <code dir="ltr">cacheDir/updater/tech-vision-dz-update.apk</code>{' '}
-            لإتمام التحقق وفتح مثبّت النظام. يُحذف عند إلغاء التنزيل أو فشله أو
-            بدء تنزيل جديد، ويمكن لنظام Android مسح ذاكرة التخزين المؤقت.
           </li>
         </ul>
         <p>
@@ -79,9 +69,7 @@ function AppPolicyAr() {
 
       <section>
         <h2>الأذونات</h2>
-        <p>
-          يعلن ملف manifest في التطبيق عن إذنين فقط:
-        </p>
+        <p>يعلن ملف manifest في التطبيق عن إذنين فقط:</p>
         <ul>
           <li>
             <code dir="ltr">android.permission.INTERNET</code>: إذن عادي يمنحه
@@ -89,16 +77,31 @@ function AppPolicyAr() {
             المقالات والصور.
           </li>
           <li>
-            <code dir="ltr">android.permission.REQUEST_INSTALL_PACKAGES</code>:
-            إذن خاص لا يُمنح تلقائيًا، ويُستخدم فقط ليتمكن مثبّت التحديثات
-            المدمج من فتح مثبّت نظام Android بعد تحققك من التحديث. لا يمكن
-            للتطبيق تثبيت تحديث إلا بعد أن تسمح له من إعدادات Android بتثبيت
-            التطبيقات من هذا المصدر.
+            <code dir="ltr">android.permission.POST_NOTIFICATIONS</code>: إذن
+            الإشعارات على Android 13 وما بعده. يطلبه التطبيق منك عند الحاجة،
+            ولا يمكنه إظهار أي إشعار دون موافقتك، ويمكنك سحبه من إعدادات
+            Android في أي وقت.
           </li>
         </ul>
         <p>
           لا يعلن التطبيق عن أذونات الموقع الجغرافي أو الكاميرا أو الميكروفون
-          أو جهات الاتصال أو الرسائل.
+          أو جهات الاتصال أو الرسائل، ولا يطلب إذن تثبيت التطبيقات من مصادر
+          خارجية.
+        </p>
+      </section>
+
+      <section>
+        <h2>الإشعارات</h2>
+        <p>
+          إذا سمحت بالإشعارات، يشترك التطبيق في موضوع أخبار TECH VISION DZ عبر
+          Firebase Cloud Messaging من Google، ليصلك إشعار عند نشر مقال جديد. تنشئ
+          مكتبة Firebase معرّف تسجيل للجهاز لدي Google لتوصيل الإشعار، ولا
+          نحتفظ بهذا المعرّف في قاعدة بياناتنا ولا نربطه بحسابك. ولا يتضمن
+          الإشعار بيانات عن سلوكك داخل التطبيق.
+        </p>
+        <p>
+          يمكنك إيقاف الإشعارات من إعدادات Android أو من شاشة الإعدادات داخل
+          التطبيق، ويستمر التطبيق في العمل دونها.
         </p>
       </section>
 
@@ -108,29 +111,31 @@ function AppPolicyAr() {
           تستخدم جميع اتصالات الشبكة HTTPS فقط، والتطبيق يمنع الاتصالات النصية
           غير المشفرة. يتصل التطبيق مباشرة بمشروع Supabase الخاص بـ TECH VISION
           DZ، ويشمل ذلك المصادقة وقاعدة البيانات والتخزين، ويعرض الصور عبر Coil
-          من روابط HTTPS. وقد يفحص GitHub للحصول على بيانات التحديث وملف APK.
+          من روابط HTTPS. كما تتصل الإشعارات بخدمة Firebase Cloud Messaging من
+          Google.
         </p>
         <p>
           قد تحتوي المقالات على روابط خارجية، مثل روابط مشاهدة فيديو أو تنزيل
-          برنامج. كما تتضمن الإعدادات رابطًا ترويجيًا خارجيًا إلى{' '}
-          <code dir="ltr">asiafilm.org</code>. عند فتح أحد هذه الروابط، يفتح
-          المتصفح أو التطبيق المناسب خارج التطبيق. تتلقى تلك الجهات بيانات
-          تقنية عن الطلب، مثل عنوان IP ووقت الطلب، وفق سياساتها الخاصة. لا
-          نتحكم في سجلات هذه الجهات أو مدة احتفاظها، ولا تحدد هذه السياسة ما
-          تجمعه بشكل مستقل.
+          برنامج. عند فتح أحد هذه الروابط، يفتح المتصفح أو التطبيق المناسب خارج
+          التطبيق. تتلقى تلك الجهات بيانات تقنية عن الطلب، مثل عنوان IP ووقت
+          الطلب، وفق سياساتها الخاصة. لا نتحكم في سجلات هذه الجهات أو مدة
+          احتفاظها، ولا تحدد هذه السياسة ما تجمعه بشكل مستقل.
+        </p>
+        <p>
+          يفتح التطبيق روابط المقالات المنشورة على{' '}
+          <code dir="ltr">techvisiondz.com/article/</code> داخله عند النقر عليها،
+          ولا يحتفظ بسجل للصفحات التي فتحتها.
         </p>
       </section>
 
       <section>
         <h2>تحديثات التطبيق</h2>
         <p>
-          يفحص التطبيق بيانات إصدار GitHub عند بدء التشغيل وعند طلبك، مع فحص
-          تلقائي لا يزيد على مرة واحدة كل 24 ساعة عند توفر الاتصال. لا يبدأ
-          تنزيل APK تلقائيًا؛ يبدأ التنزيل بإجراء منك. يُحفظ الملف مؤقتًا في{' '}
-          <code dir="ltr">cacheDir/updater/tech-vision-dz-update.apk</code>،
-          ويتحقق التطبيق من SHA-256 واسم الحزمة ورقم النسخة واسم الإصدار وشهادة
-          التوقيع المثبتة قبل فتح مثبّت النظام. لا يوجد تثبيت صامت، ويمكنك
-          تأجيل التحديث.
+          تُنشر إصدارات التطبيق الرسمية عبر منافذ التطبيقات وصفحة الإصدارات
+          الرسمية، ويتولى المتجر أو أنت تنزيل التحديث وتثبيته. لا يفحص هذا
+          الإصدار وجود تحديثات بنفسه، ولا ينزّل ملفات APK، ولا يثبّت أي تحديث
+          تلقائيًا أو بصمت. قبل التثبيت، تحقق من اسم الحزمة وبصمة SHA-256
+          المنشورة على موقعنا.
         </p>
       </section>
 
@@ -159,7 +164,8 @@ function AppPolicyAr() {
           تُنقل البيانات عبر HTTPS، وتُدار كلمات المرور بواسطة Supabase Auth
           ولا يحتفظ بها التطبيق. تُحفظ جلسة الدخول في تخزين خاص بالتطبيق
           ومستبعد من النسخ الاحتياطي. لا تتضمن الشيفرة المصدرية التي راجعناها
-          حزم تحليلات أو إعلانات أو إبلاغ عن الأعطال أو شبكات اجتماعية.
+          حزم تحليلات أو إعلانات أو إبلاغ عن الأعطال أو شبكات اجتماعية، وتتضمن
+          Firebase Cloud Messaging للإشعارات فقط.
         </p>
         <ul>
           <li>استخدم التطبيق دون حساب إذا كنت لا تحتاج إلى حفظ المقالات.</li>
@@ -169,10 +175,7 @@ function AppPolicyAr() {
             امسح بيانات التطبيق أو أزله لحذف البيانات المحلية وجلسة الدخول من
             جهازك.
           </li>
-          <li>
-            يمكنك سحب إذن تثبيت التطبيقات من هذا المصدر من إعدادات Android في
-            أي وقت.
-          </li>
+          <li>يمكنك إيقاف الإشعارات من إعدادات Android في أي وقت.</li>
           <li>تجنّب فتح الروابط الخارجية إذا لم ترغب في مشاركة بيانات الطلب معها.</li>
           <li>
             لحذف حسابك أو لأسئلة الخصوصية، تواصل معنا على{' '}
@@ -246,20 +249,9 @@ function AppPolicyEn() {
             <code dir="ltr">techvision_settings_prefs</code>.
           </li>
           <li>
-            Update state, such as the time of the last automatic check and any
-            deferral, in <code dir="ltr">techvision_update_prefs</code>.
-          </li>
-          <li>
             Your Supabase session, which the Supabase SDK stores in
             SharedPreferences on the device so you stay signed in between app
             launches.
-          </li>
-          <li>
-            A temporary APK file when an update is downloaded at{' '}
-            <code dir="ltr">cacheDir/updater/tech-vision-dz-update.apk</code> so
-            verification can finish and the system installer can be opened. It
-            is deleted when a download is cancelled or fails, or when a new
-            download starts, and Android may clear the app cache.
           </li>
         </ul>
         <p>
@@ -280,16 +272,33 @@ function AppPolicyEn() {
             TECH VISION DZ Supabase backend and load articles and images.
           </li>
           <li>
-            <code dir="ltr">android.permission.REQUEST_INSTALL_PACKAGES</code>: a
-            special permission that is not granted automatically, used only so
-            the built-in updater can open Android's package installer after you
-            have reviewed an update. The app cannot install an update until you
-            allow it to install apps from this source in Android settings.
+            <code dir="ltr">android.permission.POST_NOTIFICATIONS</code>: the
+            notification permission on Android 13 and later. The app asks for it
+            when needed, cannot show any notification without your consent, and
+            you can revoke it in Android settings at any time.
           </li>
         </ul>
         <p>
           The app does not declare permissions for location, camera, microphone,
-          contacts, or messages.
+          contacts, or messages, and it does not request permission to install
+          apps from external sources.
+        </p>
+      </section>
+
+      <section>
+        <h2>Notifications</h2>
+        <p>
+          If you allow notifications, the app subscribes to the TECH VISION DZ
+          news topic through Firebase Cloud Messaging from Google, so a
+          notification arrives when a new article is published. The Firebase SDK
+          creates a device registration identifier with Google to deliver those
+          notifications; we do not store that identifier in our database and do
+          not link it to your account. Notifications contain no information about
+          your behaviour inside the app.
+        </p>
+        <p>
+          You can turn notifications off in Android settings or from the in-app
+          settings screen, and the app keeps working without them.
         </p>
       </section>
 
@@ -299,32 +308,33 @@ function AppPolicyEn() {
           All network communications use HTTPS only, and the app blocks
           unencrypted cleartext connections. The app communicates directly with
           the TECH VISION DZ Supabase project, including authentication, database,
-          and storage, and loads images through Coil from HTTPS URLs. It may also
-          contact GitHub for update metadata and the APK file.
+          and storage, and loads images through Coil from HTTPS URLs.
+          Notifications also connect to Firebase Cloud Messaging from Google.
         </p>
         <p>
           Articles may contain external links, such as links to watch a video or
-          download software. Settings also contains an external promotional link
-          to <code dir="ltr">asiafilm.org</code>. Opening one of these links hands
-          it to your browser or a suitable app outside the app. Those providers
-          receive technical request data, such as your IP address and request
-          time, under their own policies. We do not control these providers' logs
-          or retention periods, and this policy does not define what they
-          independently collect.
+          download software. Opening one of these links hands it to your browser
+          or a suitable app outside the app. Those providers receive technical
+          request data, such as your IP address and request time, under their own
+          policies. We do not control these providers' logs or retention periods,
+          and this policy does not define what they independently collect.
+        </p>
+        <p>
+          The app opens article links published on{' '}
+          <code dir="ltr">techvisiondz.com/article/</code> inside the app when you
+          tap them, and keeps no history of the pages you opened.
         </p>
       </section>
 
       <section>
         <h2>App Updates</h2>
         <p>
-          The app checks GitHub release metadata at startup and when you ask, with
-          an automatic check no more than once every 24 hours when a connection is
-          available. The APK is not downloaded automatically; the download starts
-          through your action. The file is stored temporarily at{' '}
-          <code dir="ltr">cacheDir/updater/tech-vision-dz-update.apk</code>, and
-          the app verifies its SHA-256, package name, version code, version name,
-          and the pinned signing certificate before opening the system installer.
-          There is no silent installation, and you can postpone an update.
+          Official releases are published through app stores and the official
+          release page, and the store or you download and install the update. This
+          release does not check for updates itself, does not download APK files,
+          and never installs an update automatically or silently. Before
+          installing, check the package name and the SHA-256 fingerprint published
+          on our website.
         </p>
       </section>
 
@@ -355,7 +365,7 @@ function AppPolicyEn() {
           and are not stored by the app, and the sign-in session is kept in
           app-private storage that is excluded from backup. The source code we
           reviewed contains no analytics, advertising, crash-reporting, or social
-          network SDKs.
+          network SDKs, only Firebase Cloud Messaging for notifications.
         </p>
         <ul>
           <li>Use the app without an account if you do not need saved articles.</li>
@@ -365,10 +375,7 @@ function AppPolicyEn() {
             Clear the app's data or uninstall it to delete local data and the
             sign-in session from your device.
           </li>
-          <li>
-            Revoke the permission to install apps from this source in Android
-            settings at any time.
-          </li>
+          <li>Turn notifications off in Android settings at any time.</li>
           <li>
             Avoid opening external links if you do not want to share request data
             with those providers.

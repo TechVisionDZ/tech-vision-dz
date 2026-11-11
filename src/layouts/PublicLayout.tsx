@@ -3,7 +3,6 @@ import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
 import { PrayerTimesWidget } from '../components/PrayerTimesWidget'
 import { AppDownloadWidget } from '../components/AppDownloadWidget'
-import { AnnouncementTicker } from '../components/AnnouncementTicker'
 import { SiteProvider } from '../lib/useSiteSettings'
 
 export function PublicLayout() {
@@ -13,7 +12,6 @@ export function PublicLayout() {
         تخطَّ إلى المحتوى الرئيسي
       </a>
       <Header />
-      <AnnouncementTicker />
       <PrayerTimesWidget />
       {/* Programmatic focus target for route changes (tabIndex -1 keeps it out
           of the tab order while still being focusable). */}

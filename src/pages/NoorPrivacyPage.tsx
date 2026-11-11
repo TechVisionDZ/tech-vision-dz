@@ -51,6 +51,9 @@ function NoorPolicyAr() {
             <code dir="ltr">noor_practice_state.db</code>.
           </li>
           <li>
+            إعدادات الأذان وتنبيهات الصلاة لكل صلاة، في DataStore على جهازك.
+          </li>
+          <li>
             الإحداثيات اليدوية التي تدخلها بنفسك، إن اخترت ذلك، في DataStore.
           </li>
           <li>
@@ -59,16 +62,49 @@ function NoorPolicyAr() {
             SHA-256 للتاريخ والموقع وطريقة الحساب والمذهب، ولا تحتوي الإحداثيات
             الخام.
           </li>
-          <li>
-            ملف APK مؤقت في ذاكرة التخزين المؤقت عند تنزيل تحديث (
-            <code dir="ltr">cacheDir/noor_update.apk</code>) لإتمام التحقق وفتح
-            مثبّت النظام. يُحذف عند بدء تنزيل جديد، ويمكن للنظام مسح ذاكرة
-            التخزين المؤقت.
-          </li>
         </ul>
         <p>
           لا يطلب NOOR منك اسمًا أو بريدًا إلكترونيًا أو رقم هاتف لاستخدام
           التطبيق.
+        </p>
+      </section>
+
+      <section>
+        <h2>إشعارات الصلاة والأذان والأذونات</h2>
+        <p>يعلن NOOR عن الأذونات التالية، ولا يُستخدم أي منها إلا للوظيفة المذكورة معه:</p>
+        <ul>
+          <li>
+            <code dir="ltr">INTERNET</code>: للاتصال بخدمات مواقيت الصلاة
+            والتلاوة.
+          </li>
+          <li>
+            <code dir="ltr">ACCESS_COARSE_LOCATION</code> و{' '}
+            <code dir="ltr">ACCESS_FINE_LOCATION</code>: لحساب مواقيت الصلاة
+            واتجاه القبلة عند اختيارك الموقع التلقائي.
+          </li>
+          <li>
+            <code dir="ltr">POST_NOTIFICATIONS</code>: لإظهار تنبيه الصلاة
+            وإشعار التحكم بتشغيل التلاوة والأذان.
+          </li>
+          <li>
+            <code dir="ltr">SCHEDULE_EXACT_ALARM</code> و{' '}
+            <code dir="ltr">USE_EXACT_ALARM</code>: لجدولة تنبيه الصلاة في
+            وقته المحدد بدقة.
+          </li>
+          <li>
+            <code dir="ltr">RECEIVE_BOOT_COMPLETED</code>: لإعادة جدولة تنبيهات
+            الصلاة بعد إعادة تشغيل الجهاز أو تغيّر الوقت أو المنطقة الزمنية.
+          </li>
+          <li>
+            <code dir="ltr">FOREGROUND_SERVICE</code> و{' '}
+            <code dir="ltr">FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>: لتشغيل
+            الأذان والتلاوة مع إشعار تحكم أثناء التشغيل.
+          </li>
+        </ul>
+        <p>
+          تُحسب مواقيت الصلاة وتُجدول التنبيهات على جهازك، ولا تُرسل إلى
+          خوادمنا. وإذا أوقفت الإشعارات أو أذونات المنبهات والتذكيرات من
+          إعدادات Android، فقد لا يصل تنبيه الصلاة، ويبقى باقي التطبيق يعمل.
         </p>
       </section>
 
@@ -112,12 +148,6 @@ function NoorPolicyAr() {
             الطلب مسار القارئ والآية. قد يسجّل الخادم بيانات تقنية عن الطلب.
           </li>
           <li>
-            <strong>GitHub</strong> (<code dir="ltr">api.github.com</code> و
-            <code dir="ltr">github.com</code>): لفحص التحديثات دوريًا كل 12
-            ساعة تقريبًا عند توفر الاتصال، ولتنزيل ملف APK عند طلب المستخدم.
-            تعالج GitHub الطلبات وفق سياساتها.
-          </li>
-          <li>
             <strong>Google Play services</strong>: عند استخدام الموقع التلقائي،
             تمر عملية تحديد الموقع عبر خدمة Fused Location Provider وتخضع
             لممارسات Google.
@@ -130,15 +160,12 @@ function NoorPolicyAr() {
       </section>
 
       <section>
-        <h2>تحديثات التطبيق</h2>
+        <h2>الإصدارات والتحديثات</h2>
         <p>
-          يفحص NOOR وجود تحديث عبر GitHub كل 12 ساعة تقريبًا عند توفر الاتصال.
-          عند توفر تحديث، لا يبدأ تنزيل APK تلقائيًا؛ يبدأ التنزيل بإجراء من
-          المستخدم. يُحفظ الملف مؤقتًا في{' '}
-          <code dir="ltr">cacheDir/noor_update.apk</code>، ويتحقق التطبيق من
-          SHA-256 واسم الحزمة ورقم النسخة وشهادة التوقيع المثبتة قبل فتح مثبّت
-          النظام. لا يوجد تثبيت صامت. قد يطلب Android إذن تثبيت التطبيقات من
-          هذا المصدر، ويمنحه المستخدم من إعدادات النظام.
+          تُنشر إصدارات NOOR عبر منافذ التطبيقات الرسمية، ويتولى المتجر أو أنت
+          تنزيل التحديث وتثبيته. لا يفحص هذا الإصدار وجود تحديثات عبر GitHub،
+          ولا ينزّل ملفات APK بنفسه، ولا يثبّت أي تحديث تلقائيًا أو بصمت. يمكنك
+          التحقق من الإصدار المثبّت ومن بصمة SHA-256 المنشورة على موقعنا.
         </p>
       </section>
 
@@ -166,9 +193,12 @@ function NoorPolicyAr() {
             حساب Google.
           </li>
           <li>
-            سحب إذن الإشعارات من إعدادات Android حيثما ينطبق؛ يُستخدم هذا الإذن
-            لإظهار تحكم تشغيل التلاوة في الإشعارات، ولا يؤدي سحبه إلى حذف
-            البيانات المحلية أو تعطيل وظائف أخرى غير متعلقة به.
+            سحب إذن الإشعارات من إعدادات Android؛ يُستخدم لإظهار تنبيهات الصلاة
+            وإشعار التحكم بتشغيل التلاوة، ولا يؤدي سحبه إلى حذف البيانات المحلية.
+          </li>
+          <li>
+            إيقاف أو سحب إذن المنبهات والتذكيرات من إعدادات Android؛ قد يتأخر
+            تنبيه الصلاة أو يتوقف، ويبقى باقي التطبيق يعمل.
           </li>
           <li>لا توجد حسابات لتعطيلها أو حذفها.</li>
         </ul>
@@ -227,6 +257,10 @@ function NoorPolicyEn() {
             <code dir="ltr">noor_practice_state.db</code> database.
           </li>
           <li>
+            Your Adhan and per-prayer alert settings, in DataStore on your
+            device.
+          </li>
+          <li>
             Manual coordinates you enter yourself, if you choose to, in
             DataStore.
           </li>
@@ -236,16 +270,50 @@ function NoorPolicyEn() {
             calculation method and school, and it does not contain raw
             coordinates.
           </li>
-          <li>
-            A temporary APK file in the app cache when an update is downloaded (
-            <code dir="ltr">cacheDir/noor_update.apk</code>) so verification can
-            finish and the system installer can be opened. It is deleted when a
-            new download starts, and the system may clear the app cache.
-          </li>
         </ul>
         <p>
           NOOR does not ask for your name, email address or phone number to use
           the app.
+        </p>
+      </section>
+
+      <section>
+        <h2>Prayer Alerts, Adhan and Permissions</h2>
+        <p>NOOR declares the following permissions, and each is used only for the purpose listed with it:</p>
+        <ul>
+          <li>
+            <code dir="ltr">INTERNET</code>: to reach the prayer-times and
+            recitation services.
+          </li>
+          <li>
+            <code dir="ltr">ACCESS_COARSE_LOCATION</code> and{' '}
+            <code dir="ltr">ACCESS_FINE_LOCATION</code>: to calculate prayer
+            times and the Qibla direction when you choose automatic location.
+          </li>
+          <li>
+            <code dir="ltr">POST_NOTIFICATIONS</code>: to show the prayer alert
+            and the playback-control notification for recitation and Adhan.
+          </li>
+          <li>
+            <code dir="ltr">SCHEDULE_EXACT_ALARM</code> and{' '}
+            <code dir="ltr">USE_EXACT_ALARM</code>: to schedule each prayer
+            alert at its exact time.
+          </li>
+          <li>
+            <code dir="ltr">RECEIVE_BOOT_COMPLETED</code>: to restore prayer
+            alerts after a device restart or a time-zone change.
+          </li>
+          <li>
+            <code dir="ltr">FOREGROUND_SERVICE</code> and{' '}
+            <code dir="ltr">FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>: to play
+            Adhan and recitation with a control notification while it plays.
+          </li>
+        </ul>
+        <p>
+          Prayer times and alert schedules are calculated and kept on your
+          device and are not sent to our servers. If you turn off notifications
+          or the alarms-and-reminders permission in Android settings, a prayer
+          alert may not arrive, and the rest of the app keeps working.
         </p>
       </section>
 
@@ -293,13 +361,6 @@ function NoorPolicyEn() {
             technical data about the request.
           </li>
           <li>
-            <strong>GitHub</strong> (<code dir="ltr">api.github.com</code> and{' '}
-            <code dir="ltr">github.com</code>): to check for updates
-            periodically, about every 12 hours when a connection is available,
-            and to deliver the APK when the user requests it. GitHub processes
-            requests under its own policies.
-          </li>
-          <li>
             <strong>Google Play services</strong>: when automatic location is
             used, location determination goes through the Fused Location
             Provider and is subject to Google's practices.
@@ -313,17 +374,13 @@ function NoorPolicyEn() {
       </section>
 
       <section>
-        <h2>App Updates</h2>
+        <h2>Releases and Updates</h2>
         <p>
-          NOOR checks GitHub for an update about every 12 hours when a
-          connection is available. When an update is available, the APK is not
-          downloaded automatically; the download starts through a user action.
-          The file is stored temporarily at{' '}
-          <code dir="ltr">cacheDir/noor_update.apk</code>, and the app verifies
-          its SHA-256, package name, version code and the pinned signing
-          certificate before opening the system installer. There is no silent
-          installation. Android may ask for permission to install apps from
-          this source, which the user grants in system settings.
+          NOOR releases are published through official app stores, and the store
+          or you download and install the update. This release does not check for
+          updates through GitHub, does not download APK files itself, and never
+          installs an update automatically or silently. You can check the
+          installed version and the SHA-256 fingerprint published on our website.
         </p>
       </section>
 
@@ -355,7 +412,13 @@ function NoorPolicyEn() {
           </li>
           <li>
             Revoke the notification permission in Android settings; it is used
-            to show the recitation playback controls in notifications.
+            to show prayer alerts and the recitation playback controls, and
+            revoking it does not delete local data.
+          </li>
+          <li>
+            Turn off or revoke the alarms-and-reminders permission in Android
+            settings; a prayer alert may then be delayed or stop, and the rest
+            of the app keeps working.
           </li>
           <li>There are no accounts to disable or delete.</li>
         </ul>
