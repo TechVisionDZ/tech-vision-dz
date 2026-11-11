@@ -18,6 +18,7 @@ import {
   StatusBadge,
 } from '../components/AdminState'
 import { AdminModal } from '../components/AdminModal'
+import { CampaignPreview } from '../components/CampaignPreview'
 import { toAdminErrorText } from '../lib/errors'
 
 interface Message {
@@ -283,14 +284,7 @@ function CampaignEditorForm({ campaign, onChanged }: CampaignEditorFormProps) {
           )}
         </div>
 
-        {preview && html.trim() !== '' && (
-          <div className="admin-campaign-preview">
-            <div
-              className="admin-campaign-preview__frame"
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
-          </div>
-        )}
+        {preview && html.trim() !== '' && <CampaignPreview html={html} />}
       </div>
 
       {confirm && (

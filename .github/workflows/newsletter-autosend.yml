@@ -1,0 +1,108 @@
+# ============================================================================
+# newsletter-autosend.yml
+#
+# Periodically claims publish-time newsletter queue rows (migration 0073) and
+# delegates delivery to the existing send-newsletter Edge Function. Automatic
+# sending is disabled by default: the Edge Function returns early unless
+# NEWSLETTER_AUTOSEND_ENABLED is set to "true" in Supabase Edge Function secrets.
+#
+# GitHub Runner Environment Variables vs. Supabase Edge Function Secrets:
+#   * GitHub Runner Variables (configured in GitHub Repo/Org Secrets):
+#     - SUPABASE_URL: Project origin URL (e.g., https://<ref>.supabase.co)
+#     - NEWSLETTER_AUTOSEND_WEBHOOK_SECRET: Outbound trigger secret sent in x-webhook-secret
+#     - NEWSLETTER_AUTOSEND_MAX_PER_RUN: (Optional) Max queue items per run
+#
+#   * Supabase Edge Function Secrets (configured via `supabase secrets set`):
+#     - NEWSLETTER_AUTOSEND_ENABLED: "true" to activate automation
+#     - NEWSLETTER_WEBHOOK_SECRET: Used server-to-server between functions
+#     - RESEND_API_KEY, NEWSLETTER_FROM_EMAIL, NEWSLETTER_SITE_URL
+#
+# Triggers:
+#   - workflow_dispatch  (manual test)
+#   - schedule            (*/15 * * * *) — periodic sweep for new/failed/partial
+#                          work (matches the recovery semantics: stale
+#                          processing rows become reclaimable after 15 minutes)
+# ============================================================================
+name: Newsletter Autosend
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newsletter-autosend
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      AUTOSEND_SECRET: ${{ secrets.NEWSLETTER_AUTOSEND_WEBHOOK_SECRET }}
+      MAX_PER_RUN: ${{ secrets.NEWSLETTER_AUTOSEND_MAX_PER_RUN }}
+    steps:
+      - name: Dispatch newsletter-autosend
+        if: ${{ env.AUTOSEND_SECRET != '' && env.SUPABASE_URL != '' }}
+        run: |
+          code=$(curl -sS -X POST \
+            "${SUPABASE_URL}/functions/v1/newsletter-autosend" \
+            -H "content-type: application/json" \
+            -H "x-webhook-secret: ${AUTOSEND_SECRET}" \
+            -d '{}' \
+            -o /tmp/autosend.json \
+            -w "%{http_code}\n")
+
+          echo "HTTP Response Status: ${code}"
+          echo '--- Response Body ---'
+          cat /tmp/autosend.json
+          echo ''
+          echo '---------------------'
+
+          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+            echo "newsletter-autosend request failed with HTTP $code"
+            exit 1
+          fi
+
+          python3 -c '
+          import json, sys
+          try:
+              with open("/tmp/autosend.json") as f:
+                  data = json.load(f)
+          except Exception as e:
+              print(f"Invalid JSON response: {e}")
+              sys.exit(1)
+
+          if not isinstance(data, dict):
+              print("Response body is not a JSON object")
+              sys.exit(1)
+
+          if not data.get("ok"):
+              print(f"Function reported failure: {data.get(\"error\", \"Unknown error\")}")
+              sys.exit(1)
+
+          if data.get("enabled") is False:
+              print("Newsletter autosend is explicitly disabled in server configuration (NEWSLETTER_AUTOSEND_ENABLED != true).")
+              sys.exit(0)
+
+          claimed = data.get("claimed", 0)
+          dispatched = data.get("dispatched", 0)
+          skipped = data.get("skipped", 0)
+          failed = data.get("failed", 0)
+
+          print(f"Summary — Claimed: {claimed}, Dispatched: {dispatched}, Skipped: {skipped}, Failed: {failed}")
+
+          if failed > 0:
+              print(f"Workflow failing because {failed} queue item(s) failed delivery.")
+              sys.exit(1)
+          '
+
+      - name: Skipped (missing secrets)
+        if: ${{ env.AUTOSEND_SECRET == '' || env.SUPABASE_URL == '' }}
+        run: |
+          echo "Skipping newsletter-autosend: SUPABASE_URL and NEWSLETTER_AUTOSEND_WEBHOOK_SECRET must be set in GitHub secrets."
+          exit 0

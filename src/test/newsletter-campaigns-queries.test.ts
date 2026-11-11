@@ -28,10 +28,30 @@ function buildChain(resolved: unknown) {
     ilike: () => chain,
     order: () => chain,
     limit: () => chain,
+    range: () => chain,
     single: () => chain,
     maybeSingle: () => chain,
   }
   return chain
+}
+
+// A paging-aware chain: each awaited query resolves the rows for the range set
+// on THAT chain instance, so a multi-page loop can be simulated precisely.
+// `sizes` maps a page offset to the page the server should return (used to
+// simulate full pages, a final short page, and an empty list).
+function buildPagedChain(pages: Record<number, unknown[]>) {
+  const chain: Record<string, unknown> = {}
+  let from = 0
+  chain.then = (resolve: (value: unknown) => void) =>
+    resolve({ data: pages[from] ?? [], error: null })
+  for (const method of ['select', 'eq', 'order', 'limit', 'single', 'maybeSingle']) {
+    chain[method] = () => chain
+  }
+  chain.range = (nextFrom: number) => {
+    from = nextFrom
+    return chain
+  }
+  return chain as { then: (r: (v: unknown) => void) => void }
 }
 
 let insertPayload: unknown = null
@@ -62,13 +82,16 @@ import {
   getAdminNewsletterCampaigns,
   getAdminNewsletterDeliveryRows,
   sendNewsletterCampaign,
+  summarizeCampaignDeliveries,
   updateNewsletterCampaign,
+  type AdminNewsletterDeliveryRow,
 } from '../admin/lib/adminQueries'
 
 // ---- authorization contract tests ------------------------------------------
 
 import appSource from '../../src/App.tsx?raw'
 import adminLayoutSource from '../admin/components/AdminLayout.tsx?raw'
+import getAdminNewsletterDeliveryRowsSource from '../admin/lib/adminQueries.ts?raw'
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -88,7 +111,9 @@ function campaignRow(overrides: Record<string, unknown> = {}) {
   }
 }
 
-function deliveryRow(overrides: Record<string, unknown> = {}) {
+function deliveryRow(
+  overrides: Partial<AdminNewsletterDeliveryRow> = {},
+): AdminNewsletterDeliveryRow {
   return {
     id: 'dl-1',
     subscriber_id: 'sub-1',
@@ -212,6 +237,214 @@ describe('campaign queries (frontend, mocked client)', () => {
   it('getAdminActiveNewsletterSubscriberCount throws on PostgREST error', async () => {
     fromMock.mockReturnValue(buildChain({ count: null, error: { message: 'db' } }))
     await expect(getAdminActiveNewsletterSubscriberCount()).rejects.toThrow('db')
+  })
+})
+
+describe('summarizeCampaignDeliveries (unique recipients vs. attempts)', () => {
+  it('counts one unique recipient per subscriber across retries', () => {
+    // Same subscriber fails once, then succeeds on a retry: the delivery log
+    // holds two rows, but there is still exactly one recipient.
+    const summary = summarizeCampaignDeliveries([
+      deliveryRow({ id: 'dl-1', subscriber_id: 'sub-1', status: 'failed' }),
+      deliveryRow({ id: 'dl-2', subscriber_id: 'sub-1', status: 'sent' }),
+    ])
+    expect(summary.uniqueRecipients).toBe(1)
+    expect(summary.delivered).toBe(1)
+    expect(summary.failed).toBe(0)
+    expect(summary.attempts).toBe(2)
+  })
+
+  it('classifies a recipient that never succeeded as failed (not delivered)', () => {
+    const summary = summarizeCampaignDeliveries([
+      deliveryRow({ id: 'dl-1', subscriber_id: 'sub-1', status: 'failed' }),
+      deliveryRow({ id: 'dl-2', subscriber_id: 'sub-1', status: 'failed' }),
+    ])
+    expect(summary.uniqueRecipients).toBe(1)
+    expect(summary.delivered).toBe(0)
+    expect(summary.failed).toBe(1)
+    expect(summary.attempts).toBe(2)
+  })
+
+  it('splits distinct recipients into delivered / failed / queued buckets', () => {
+    const summary = summarizeCampaignDeliveries([
+      deliveryRow({ id: 'dl-1', subscriber_id: 'sub-1', status: 'sent' }),
+      deliveryRow({ id: 'dl-2', subscriber_id: 'sub-2', status: 'failed' }),
+      deliveryRow({ id: 'dl-3', subscriber_id: 'sub-3', status: 'queued' }),
+    ])
+    expect(summary.uniqueRecipients).toBe(3)
+    expect(summary.delivered).toBe(1)
+    expect(summary.failed).toBe(1)
+    expect(summary.queued).toBe(1)
+    expect(summary.attempts).toBe(3)
+  })
+
+  it('excludes test deliveries from every statistic', () => {
+    const summary = summarizeCampaignDeliveries([
+      deliveryRow({ id: 'dl-1', subscriber_id: 'sub-1', status: 'sent' }),
+      deliveryRow({ id: 'dl-2', subscriber_id: 'test-sub', status: 'sent', is_test: true }),
+    ])
+    expect(summary.uniqueRecipients).toBe(1)
+    expect(summary.delivered).toBe(1)
+    expect(summary.attempts).toBe(1)
+  })
+
+  it('falls back to the normalized email when subscriber_id is null', () => {
+    // A deleted subscriber leaves subscriber_id NULL (0062 ON DELETE SET NULL);
+    // the notification email is then the only identity.
+    const summary = summarizeCampaignDeliveries([
+      deliveryRow({
+        id: 'dl-1',
+        subscriber_id: null,
+        email: 'User@Example.com',
+        status: 'failed',
+      }),
+      deliveryRow({
+        id: 'dl-2',
+        subscriber_id: null,
+        email: 'user@example.com',
+        status: 'sent',
+      }),
+    ])
+    expect(summary.uniqueRecipients).toBe(1)
+    expect(summary.delivered).toBe(1)
+    expect(summary.attempts).toBe(2)
+  })
+
+  it('prefers subscriber_id over email for identity', () => {
+    // Two different subscribers that happen to share an email string must not
+    // be merged when their subscriber ids differ.
+    const summary = summarizeCampaignDeliveries([
+      deliveryRow({ id: 'dl-1', subscriber_id: 'sub-1', email: 'a@example.com', status: 'sent' }),
+      deliveryRow({ id: 'dl-2', subscriber_id: 'sub-2', email: 'a@example.com', status: 'sent' }),
+    ])
+    expect(summary.uniqueRecipients).toBe(2)
+  })
+
+  it('handles null, undefined and empty inputs safely', () => {
+    for (const input of [null, undefined, []]) {
+      const summary = summarizeCampaignDeliveries(input)
+      expect(summary).toEqual({
+        uniqueRecipients: 0,
+        delivered: 0,
+        failed: 0,
+        queued: 0,
+        attempts: 0,
+      })
+    }
+  })
+})
+
+describe('getAdminNewsletterDeliveryRows (paged, no silent truncation)', () => {
+  // Mirrors DELIVERY_LOG_PAGE_SIZE in adminQueries.ts.
+  const PAGE = 500
+
+  function rows(n: number, offset = 0): AdminNewsletterDeliveryRow[] {
+    return Array.from({ length: n }, (_, i) =>
+      deliveryRow({ id: `dl-${offset + i}`, subscriber_id: `sub-${offset + i}` }),
+    )
+  }
+
+  beforeEach(() => {
+    fromMock.mockReset()
+    invokeMock.mockReset()
+  })
+
+  it('loads a single short page and stops', async () => {
+    fromMock.mockReturnValue(buildPagedChain({ 0: rows(3) }))
+    const result = await getAdminNewsletterDeliveryRows('c-1')
+    expect(result).toHaveLength(3)
+    expect(fromMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('handles empty results correctly', async () => {
+    fromMock.mockReturnValue(buildPagedChain({ 0: [] }))
+    const result = await getAdminNewsletterDeliveryRows('c-1')
+    expect(result).toEqual([])
+    expect(fromMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('follows full pages and includes the final partial page', async () => {
+    // 2 full pages (500 each) + a 7-row final page = 1007 rows.
+    fromMock.mockReturnValue(
+      buildPagedChain({
+        0: rows(PAGE, 0),
+        [PAGE]: rows(PAGE, PAGE),
+        [PAGE * 2]: rows(7, PAGE * 2),
+      }),
+    )
+    const result = await getAdminNewsletterDeliveryRows('c-1')
+    expect(result).toHaveLength(PAGE * 2 + 7)
+    expect(fromMock).toHaveBeenCalledTimes(3)
+    // No duplicated or skipped rows across boundaries.
+    expect(new Set(result.map((r) => r.id)).size).toBe(result.length)
+  })
+
+  it('stops at an exact page-size multiple (no extra empty fetch)', async () => {
+    // Exactly one full page, then the loop must terminate on the next short page.
+    fromMock.mockReturnValue(buildPagedChain({ 0: rows(PAGE, 0), [PAGE]: [] }))
+    const result = await getAdminNewsletterDeliveryRows('c-1')
+    expect(result).toHaveLength(PAGE)
+    // It must check one page past the full one and then stop.
+    expect(fromMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('propagates query errors instead of returning partial statistics', async () => {
+    fromMock.mockReturnValue(buildChain({ data: null, error: { message: 'db down' } }))
+    await expect(getAdminNewsletterDeliveryRows('c-1')).rejects.toThrow('db down')
+  })
+
+  it('propagates an error on a later page, not just the first', async () => {
+    // First page resolves fine (via buildPagedChain), so use a chain whose range
+    // resolves errors after the first call.
+    let calls = 0
+    const chain: Record<string, unknown> = {}
+    chain.then = (resolve: (value: unknown) => void) => {
+      calls += 1
+      resolve(
+        calls === 1
+          ? { data: rows(PAGE, 0), error: null }
+          : { data: null, error: { message: 'page 2 failed' } },
+      )
+    }
+    for (const method of ['select', 'eq', 'order', 'limit', 'single', 'maybeSingle']) {
+      chain[method] = () => chain
+    }
+    chain.range = () => chain
+    fromMock.mockReturnValue(chain)
+
+    await expect(getAdminNewsletterDeliveryRows('c-1')).rejects.toThrow('page 2 failed')
+  })
+
+  it('preserves the ordering and campaign filter contract', async () => {
+    const source = getAdminNewsletterDeliveryRowsSource
+    expect(source).toContain(".order('attempted_at', { ascending: true })")
+    expect(source).toContain(".order('id', { ascending: true })")
+    expect(source).toContain(".eq('campaign_id', campaignId)")
+    expect(source).toContain('.range(from, to)')
+  })
+
+  it('keeps the unique-recipient summary invariant over a paged result', async () => {
+    // 2 full pages: 500 distinct delivered + 500 distinct failed recipients.
+    fromMock.mockReturnValue(
+      buildPagedChain({
+        0: Array.from({ length: PAGE }, (_, i) =>
+          deliveryRow({ id: `dl-s${i}`, subscriber_id: `sub-s${i}`, status: 'sent' }),
+        ),
+        [PAGE]: Array.from({ length: PAGE }, (_, i) =>
+          deliveryRow({ id: `dl-f${i}`, subscriber_id: `sub-f${i}`, status: 'failed' }),
+        ),
+        [PAGE * 2]: [],
+      }),
+    )
+    const deliveries = await getAdminNewsletterDeliveryRows('c-1')
+    const summary = summarizeCampaignDeliveries(deliveries)
+    expect(summary.uniqueRecipients).toBe(PAGE * 2)
+    expect(summary.delivered).toBe(PAGE)
+    expect(summary.failed).toBe(PAGE)
+    expect(summary.attempts).toBe(PAGE * 2)
+    expect(summary.uniqueRecipients).toBe(
+      summary.delivered + summary.failed + summary.queued,
+    )
   })
 })
 

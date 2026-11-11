@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import {
   getAdminNewsletterCampaign,
   getAdminNewsletterDeliveryRows,
   sendNewsletterCampaign,
+  summarizeCampaignDeliveries,
   writeAdminAuditLog,
   type AdminNewsletterCampaignDetail,
   type AdminNewsletterDeliveryRow,
@@ -41,6 +42,14 @@ export function AdminNewsletterCampaignDetailsPage() {
   )
   const deliveries = useAsyncData<AdminNewsletterDeliveryRow[]>(() =>
     id ? getAdminNewsletterDeliveryRows(id) : Promise.resolve([]),
+  )
+
+  // Unique-recipient statistics are derived from the delivery log, not from the
+  // stored campaign counters (which accumulate per attempt and would double
+  // count a recipient on retry).
+  const summary = useMemo(
+    () => summarizeCampaignDeliveries(deliveries.data),
+    [deliveries.data],
   )
 
   const [message, setMessage] = useState<Message | null>(null)
@@ -135,21 +144,25 @@ export function AdminNewsletterCampaignDetailsPage() {
           <div className="admin-stats-grid">
             <div className="admin-stat-card">
               <span className="admin-stat-card__value">
-                {campaign.data.recipient_count}
+                {summary.uniqueRecipients}
               </span>
-              <span className="admin-stat-card__label">المستلمون</span>
+              <span className="admin-stat-card__label">مستلمون فريدون</span>
             </div>
             <div className="admin-stat-card">
-              <span className="admin-stat-card__value">
-                {campaign.data.sent_count}
-              </span>
-              <span className="admin-stat-card__label">أُرسلت</span>
+              <span className="admin-stat-card__value">{summary.delivered}</span>
+              <span className="admin-stat-card__label">وصلت (فريدون)</span>
             </div>
             <div className="admin-stat-card">
-              <span className="admin-stat-card__value">
-                {campaign.data.failed_count}
-              </span>
-              <span className="admin-stat-card__label">فشلت</span>
+              <span className="admin-stat-card__value">{summary.failed}</span>
+              <span className="admin-stat-card__label">فشلت (فريدون)</span>
+            </div>
+            <div className="admin-stat-card">
+              <span className="admin-stat-card__value">{summary.queued}</span>
+              <span className="admin-stat-card__label">في الانتظار (فريدون)</span>
+            </div>
+            <div className="admin-stat-card">
+              <span className="admin-stat-card__value">{summary.attempts}</span>
+              <span className="admin-stat-card__label">محاولات الإرسال</span>
             </div>
             <div className="admin-stat-card">
               <span className="admin-stat-card__value">
@@ -191,7 +204,8 @@ export function AdminNewsletterCampaignDetailsPage() {
               </button>
             </div>
           )}
-          {campaign.data.status === 'failed' && (
+          {(campaign.data.status === 'failed' ||
+            campaign.data.status === 'partial') && (
             <div className="admin-footer-actions">
               <button
                 type="button"
@@ -199,7 +213,7 @@ export function AdminNewsletterCampaignDetailsPage() {
                 onClick={() => setConfirm('send')}
                 disabled={busy}
               >
-                إعادة المحاولة
+                {campaign.data.status === 'partial' ? 'متابعة الإرسال' : 'إعادة المحاولة'}
               </button>
             </div>
           )}

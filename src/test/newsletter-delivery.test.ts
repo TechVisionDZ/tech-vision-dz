@@ -4,6 +4,7 @@ import {
   isValidWebhookSecret,
   normalizeEmail,
   isEligibleSubscriber,
+  collectEligibleSubscribers,
   parseMaxRecipients,
   resolveSiteUrl,
   type SubscriberRow,
@@ -197,6 +198,107 @@ describe('isEligibleSubscriber (send eligibility)', () => {
 
   it('excludes rows whose email is no longer valid', () => {
     expect(isEligibleSubscriber(row({ email: 'not-an-email' }))).toBe(false)
+  })
+})
+
+describe('collectEligibleSubscribers (bounded subscriber pagination)', () => {
+  const row = (id: string, overrides: Partial<SubscriberRow> = {}): SubscriberRow => ({
+    id,
+    email: `${id}@example.com`,
+    is_active: true,
+    unsubscribed_at: null,
+    unsubscribe_token: `token-${id}`,
+    ...overrides,
+  })
+
+  async function loadRows(rows: SubscriberRow[], max: number, pageSize: number) {
+    const offsets: number[] = []
+    const result = await collectEligibleSubscribers(
+      async (offset, size) => {
+        offsets.push(offset)
+        return {
+          rows: rows.slice(offset, offset + size),
+          totalCount: rows.length,
+        }
+      },
+      isEligibleSubscriber,
+      max,
+      pageSize,
+    )
+    return { ...result, offsets }
+  }
+
+  it('accepts a subscriber count below the limit', async () => {
+    const result = await loadRows([row('a'), row('b')], 3, 2)
+    expect(result.recipients.map(({ id }) => id)).toEqual(['a', 'b'])
+    expect(result.exceededLimit).toBe(false)
+  })
+
+  it('accepts a subscriber count exactly at the limit across a page boundary', async () => {
+    const result = await loadRows([row('a'), row('b'), row('c')], 3, 2)
+    expect(result.recipients.map(({ id }) => id)).toEqual(['a', 'b', 'c'])
+    expect(result.exceededLimit).toBe(false)
+    expect(result.offsets).toEqual([0, 2])
+  })
+
+  it('detects an eligible subscriber beyond the limit without loading the rest', async () => {
+    const result = await loadRows(
+      [row('a'), row('b'), row('c'), row('d'), row('e')],
+      3,
+      2,
+    )
+    expect(result.recipients.map(({ id }) => id)).toEqual(['a', 'b', 'c'])
+    expect(result.exceededLimit).toBe(true)
+    expect(result.offsets).toEqual([0, 2])
+  })
+
+  it('continues across pages with ineligible rows without skipping boundaries', async () => {
+    const result = await loadRows(
+      [
+        row('inactive', { is_active: false }),
+        row('a'),
+        row('unsubscribed', { unsubscribed_at: '2026-01-01T00:00:00Z' }),
+        row('b'),
+        row('c'),
+        row('d'),
+      ],
+      3,
+      2,
+    )
+    expect(result.recipients.map(({ id }) => id)).toEqual(['a', 'b', 'c'])
+    expect(result.exceededLimit).toBe(true)
+    expect(result.offsets).toEqual([0, 2, 4])
+  })
+
+  it('uses the total count to continue when a page is shorter than requested', async () => {
+    const rows = [row('a'), row('b'), row('c'), row('d')]
+    const offsets: number[] = []
+    const result = await collectEligibleSubscribers(
+      async (offset) => {
+        offsets.push(offset)
+        return { rows: rows.slice(offset, offset + 1), totalCount: rows.length }
+      },
+      isEligibleSubscriber,
+      4,
+      3,
+    )
+    expect(result.recipients.map(({ id }) => id)).toEqual(['a', 'b', 'c', 'd'])
+    expect(result.exceededLimit).toBe(false)
+    expect(offsets).toEqual([0, 1, 2, 3])
+  })
+
+  it('does not count invalid emails or missing unsubscribe tokens toward the limit', async () => {
+    const result = await loadRows(
+      [
+        row('bad-email', { email: 'invalid' }),
+        row('no-token', { unsubscribe_token: null }),
+        row('valid'),
+      ],
+      1,
+      2,
+    )
+    expect(result.recipients.map(({ id }) => id)).toEqual(['valid'])
+    expect(result.exceededLimit).toBe(false)
   })
 })
 

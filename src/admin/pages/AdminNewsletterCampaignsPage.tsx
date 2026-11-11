@@ -38,7 +38,7 @@ export function AdminNewsletterCampaignsPage() {
   )
 
   const byStatus = useMemo(() => {
-    const counts = { draft: 0, sending: 0, sent: 0, failed: 0 }
+    const counts = { draft: 0, sending: 0, partial: 0, sent: 0, failed: 0 }
     for (const campaign of campaigns.data ?? []) {
       if (campaign.status in counts) {
         counts[campaign.status as keyof typeof counts] += 1
@@ -101,6 +101,10 @@ export function AdminNewsletterCampaignsPage() {
           <span className="admin-stat-card__label">قيد الإرسال</span>
         </div>
         <div className="admin-stat-card">
+          <span className="admin-stat-card__value">{byStatus.partial}</span>
+          <span className="admin-stat-card__label">إرسال جزئي</span>
+        </div>
+        <div className="admin-stat-card">
           <span className="admin-stat-card__value">{byStatus.sent}</span>
           <span className="admin-stat-card__label">مرسلة</span>
         </div>
@@ -138,8 +142,8 @@ export function AdminNewsletterCampaignsPage() {
               <tr>
                 <th>الموضوع</th>
                 <th>الحالة</th>
-                <th>المرسلة</th>
-                <th>الفاشلة</th>
+                <th>محاولات ناجحة</th>
+                <th>محاولات فاشلة</th>
                 <th>تاريخ الإنشاء</th>
                 <th>الإجراءات</th>
               </tr>

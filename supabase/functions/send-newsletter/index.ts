@@ -11,16 +11,25 @@
 //     (is_admin()-equivalent). The admin browser path never receives the
 //     webhook secret — the function re-verifies the caller on every request.
 //
-// CAMPAIGNS (admin UI)
+// CAMPAIGNS (admin UI + automation)
 //   Pass `campaign_id` to send a managed campaign:
 //     * Content is loaded from the newsletter_campaigns row — never trusted
 //       from the request body on the final-send path.
 //     * `test_mode: true` sends a test to NEWSLETTER_TEST_EMAIL (must be an
 //       active subscriber) and leaves the campaign untouched.
-//     * A final send is claimed atomically (draft|failed -> sending) so
-//       duplicate or concurrent invocations are rejected with 409.
-//     * Retry is idempotent per recipient: only subscribers without an
-//       existing 'sent' delivery row for the campaign are targeted again.
+//     * A final send is claimed atomically by claim_newsletter_campaign()
+//       (migration 0072): draft|partial|failed|stale-sending -> sending. A
+//       duplicate or concurrent invocation finds nothing to claim and gets 409.
+//     * A campaign larger than one batch is sent in safe batches of at most
+//       MAX_RECIPIENTS (default/hard cap 100) per call. The response reports
+//       `remaining` separately from failed and uncertain deliveries; failed
+//       outcomes return a non-2xx response and can never produce 'sent'.
+//     * Retries exclude confirmed successes and reuse a stable provider key
+//       per campaign/recipient. Provider idempotency is not exactly-once
+//       delivery, especially after the provider's idempotency window expires.
+//     * Attempts are bounded at three (MAX_SEND_ATTEMPTS); 'partial'
+//       continuations do not consume an attempt, so a large list is not
+//       mistaken for repeated failures.
 //     * Delivery counts/status/sent_at are written back to the campaign row.
 //
 // LEGACY (Phase 1, unchanged)
@@ -29,29 +38,47 @@
 //   delivery log row carries no campaign FK.
 //
 // SAFETY
-//   * MAX_RECIPIENTS (default 100, hard cap 100) caps how many emails are
-//     sent per call; invalid configuration falls back to the default.
+//   * MAX_RECIPIENTS (default 100, hard cap 100) is the per-batch size;
+//     invalid configuration falls back to the default.
+//   * NEWSLETTER_MAX_TOTAL_RECIPIENTS (default 5000, hard cap 20000) is a
+//     runaway guard only: past it the send is refused, never truncated.
 //   * NEWSLETTER_SITE_URL is required — fail closed, no localhost fallback.
 //   * Test override narrows the recipient set but never bypasses eligibility.
 
 import { corsHeaders, interceptCors } from './_shared/cors.ts'
+import { timingSafeEqualString } from './_shared/secrets.ts'
 import {
   createServiceClient,
   getUserIdFromToken,
   isAdminUser,
 } from './_shared/supabase.ts'
 import {
-  canCampaignBeSent,
   canCampaignBeTested,
+  classifyProviderResponse,
+  collectEligibleSubscribers,
+  collectPagedUniqueValues,
+  deliveryIdempotencyKey,
   isEligibleSubscriber,
+  MAX_SEND_ATTEMPTS,
+  nextCampaignStatus,
   normalizeEmail,
   parseMaxRecipients,
+  parseMaxTotalRecipients,
   pendingRecipients,
+  planCampaignClaim,
+  resolveCampaignBatchOutcome,
   resolveSiteUrl,
+  type SubscriberRow,
 } from './_shared/validation.ts'
 import { renderEmailHtml, renderEmailText } from './_shared/template.ts'
 
 const MAX_RECIPIENTS = parseMaxRecipients(Deno.env.get('MAX_RECIPIENTS'))
+const MAX_TOTAL_RECIPIENTS = parseMaxTotalRecipients(
+  Deno.env.get('NEWSLETTER_MAX_TOTAL_RECIPIENTS'),
+)
+const STALE_CLAIM_MS = 15 * 60 * 1000
+const SUBSCRIBER_PAGE_SIZE = 500
+const DELIVERY_HISTORY_PAGE_SIZE = 500
 const SUBJECT_MAX = 200
 const HTML_MAX = 100_000
 const TEXT_MAX = 100_000
@@ -162,12 +189,14 @@ Deno.serve(async (req: Request) => {
       // --------------------------------------------------------------------
       const { data: campaign, error: campaignError } = await supabase
         .from('newsletter_campaigns')
-        .select('id, subject, html_content, text_content, status, recipient_count, sent_count, failed_count')
+        .select(
+          'id, subject, html_content, text_content, status, recipient_count, sent_count, failed_count, attempts_count, batches_count, locked_at',
+        )
         .eq('id', campaignId)
         .maybeSingle()
 
       if (campaignError) {
-        return json({ error: `Failed to load campaign: ${campaignError.message}` }, 500)
+        return json({ error: 'Failed to load campaign.' }, 500)
       }
       if (!campaign) {
         return json({ error: 'Campaign not found.' }, 404)
@@ -191,10 +220,22 @@ Deno.serve(async (req: Request) => {
         }
         testTargetEmail = configuredTestEmail
       } else {
-        if (!canCampaignBeSent(campaign.status)) {
+        const plan = planCampaignClaim({
+          status: campaign.status,
+          attempts_count: campaign.attempts_count,
+          batches_count: campaign.batches_count,
+          locked_at: campaign.locked_at,
+        })
+        if (!plan.allowed) {
+          const conflict =
+            plan.reason === 'already sending' || plan.reason === 'already sent'
           return json(
-            { error: 'This campaign is already sending or has been sent.' },
-            409,
+            {
+              error: conflict
+                ? 'This campaign is already sending or has been sent.'
+                : `Cannot send this campaign: ${plan.reason}.`,
+            },
+            conflict ? 409 : 400,
           )
         }
       }
@@ -221,21 +262,17 @@ Deno.serve(async (req: Request) => {
     const isTestMode = testTargetEmail != null
     const isFinalSend = campaignId != null && !isTestMode
 
-    // --- load subscribers ---
-    const fetchLimit = Math.max(MAX_RECIPIENTS * 2, 200)
-    const { data: rows, error: fetchError } = await supabase
-      .from('newsletter_subscribers')
-      .select('id, email, is_active, unsubscribed_at, unsubscribe_token')
-      .eq('is_active', true)
-      .is('unsubscribed_at', null)
-      .order('subscribed_at', { ascending: true })
-      .limit(fetchLimit)
-
-    if (fetchError) {
-      return json({ error: `Failed to load subscribers: ${fetchError.message}` }, 500)
+    // --- load subscribers (paged, batched) ---
+    let eligible: SubscriberRow[]
+    let exceededRecipientLimit = false
+    try {
+      const loaded = await loadEligibleSubscribers(supabase, MAX_TOTAL_RECIPIENTS)
+      eligible = loaded.recipients
+      exceededRecipientLimit = loaded.exceededLimit
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error'
+      return json({ error: message }, 500)
     }
-
-    let eligible = (rows ?? []).filter(isEligibleSubscriber)
 
     // --- test recipient narrowing ---
     if (testTargetEmail) {
@@ -245,40 +282,78 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Final sends: the recipient set may not silently exceed the cap; refuse
-    // loudly instead of truncating so an admin can never believe a partial
-    // send was a full one.
-    if (isFinalSend) {
-      const { count, error: countError } = await supabase
-        .from('newsletter_subscribers')
-        .select('*', { count: 'exact', head: true })
-        .eq('is_active', true)
-        .is('unsubscribed_at', null)
-
-      if (countError) {
-        return json({ error: `Failed to count subscribers: ${countError.message}` }, 500)
-      }
-      if ((count ?? 0) > MAX_RECIPIENTS) {
-        return json(
-          {
-            error:
-              `Cannot send: ${count} active subscribers exceed the recipient cap of ${MAX_RECIPIENTS}.`,
-          },
-          400,
-        )
-      }
+    // Final sends: a list larger than one batch is sent in safe batches. The
+    // total ceiling is a runaway guard only — past it the send is refused
+    // rather than silently truncated, so an admin can never mistake a partial
+    // send for a full one.
+    if (isFinalSend && exceededRecipientLimit) {
+      return json(
+        {
+          ok: false,
+          code: 'recipient_limit_exceeded',
+          error: `Cannot send: active subscribers exceed the safety limit of ${MAX_TOTAL_RECIPIENTS}.`,
+          limit: MAX_TOTAL_RECIPIENTS,
+          eligible_at_least: MAX_TOTAL_RECIPIENTS + 1,
+        },
+        413,
+      )
     }
 
     let recipients = eligible.slice(0, MAX_RECIPIENTS)
+    let untriedRemaining = Math.max(0, eligible.length - recipients.length)
+    let finalStatus: string | null = null
 
-    // --- duplicate-send protection (final sends only) ---
-    // An atomic claim flips draft|failed -> sending. A concurrent or repeated
-    // invocation finds no claimable row and is rejected with 409.
+    // --- duplicate-send protection + atomic claim (final sends only) ---
+    // claim_newsletter_campaign() flips draft|partial|failed|stale-sending ->
+    // sending in one conditional UPDATE (migration 0072). A concurrent or
+    // repeated invocation finds nothing to claim and is rejected with 409.
+    // A 'partial' continuation does not consume an attempt; a failure retry or
+    // an interrupted-job recovery does, bounded at MAX_SEND_ATTEMPTS.
     if (isFinalSend) {
-      const alreadySent = await loadAlreadySentSubscriberIds(supabase, campaignId!)
-      recipients = pendingRecipients(recipients, alreadySent)
+      const pending = pendingRecipients(
+        eligible,
+        await loadAlreadySentSubscriberIds(supabase, campaignId!),
+      )
 
-      if (recipients.length === 0) {
+      const { data: claimedId, error: claimError } = await supabase.rpc(
+        'claim_newsletter_campaign',
+        {
+          p_id: campaignId!,
+          p_max_attempts: MAX_SEND_ATTEMPTS,
+          p_stale_seconds: Math.floor(STALE_CLAIM_MS / 1000),
+        },
+      )
+
+      if (claimError) {
+        return json({ error: 'Failed to claim campaign.' }, 500)
+      }
+      if (!claimedId) {
+        return json(
+          { error: 'This campaign is already sending or has been sent.' },
+          409,
+        )
+      }
+
+      if (pending.length === 0) {
+        // Nothing left to deliver (fully sent on an earlier attempt, or the
+        // list is empty): complete the campaign instead of leaving it stuck.
+        const { error: completionError } = await supabase
+          .from('newsletter_campaigns')
+          .update({
+            status: 'sent',
+            locked_at: null,
+            sent_at: new Date().toISOString(),
+          })
+          .eq('id', campaignId!)
+        if (completionError) {
+          return json(
+            {
+              ok: false,
+              error: 'Failed to complete the campaign.',
+            },
+            500,
+          )
+        }
         return json({
           ok: true,
           campaign_id: campaignId,
@@ -287,35 +362,34 @@ Deno.serve(async (req: Request) => {
           failed: 0,
           failures: [],
           test_override: false,
+          remaining: 0,
+          status: 'sent',
         })
       }
 
-      const { data: claimed, error: claimError } = await supabase
-        .from('newsletter_campaigns')
-        .update({ status: 'sending' })
-        .eq('id', campaignId!)
-        .in('status', ['draft', 'failed'])
-        .select('id')
-        .maybeSingle()
-
-      if (claimError) {
-        return json({ error: `Failed to claim campaign: ${claimError.message}` }, 500)
-      }
-      if (!claimed) {
-        return json(
-          { error: 'This campaign is already sending or has been sent.' },
-          409,
-        )
-      }
+      recipients = pending.slice(0, MAX_RECIPIENTS)
+      untriedRemaining = Math.max(0, pending.length - recipients.length)
     }
 
     if (recipients.length === 0) {
-      return json({ ok: true, campaign_id: campaignId, recipients: 0, sent: 0, failed: 0 })
+      return json({
+        ok: true,
+        campaign_id: campaignId,
+        recipients: 0,
+        sent: 0,
+        failed: 0,
+        failures: [],
+        test_override: isTestMode,
+        remaining: 0,
+        status: 'sent',
+      })
     }
 
     // --- delivery ---
     let sentCount = 0
     let failedCount = 0
+    let ambiguousCount = 0
+    let attemptedCount = 0
     const failureReasons: string[] = []
 
     try {
@@ -353,33 +427,33 @@ Deno.serve(async (req: Request) => {
           .single()
 
         if (logError || !logRow?.id) {
-          const errText = truncate(
-            logError?.message ?? 'delivery log insert returned no row',
-            500,
-          )
-          failureReasons.push(errText)
-          throw new Error(`Failed to persist delivery log: ${errText}`)
+          throw new Error('Failed to persist the delivery record.')
         }
 
         const logId = logRow.id
 
         // --- send via Resend ---
-        // The delivery-log row id is the per-recipient Idempotency-Key, so a
-        // retried send for the same logged recipient sticks to the existing
-        // Resend idempotency behaviour.
+        // Campaign keys are recipient-stable across new delivery-log rows.
+        // Legacy ad-hoc tests have no retryable campaign identity.
+        attemptedCount += 1
         const result = await sendViaResend(resendApiKey, {
           from: fromEmail,
           to: subscriber.email,
           subject: sendSubject,
           html: emailHtml,
           text: emailText,
-          idempotencyKey: logId,
+          idempotencyKey: deliveryIdempotencyKey(
+            campaignId,
+            subscriber.id,
+            isTestMode,
+            logId,
+          ),
           unsubscribeUrl,
         })
 
         if (result.status === 'sent') {
           sentCount += 1
-          await supabase
+          const { error: updateError } = await supabase
             .from('newsletter_delivery_log')
             .update({
               status: 'sent',
@@ -387,11 +461,20 @@ Deno.serve(async (req: Request) => {
               sent_at: new Date().toISOString(),
             })
             .eq('id', logId)
+          if (updateError) {
+            throw new Error('Failed to persist the delivery outcome.')
+          }
+        } else if (result.status === 'ambiguous') {
+          ambiguousCount += 1
+          failureReasons.push(
+            'A delivery outcome is uncertain; the recipient remains queued for retry.',
+          )
+          break
         } else {
           failedCount += 1
-          const errText = truncate(result.error ?? 'Unknown error', 500)
+          const errText = 'The email provider rejected a delivery.'
           failureReasons.push(errText)
-          await supabase
+          const { error: updateError } = await supabase
             .from('newsletter_delivery_log')
             .update({
               status: 'failed',
@@ -399,39 +482,85 @@ Deno.serve(async (req: Request) => {
               sent_at: new Date().toISOString(),
             })
             .eq('id', logId)
+          if (updateError) {
+            throw new Error('Failed to persist the delivery outcome.')
+          }
 
           // Abort on auth failure — no point continuing with invalid API key.
-          if (result.error && /unauthorized|401/i.test(result.error)) {
+          if (result.statusCode === 401) {
             break
           }
         }
       }
-    } catch (error) {
-      // A mid-loop failure must not leave a campaign stuck in 'sending' —
-      // reset it to its previous state so the admin can retry.
+    } catch {
+      // A mid-loop failure must not leave a campaign stuck in 'sending':
+      // release the lease and hand it back in a retryable state. A first-send
+      // draft stays editable; anything else becomes 'failed' so it can be
+      // retried immediately (and is bounded by MAX_SEND_ATTEMPTS).
       if (isFinalSend) {
         await supabase
           .from('newsletter_campaigns')
-          .update({ status: campaignStatus ?? 'failed' })
+          .update({
+            status: campaignStatus === 'draft' ? 'draft' : 'failed',
+            locked_at: null,
+          })
           .eq('id', campaignId!)
       }
-      const message = error instanceof Error ? error.message : 'Unknown error'
-      return json({ error: message }, 500)
+      return json(
+        {
+          ok: false,
+          error: 'Delivery could not be completed; the campaign can be retried.',
+          recipients: attemptedCount,
+          sent: sentCount,
+          failed: failedCount,
+          uncertain: ambiguousCount,
+          remaining: untriedRemaining + Math.max(0, recipients.length - attemptedCount),
+          failures: failureReasons,
+        },
+        500,
+      )
     }
+
+    const remainingRecipients =
+      untriedRemaining + Math.max(0, recipients.length - attemptedCount)
 
     // --- persist campaign outcome ---
     if (isFinalSend) {
-      const finalStatus = failedCount > 0 && sentCount === 0 ? 'failed' : 'sent'
-      await supabase
+      finalStatus = nextCampaignStatus({
+        failedInBatch: failedCount,
+        ambiguousInBatch: ambiguousCount,
+        untriedRemaining: remainingRecipients,
+      })
+      const completedAt = new Date().toISOString()
+      const payload: Record<string, unknown> = {
+        status: finalStatus,
+        locked_at: null,
+        recipient_count: campaignPreviousCounts.recipient_count + attemptedCount,
+        sent_count: campaignPreviousCounts.sent_count + sentCount,
+        failed_count: campaignPreviousCounts.failed_count + failedCount,
+      }
+      if (finalStatus === 'sent') {
+        payload.sent_at = completedAt
+      }
+      const { error: campaignUpdateError } = await supabase
         .from('newsletter_campaigns')
-        .update({
-          status: finalStatus,
-          sent_at: new Date().toISOString(),
-          recipient_count: campaignPreviousCounts.recipient_count + recipients.length,
-          sent_count: campaignPreviousCounts.sent_count + sentCount,
-          failed_count: campaignPreviousCounts.failed_count + failedCount,
-        })
+        .update(payload)
         .eq('id', campaignId!)
+      if (campaignUpdateError) {
+        return json(
+          {
+            ok: false,
+            error: 'Failed to persist the campaign delivery outcome.',
+            recipients: attemptedCount,
+            sent: sentCount,
+            failed: failedCount,
+            uncertain: ambiguousCount,
+            remaining: remainingRecipients,
+            status: finalStatus,
+          },
+          500,
+        )
+      }
       await supabase.from('admin_audit_log').insert({
         actor_id: actorUserId,
         action: 'newsletter_campaign_send',
@@ -439,22 +568,34 @@ Deno.serve(async (req: Request) => {
         row_id: campaignId!,
         new_value: {
           status: finalStatus,
-          recipient_count: campaignPreviousCounts.recipient_count + recipients.length,
+          recipient_count: campaignPreviousCounts.recipient_count + attemptedCount,
           sent_count: campaignPreviousCounts.sent_count + sentCount,
           failed_count: campaignPreviousCounts.failed_count + failedCount,
+          remaining: remainingRecipients,
         },
       })
     }
 
+    const outcome = resolveCampaignBatchOutcome({
+      failedInBatch: failedCount,
+      ambiguousInBatch: ambiguousCount,
+      untriedRemaining: remainingRecipients,
+    })
     return json({
-      ok: true,
+      ok: outcome.ok,
       campaign_id: campaignId,
-      recipients: recipients.length,
+      recipients: attemptedCount,
       sent: sentCount,
       failed: failedCount,
+      uncertain: ambiguousCount,
       failures: failureReasons,
       test_override: isTestMode,
-    })
+      remaining: remainingRecipients,
+      status: finalStatus ?? undefined,
+      ...(outcome.ok
+        ? {}
+        : { error: 'One or more deliveries failed or have an uncertain outcome.' }),
+    }, outcome.httpStatus)
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error'
     return json({ error: message }, 500)
@@ -465,8 +606,8 @@ Deno.serve(async (req: Request) => {
 
 interface ResendResult {
   providerMessageId: string | null
-  status: 'sent' | 'failed'
-  error: string | null
+  status: 'sent' | 'failed' | 'ambiguous'
+  statusCode: number | null
 }
 
 async function sendViaResend(
@@ -481,38 +622,58 @@ async function sendViaResend(
     unsubscribeUrl: string
   },
 ): Promise<ResendResult> {
-  const response = await fetch(RESEND_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'Idempotency-Key': params.idempotencyKey,
-    },
-    body: JSON.stringify({
-      from: params.from,
-      to: [params.to],
-      subject: params.subject,
-      html: params.html,
-      text: params.text,
+  let response: Response
+  try {
+    response = await fetch(RESEND_ENDPOINT, {
+      method: 'POST',
       headers: {
-        'List-Unsubscribe': `<${params.unsubscribeUrl}>`,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Idempotency-Key': params.idempotencyKey,
       },
-    }),
-  })
-
-  const raw: Record<string, unknown> = await response.json().catch(() => ({}))
-
-  if (response.ok) {
-    const id = typeof raw.id === 'string' ? raw.id : null
-    return { providerMessageId: id, status: 'sent', error: null }
+      body: JSON.stringify({
+        from: params.from,
+        to: [params.to],
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+        headers: {
+          'List-Unsubscribe': `<${params.unsubscribeUrl}>`,
+        },
+      }),
+    })
+  } catch {
+    return {
+      providerMessageId: null,
+      status: 'ambiguous',
+      statusCode: null,
+    }
   }
 
-  const message =
-    (typeof raw.message === 'string' ? raw.message : null) ??
-    (typeof raw.error === 'string' ? raw.error : null) ??
-    `Resend HTTP ${response.status}`
-  return { providerMessageId: null, status: 'failed', error: message }
+  const status = classifyProviderResponse(response.status)
+  if (status === 'ambiguous') {
+    return {
+      providerMessageId: null,
+      status,
+      statusCode: response.status,
+    }
+  }
+  if (status === 'failed') {
+    return {
+      providerMessageId: null,
+      status,
+      statusCode: response.status,
+    }
+  }
+
+  const raw: Record<string, unknown> = await response.json().catch(() => ({}))
+  const id = typeof raw.id === 'string' ? raw.id : null
+  return {
+    providerMessageId: id,
+    status,
+    statusCode: response.status,
+  }
 }
 
 async function authenticate(
@@ -521,7 +682,7 @@ async function authenticate(
 ): Promise<{ authorized: boolean; status?: number; reason?: string; userId?: string }> {
   const webhookSecret = Deno.env.get('NEWSLETTER_WEBHOOK_SECRET')
   const headerSecret = req.headers.get('x-webhook-secret')
-  if (webhookSecret && headerSecret && headerSecret === webhookSecret) {
+  if (timingSafeEqualString(headerSecret, webhookSecret)) {
     return { authorized: true }
   }
 
@@ -554,23 +715,58 @@ async function loadAlreadySentSubscriberIds(
   supabase: ReturnType<typeof createServiceClient>,
   campaignId: string,
 ): Promise<Set<string>> {
-  const { data, error } = await supabase
-    .from('newsletter_delivery_log')
-    .select('subscriber_id')
-    .eq('campaign_id', campaignId)
-    .eq('status', 'sent')
+  return collectPagedUniqueValues(
+    async (offset, pageSize) => {
+      const { data, error, count } = await supabase
+        .from('newsletter_delivery_log')
+        .select('id, subscriber_id', { count: 'exact' })
+        .eq('campaign_id', campaignId)
+        .eq('status', 'sent')
+        .eq('is_test', false)
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1)
 
-  if (error) {
-    throw new Error(`Failed to load delivery history: ${error.message}`)
-  }
+      if (error || count == null) {
+        throw new Error('Failed to load campaign delivery history.')
+      }
+      return { rows: data ?? [], totalCount: count }
+    },
+    (row) => (typeof row.subscriber_id === 'string' ? row.subscriber_id : null),
+    DELIVERY_HISTORY_PAGE_SIZE,
+  )
+}
 
-  const alreadySent = new Set<string>()
-  for (const row of data ?? []) {
-    if (typeof row.subscriber_id === 'string') {
-      alreadySent.add(row.subscriber_id)
-    }
-  }
-  return alreadySent
+// Loads at most the configured limit plus one eligible row, enough to reject
+// an oversized campaign without retaining the entire subscriber list.
+async function loadEligibleSubscribers(
+  supabase: ReturnType<typeof createServiceClient>,
+  max: number,
+): Promise<{ recipients: SubscriberRow[]; exceededLimit: boolean }> {
+  return collectEligibleSubscribers(
+    async (offset, pageSize) => {
+      const { data, error, count } = await supabase
+        .from('newsletter_subscribers')
+        .select('id, email, is_active, unsubscribed_at, unsubscribe_token', {
+          count: 'exact',
+        })
+        .eq('is_active', true)
+        .is('unsubscribed_at', null)
+        .order('subscribed_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1)
+
+      if (error || count == null) {
+        throw new Error('Failed to load newsletter subscribers.')
+      }
+      return {
+        rows: (data ?? []) as SubscriberRow[],
+        totalCount: count,
+      }
+    },
+    isEligibleSubscriber,
+    max,
+    SUBSCRIBER_PAGE_SIZE,
+  )
 }
 
 function json(payload: Record<string, unknown>, status = 200): Response {
@@ -592,8 +788,4 @@ async function parseBody(
   } catch {
     return null
   }
-}
-
-function truncate(s: string, max: number): string {
-  return s.length <= max ? s : s.slice(0, max - 1) + '\u2026'
 }
