@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { onCoverImageError } from '../lib/coverPlaceholder'
 import { COVER_IMAGE_WIDTH, resizeTransformedImageUrl } from '../lib/mediaUrl'
-import { articleLanguageUrl } from '../lib/origin'
 import { DEFAULT_LANGUAGE, htmlDir, htmlLang, type LanguageCode } from '../lib/locale'
 import {
   CARD_IMAGE_SRCSET_WIDTHS,
@@ -12,7 +11,6 @@ import {
 } from '../lib/responsiveImage'
 import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { resolveAffiliateLinkById } from '../lib/supabase/queries'
-import { ShareButtons } from './ShareButtons'
 import { SaveButton } from './SaveButton'
 import { AffiliateDisclosure } from './AffiliateDisclosure'
 import { EmbedBlock } from './EmbedBlock'
@@ -303,9 +301,6 @@ export function ArticleView({
   article,
   language = DEFAULT_LANGUAGE,
 }: ArticleViewProps) {
-  // Share the URL of the variant on screen: a translation lives under its
-  // language prefix, so the unprefixed source URL would not resolve.
-  const url = articleLanguageUrl(language, article.slug)
   const blocks = parseArticleLines(article.content)
   // The document stays `dir="rtl"` (Arabic chrome); only the article-language
   // text opts into its own writing direction and language, so a French or
@@ -433,8 +428,6 @@ export function ArticleView({
       <div className="article__actions">
         <SaveButton articleId={article.id} />
       </div>
-
-      <ShareButtons url={url} title={article.title} />
     </article>
   )
 }
