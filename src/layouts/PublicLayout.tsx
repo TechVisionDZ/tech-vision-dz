@@ -4,7 +4,6 @@ import { Footer } from '../components/Footer'
 import { PrayerTimesWidget } from '../components/PrayerTimesWidget'
 import { AppDownloadWidget } from '../components/AppDownloadWidget'
 import { AnnouncementTicker } from '../components/AnnouncementTicker'
-import { SiteVisitBeacon } from '../components/SiteVisitBeacon'
 import { SiteProvider } from '../lib/useSiteSettings'
 
 export function PublicLayout() {
@@ -16,12 +15,13 @@ export function PublicLayout() {
       <Header />
       <AnnouncementTicker />
       <PrayerTimesWidget />
-      <main id="main" className="page">
+      {/* Programmatic focus target for route changes (tabIndex -1 keeps it out
+          of the tab order while still being focusable). */}
+      <main id="main" className="page" tabIndex={-1}>
         <Outlet />
       </main>
       <Footer />
       <AppDownloadWidget />
-      <SiteVisitBeacon />
     </SiteProvider>
   )
 }
