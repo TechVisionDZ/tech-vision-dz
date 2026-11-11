@@ -157,7 +157,7 @@
   }
 }
 
-/* Channel bar: the primary section navigation, one calm scrolling row. */
+/* Channel bar: the primary section navigation, wrapping when it needs room. */
 .header__channels {
   display: none;
   background-color: var(--color-bg-alt);
@@ -171,17 +171,11 @@
 
 .header__nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: var(--space-1);
   min-width: 0;
-  overflow-x: auto;
   white-space: nowrap;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.header__nav::-webkit-scrollbar {
-  display: none;
 }
 
 .header__link {
@@ -628,6 +622,13 @@
 .category-nav__link--active:hover {
   color: var(--color-primary);
   border-color: var(--color-primary);
+}
+
+@media (min-width: 52rem) {
+  .category-nav__list {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 
 .breadcrumb {

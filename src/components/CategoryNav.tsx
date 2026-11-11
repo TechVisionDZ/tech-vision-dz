@@ -11,7 +11,8 @@ interface CategoryNavProps {
 
 // Horizontal category switcher shared by listing pages. It renders only the
 // categories the site actually publishes (useSite), never invented ones, and
-// scrolls sideways instead of wrapping so it can't overflow on phones.
+// scrolls sideways on phones while wrapping onto extra rows on desktop so every
+// category stays reachable.
 export function CategoryNav({ activeSlug, includeAll = true }: CategoryNavProps) {
   const { categories } = useSite()
   const listRef = useRef<HTMLUListElement | null>(null)
