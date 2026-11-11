@@ -42,6 +42,11 @@ export function onCoverImageError(
   seed?: string | null,
 ): void {
   const img = event.currentTarget
+  // A responsive cover carries a srcset; changing only `src` would leave the
+  // browser free to keep using a failing candidate, so the fallback must drop
+  // the responsive attributes before it swaps the source.
+  img.removeAttribute('srcset')
+  img.removeAttribute('sizes')
   if (img.dataset.mediaFallback !== 'original') {
     const original = toOriginalObjectUrl(img.currentSrc || img.src)
     if (original && original !== img.src) {

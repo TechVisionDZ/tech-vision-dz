@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ArticleView } from '../components/ArticleView'
 import { AuthContext, type AuthState } from '../lib/auth-context'
@@ -92,7 +92,15 @@ describe('article gallery rendering', () => {
       }),
     )
     expect(screen.queryByRole('group')).toBeNull()
-    expect(document.querySelector('.article__video iframe')).not.toBeNull()
+    // The YouTube frame is click-to-load: no request to the provider until the
+    // visitor asks for the video.
+    expect(document.querySelector('.article__video iframe')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'تشغيل الفيديو' }))
+    const frame = document.querySelector('.article__video iframe')
+    expect(frame).not.toBeNull()
+    expect(frame?.getAttribute('src')).toBe(
+      'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    )
   })
 
   it('supports video together with a gallery', () => {
@@ -104,6 +112,8 @@ describe('article gallery rendering', () => {
     )
     const group = screen.getByRole('group')
     expect(group.querySelectorAll('img.article__gallery-img')).toHaveLength(2)
+    expect(document.querySelector('.article__video iframe')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'تشغيل الفيديو' }))
     expect(document.querySelector('.article__video iframe')).not.toBeNull()
   })
 

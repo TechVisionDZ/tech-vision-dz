@@ -13,9 +13,29 @@ export function PrayerTimesWidget() {
   const [now, setNow] = useState(() => new Date())
   const { prayers } = usePrayerTimes(now)
 
+  // The widget only renders HH:MM and a day-level highlight, so a 1 Hz tick was
+  // re-rendering the whole list 60 times a minute for nothing. Re-align to the
+  // next wall-clock minute instead: the first update lands exactly on the
+  // boundary (not up to a second late) and each later tick keeps that phase.
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(timer)
+    let timer = 0
+    const schedule = () => {
+      const delay = 60_000 - (Date.now() % 60_000)
+      timer = window.setTimeout(() => {
+        setNow(new Date())
+        schedule()
+      }, delay + 50)
+    }
+    schedule()
+    // Hidden tabs throttle timers; catch up as soon as the tab is visible again.
+    const onVisibility = () => {
+      if (!document.hidden) setNow(new Date())
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
   }, [])
 
   if (!prayers || prayers.dateKey !== todayKey(now)) return null
