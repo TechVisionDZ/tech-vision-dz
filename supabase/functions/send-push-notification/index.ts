@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { timingSafeEqualString } from "./_shared/secrets.ts";
 
 const FIREBASE_PROJECT_ID = "tech-vision-dz-48d6c";
 const FIREBASE_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
@@ -158,7 +159,7 @@ Deno.serve(async (req: Request) => {
   const webhookSecret = Deno.env.get("PUSH_WEBHOOK_SECRET");
   const suppliedSecret = req.headers.get("x-push-webhook-secret");
 
-  if (!webhookSecret || suppliedSecret !== webhookSecret) {
+  if (!timingSafeEqualString(suppliedSecret, webhookSecret)) {
     return json({ error: "Unauthorized" }, 401);
   }
 

@@ -28,6 +28,7 @@ import {
 } from './_shared/manual-only.ts'
 import { sourceHash, truncate } from './_shared/validation.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.112.4'
+import { timingSafeEqualString } from './_shared/secrets.ts'
 
 const MAX_ATTEMPTS = Number(Deno.env.get('MAX_TRANSLATION_ATTEMPTS') ?? '3')
 const MAX_JOBS_PER_RUN = Number(Deno.env.get('MAX_JOBS_PER_RUN') ?? '20')
@@ -164,7 +165,7 @@ async function authenticate(
 ): Promise<{ authorized: boolean; status?: number; reason?: string }> {
   const webhookSecret = Deno.env.get('WEBHOOK_SECRET')
   const headerSecret = req.headers.get('x-supabase-webhook-secret')
-  if (webhookSecret && headerSecret && headerSecret === webhookSecret) {
+  if (timingSafeEqualString(headerSecret, webhookSecret)) {
     return { authorized: true }
   }
 
