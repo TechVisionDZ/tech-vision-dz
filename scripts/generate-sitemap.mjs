@@ -18,10 +18,12 @@
 //
 // Dynamic content is appended at build time from Supabase using the public,
 // publishable (anon) key only — never the service-role secret. The dynamic
-// phase is fail-open: if credentials are missing or any query fails, the
-// script logs a warning and writes the static-only sitemap, so `npm run
-// sitemap` and `npm run build` can never fail because the data source is
-// unavailable.
+// phase is fail-safe: if credentials are missing or any query fails, an
+// existing sitemap is preserved untouched (so an offline build can never
+// replace thousands of real URLs with a tiny static-only file). Only when no
+// usable sitemap exists yet does the script write a static-only bootstrap, so
+// `npm run sitemap` and `npm run build` can never fail because the data source
+// is unavailable.
 //
 // Usage:
 //   npm run sitemap
@@ -41,11 +43,11 @@ const OUT = join(ROOT, 'public', 'sitemap.xml')
 const PRODUCTION_ORIGIN = 'https://techvisiondz.com'
 
 // Languages. The source language is ALGERIAN DARIJA ('arq'); 'ar' is Modern
-// Standard Arabic, 'en' English, 'fr' French. Only columns/rows in a
-// 'completed' translation status are eligible for sitemap URLs and hreflang
-// alternates.
+// Standard Arabic, 'en' English, 'fr' French and 'ru' Russian. Only
+// columns/rows in a 'completed' translation status are eligible for sitemap
+// URLs and hreflang alternates.
 const SOURCE_LANGUAGE = 'arq'
-const SEO_LANGUAGE = { arq: 'ar-DZ', ar: 'ar', en: 'en', fr: 'fr' }
+const SEO_LANGUAGE = { arq: 'ar-DZ', ar: 'ar', en: 'en', fr: 'fr', ru: 'ru' }
 
 // DB codes are internal. hreflang requires valid ISO 639-1 (+ optional region);
 // 'arq' maps to 'ar-DZ'. Returns null for any language we do not emit.
@@ -102,6 +104,7 @@ const STATIC_ROUTES = [
   { path: '/news', changefreq: 'daily', priority: '0.9' },
   { path: '/about', changefreq: 'monthly', priority: '0.5' },
   { path: '/contact', changefreq: 'monthly', priority: '0.5' },
+  { path: '/sources', changefreq: 'monthly', priority: '0.5' },
   { path: '/app', changefreq: 'monthly', priority: '0.5' },
   { path: '/app/privacy', changefreq: 'yearly', priority: '0.3' },
   // NOOR is a separate Android app. These canonical paths are intentionally
@@ -197,9 +200,62 @@ function compareSlugs(a, b) {
   return 0
 }
 
+// ---- last-known-good protection -------------------------------------------
+
+// Reads the current on-disk sitemap. Returns null when it does not exist or
+// cannot be read; the caller treats that as "nothing to protect".
+function readExistingSitemap() {
+  if (!existsSync(OUT)) return null
+  try {
+    return readFileSync(OUT, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+// A complete last-known-good sitemap must have a substantial volume of URLs (>= 500)
+// and contain article paths. A sitemap containing only static routes or a few article URLs
+// does not qualify as a complete last-known-good sitemap.
+export function isUsableSitemap(content) {
+  if (typeof content !== 'string' || content.length === 0) return false
+  if (!content.includes('<urlset')) return false
+  if (!/<loc>\s*https?:\/\/[^<\s]+\s*<\/loc>/.test(content)) return false
+  const urlCount = countSitemapUrls(content)
+  const hasArticles = content.includes('/article/')
+  return urlCount >= 500 && hasArticles
+}
+
+function countSitemapUrls(content) {
+  if (typeof content !== 'string') return 0
+  return (content.match(/<loc>/g) ?? []).length
+}
+
+// Decides whether the generator may write the sitemap. When Supabase content
+// is unavailable, an existing usable sitemap is preserved (write = false).
+// If Supabase content is available but generatedCount is suspiciously small (e.g. < 500
+// or < 80% of existing) while an existing usable sitemap has >= 500 URLs, treat as an
+// incomplete/partial fetch and preserve the existing sitemap.
+export function decideSitemapWrite({ dynamicAvailable, generatedCount = 0, existingContent }) {
+  const existingUsable = isUsableSitemap(existingContent)
+  const existingUrlCount = countSitemapUrls(existingContent)
+
+  if (dynamicAvailable) {
+    if (existingUsable && existingUrlCount >= 500 && (generatedCount < 500 || generatedCount < existingUrlCount * 0.8)) {
+      return { write: false, bootstrap: false, preserve: true }
+    }
+    return { write: true, bootstrap: false, preserve: false }
+  }
+
+  if (existingUsable) {
+    return { write: false, bootstrap: false, preserve: true }
+  }
+
+  return { write: true, bootstrap: true, preserve: false }
+}
+
 // Fetches dynamic public content from Supabase using the publishable (anon)
 // key and builds the sitemap routes for it:
-//   - /article/<slug>/ + /ar|en|fr/article/<slug>/   completed translations of
+//   - /article/<slug>/ + /ar|en|fr|ru/article/<slug>/ completed translations of
 //                                                     published articles (slash
 //                                                     form)
 //   - /category/<slug>       active categories that have >= 1 published article
@@ -385,10 +441,13 @@ async function main() {
   const routes = [...STATIC_ROUTES]
   const seenPaths = new Set(routes.map((route) => route.path))
   let counts = null
+  let dynamicAvailable = false
+  let failureReason = null
 
   try {
     const dynamic = await loadDynamicRoutes()
     if (dynamic) {
+      dynamicAvailable = true
       // Deduplicate against static routes and within the dynamic set.
       for (const route of dynamic.routes) {
         if (seenPaths.has(route.path)) continue
@@ -397,16 +456,35 @@ async function main() {
       }
       counts = dynamic.counts
     } else {
-      console.warn(
-        '[sitemap] Supabase credentials (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY) ' +
-          'missing; generating static-only sitemap.',
-      )
+      failureReason =
+        'Supabase credentials (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY) missing'
     }
   } catch (error) {
+    failureReason = error?.message
+      ? `Supabase dynamic content unavailable: ${error.message}`
+      : 'Supabase dynamic content unavailable'
+  }
+
+  const existingContent = readExistingSitemap()
+  const decision = decideSitemapWrite({
+    dynamicAvailable,
+    generatedCount: routes.length,
+    existingContent,
+  })
+
+  if (!decision.write) {
     console.warn(
-      '[sitemap] Supabase dynamic content unavailable; generating static-only sitemap.',
+      `[sitemap] ${failureReason}; preserving the last known-good sitemap ` +
+        `at ${OUT} (${countSitemapUrls(existingContent)} URL(s)).`,
     )
-    if (error?.message) console.warn(`[sitemap] ${error.message}`)
+    return
+  }
+
+  if (decision.bootstrap) {
+    console.warn(
+      `[sitemap] ${failureReason} and no usable existing sitemap; ` +
+        'writing a static-only bootstrap sitemap.',
+    )
   }
 
   const dynamicSummary =

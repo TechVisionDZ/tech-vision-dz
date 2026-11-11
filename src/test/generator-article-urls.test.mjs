@@ -16,6 +16,7 @@ describe('build-time article URL generation (trailing-slash)', () => {
     expect(ogArticlePath('en', 'my-slug')).toBe('/en/article/my-slug/')
     expect(ogArticlePath('ar', 'my-slug')).toBe('/ar/article/my-slug/')
     expect(ogArticlePath('fr', 'my-slug')).toBe('/fr/article/my-slug/')
+    expect(ogArticlePath('ru', 'my-slug')).toBe('/ru/article/my-slug/')
     expect(ogArticlePath('arq', 'my-slug')).not.toBe('/article/my-slug')
   })
 
@@ -23,6 +24,7 @@ describe('build-time article URL generation (trailing-slash)', () => {
     expect(sitemapArticlePath('arq', 'my-slug')).toBe('/article/my-slug/')
     expect(sitemapArticlePath('en', 'my-slug')).toBe('/en/article/my-slug/')
     expect(sitemapArticlePath('ar', 'my-slug')).toBe('/ar/article/my-slug/')
+    expect(sitemapArticlePath('ru', 'my-slug')).toBe('/ru/article/my-slug/')
     expect(sitemapArticlePath('arq', 'my-slug')).not.toBe('/article/my-slug')
   })
 
@@ -32,6 +34,7 @@ describe('build-time article URL generation (trailing-slash)', () => {
       alternates: [
         { hreflang: 'ar-DZ', href: `${ORIGIN}/article/test-slug/` },
         { hreflang: 'en', href: `${ORIGIN}/en/article/test-slug/` },
+        { hreflang: 'ru', href: `${ORIGIN}/ru/article/test-slug/` },
       ],
       xDefault: `${ORIGIN}/article/test-slug/`,
       description: 'desc',
@@ -52,6 +55,9 @@ describe('build-time article URL generation (trailing-slash)', () => {
       `hreflang="en" href="${ORIGIN}/en/article/test-slug/"`,
     )
     expect(html).toContain(
+      `hreflang="ru" href="${ORIGIN}/ru/article/test-slug/"`,
+    )
+    expect(html).toContain(
       `hreflang="x-default" href="${ORIGIN}/article/test-slug/"`,
     )
     expect(html).not.toContain(`${ORIGIN}/article/test-slug"`)
@@ -66,12 +72,16 @@ describe('build-time article URL generation (trailing-slash)', () => {
         alternates: [
           { hreflang: 'ar-DZ', path: '/article/slug/' },
           { hreflang: 'en', path: '/en/article/slug/' },
+          { hreflang: 'ru', path: '/ru/article/slug/' },
         ],
       },
     ])
     expect(xml).toContain(`<loc>${ORIGIN}/article/slug/</loc>`)
     expect(xml).toContain(
       `hreflang="en" href="${ORIGIN}/en/article/slug/"`,
+    )
+    expect(xml).toContain(
+      `hreflang="ru" href="${ORIGIN}/ru/article/slug/"`,
     )
     expect(xml).not.toContain(`${ORIGIN}/article/slug</loc>`)
   })

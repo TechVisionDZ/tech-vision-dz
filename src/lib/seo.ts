@@ -3,7 +3,8 @@
 // real, public data are populated — nothing is fabricated.
 
 import type { JsonLd } from './usePageMeta'
-import { canonicalUrl } from './origin'
+import { articleLanguagePath, canonicalUrl } from './origin'
+import { DEFAULT_LANGUAGE, type LanguageCode } from './locale'
 import type { Article, Author, Category } from '../types'
 
 // ---------------------------------------------------------------------------
@@ -237,13 +238,23 @@ export function categoryBreadcrumb(category: Category): JsonLd {
   ])
 }
 
-export function articleBreadcrumb(article: Article, category: Category): JsonLd {
+// `languageCode` must be the language actually rendered: a translation's slug
+// only exists under its language prefix, so the unprefixed path would point at
+// a URL that 404s in the breadcrumb trail.
+export function articleBreadcrumb(
+  article: Article,
+  category: Category,
+  languageCode: LanguageCode = DEFAULT_LANGUAGE,
+): JsonLd {
   const items: BreadcrumbItem[] = [
     { name: 'الرئيسية', path: '/' },
   ]
   if (category.slug) {
     items.push({ name: category.name, path: `/category/${category.slug}` })
   }
-  items.push({ name: article.title, path: `/article/${article.slug}/` })
+  items.push({
+    name: article.title,
+    path: articleLanguagePath(languageCode, article.slug),
+  })
   return breadcrumbSchema(items)
 }

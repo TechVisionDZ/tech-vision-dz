@@ -46,7 +46,7 @@ describe('SourcesPage', () => {
     expect(
       document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toMatch(/\/sources$/)
-    expect(document.documentElement.lang).toBe('ar-DZ')
+    expect(document.documentElement.lang).toBe('ar')
     expect(document.documentElement.dir).toBe('rtl')
   })
 

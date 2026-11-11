@@ -1,8 +1,34 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
-    <script src="https://5gvci.com/act/files/tag.min.js?z=12063398" data-cfasync="false" async></script>
     <meta charset="UTF-8" />
+    <!--
+      Pre-paint theme bootstrap. Runs before the stylesheets are parsed so a
+      visitor who chose (or whose system prefers) the light theme never sees a
+      flash of the dark default, which is what happened when data-theme was only
+      applied inside React after hydration.
+
+      This is an inline classic script, which the production CSP allows through
+      the matching sha256 hash in public/_headers (script-src has no
+      'unsafe-inline'). src/test/csp-security.test.ts recomputes the hash from
+      this file, so editing the script without updating the CSP fails the suite.
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('theme');
+          var theme =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (error) {
+          // Storage or matchMedia unavailable: the CSS dark default still applies.
+        }
+      })();
+    </script>
     <link
       id="site-favicon"
       rel="icon"
@@ -41,8 +67,25 @@
       href="/apple-touch-icon.png"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Typography is self-hosted from /fonts (see src/fonts.css): the two
+         text faces below are what body copy and Latin/UI text resolve to on
+         most pages, so preloading them removes the request discovery delay
+         without adding any third-party connection. `crossorigin` is required
+         for font fetches even when they are same-origin. -->
+    <link
+      rel="preload"
+      href="/fonts/plex-arabic-400-arabic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/plex-arabic-400-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <!-- Article covers, gallery images, avatars and uploaded media are served
          straight from Supabase Storage, so open the TLS/DNS connection early.
          `crossorigin` matches the credential mode used by the image/video
@@ -51,10 +94,6 @@
       rel="preconnect"
       href="https://cjkfpnblatwnuqfwabwm.supabase.co"
       crossorigin
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
     />
     <title>TECH VISION DZ</title>
     <!--
@@ -80,9 +119,17 @@
     <meta
       data-seo="1"
       property="og:image"
-      content="https://techvisiondz.com/favicon.png"
+      content="https://techvisiondz.com/images/logo.png"
     />
-    <meta data-seo="1" name="twitter:card" content="summary" />
+    <meta data-seo="1" property="og:image:type" content="image/png" />
+    <meta data-seo="1" property="og:image:width" content="1023" />
+    <meta data-seo="1" property="og:image:height" content="522" />
+    <meta data-seo="1" property="og:image:alt" content="TECH VISION DZ" />
+    <meta
+      data-seo="1"
+      name="twitter:card"
+      content="summary_large_image"
+    />
     <meta data-seo="1" name="twitter:title" content="TECH VISION DZ" />
     <meta
       data-seo="1"
@@ -92,15 +139,10 @@
     <meta
       data-seo="1"
       name="twitter:image"
-      content="https://techvisiondz.com/favicon.png"
+      content="https://techvisiondz.com/images/logo.png"
     />
-    <!-- Microsoft Clarity. Loaded as a plain external script instead of the inline
-         loader so it satisfies the production CSP `script-src` without
-         'unsafe-inline' (see public/_headers). This tag file is itself the
-         minified loader, and it pulls https://scripts.clarity.ms/*/clarity.js. -->
-    <script async src="https://www.clarity.ms/tag/yq2wgxs42l"></script>
   </head>
-  <body>
+  <body dir="rtl">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

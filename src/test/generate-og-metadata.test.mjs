@@ -48,6 +48,20 @@ function makeRow({ videoUrl = null, media = [] } = {}) {
   }
 }
 
+function withRussianTranslation(row) {
+  row.article_translations.push({
+    language_code: 'ru',
+    status: 'completed',
+    title: 'Русский заголовок',
+    slug: 'russkiy-zagolovok',
+    excerpt: 'Краткое описание статьи',
+    body: 'Текст статьи',
+    seo_title: '',
+    meta_description: '',
+  })
+  return row
+}
+
 function coverMedia(storagePath = 'covers/a.jpg') {
   return [
     {
@@ -198,6 +212,39 @@ describe('buildMetadata canonical / metadata', () => {
     )
     const html = buildSeoBlock(meta)
     expect(html).not.toContain('property="og:video"')
+  })
+
+  it('prerenders Russian metadata with ru locale, LTR and a /ru/ URL', () => {
+    const meta = buildMetadata(
+      withRussianTranslation(makeRow({ media: coverMedia() })),
+      'ru',
+      ORIGIN,
+      fakeSupabase(),
+    )
+
+    expect(meta.ok).toBe(true)
+    expect(meta.languageCode).toBe('ru')
+    expect(meta.ogLocale).toBe('ru_RU')
+    expect(meta.htmlLang).toBe('ru')
+    expect(meta.htmlDir).toBe('ltr')
+    expect(meta.pageUrl).toBe(`${ORIGIN}/ru/article/russkiy-zagolovok/`)
+    expect(meta.storageDir).toBe('/ru/article/russkiy-zagolovok/')
+    // Canonical and og:url always stay on the source (Darija) URL.
+    expect(meta.canonical).toBe(`${ORIGIN}/article/slug-1/`)
+    expect(meta.alternates).toEqual(
+      expect.arrayContaining([
+        {
+          hreflang: 'ru',
+          href: `${ORIGIN}/ru/article/russkiy-zagolovok/`,
+        },
+      ]),
+    )
+
+    const html = buildSeoBlock(meta)
+    expect(html).toContain('property="og:locale" content="ru_RU"')
+    expect(html).toContain(
+      `hreflang="ru" href="${ORIGIN}/ru/article/russkiy-zagolovok/"`,
+    )
   })
 })
 

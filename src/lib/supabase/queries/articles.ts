@@ -453,6 +453,14 @@ export interface PublishedArticlesPageResult {
   total: number
 }
 
+// PostgREST answers 416 / PGRST103 when the requested offset is past the last
+// row (a deep ?page= link, or a page whose articles were unpublished).
+function isRangeNotSatisfiable(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const { code, status } = error as { code?: string; status?: number }
+  return code === 'PGRST103' || status === 416
+}
+
 // Paginated variant of getPublishedArticles. `page` is 1-based. Uses
 // PostgREST range + count('exact') so one round-trip returns both the page and
 // the total count needed for the pagination control. The rows feed ArticleCard
@@ -477,7 +485,22 @@ export async function getPublishedArticlesPage(
     .range(from, to)
 
   if (error) {
-    throw error
+    if (!isRangeNotSatisfiable(error)) {
+      throw error
+    }
+    // The row page is unsatisfiable, but callers still need the total to clamp
+    // the page number. Ask for the same filtered set with `head`, which
+    // returns the count only (and no body).
+    const { count: total, error: countError } = await supabase
+      .from('articles')
+      .select(articleCardSelect, { count: 'exact', head: true })
+      .eq('status', 'published')
+      .eq('article_translations.status', 'completed')
+      .eq('article_translations.language_code', languageCode)
+    if (countError) {
+      throw countError
+    }
+    return { items: [], total: total ?? 0 }
   }
 
   const rows = (data ?? []) as unknown as ArticleCardRowWithRelations[]
@@ -963,19 +986,6 @@ export async function searchPublishedArticles(
   return {
     items,
     total: typeof payload.total === 'number' ? payload.total : items.length,
-  }
-}
-
-export async function incrementArticleViews(
-  articleId: string,
-  visitorId?: string,
-): Promise<void> {
-  const { error } = await supabase.rpc('increment_article_views', {
-    p_article_id: articleId,
-    p_visitor_id: visitorId ?? '',
-  })
-  if (error) {
-    throw error
   }
 }
 

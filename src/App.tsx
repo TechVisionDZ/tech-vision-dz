@@ -4,8 +4,8 @@ import { PublicLayout } from './layouts/PublicLayout'
 import { AuthProvider } from './lib/AuthProvider'
 import { SavedArticlesProvider } from './lib/SavedArticlesProvider'
 import { RequireAdmin } from './admin/components/RequireAdmin'
-import { AdminLayout } from './admin/components/AdminLayout'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { RouterA11y } from './components/RouterA11y'
 import { isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from './lib/supabase/client'
 
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
@@ -120,6 +120,9 @@ const AdminAuditLogPage = lazy(() =>
 const AdminUsersPage = lazy(() =>
   import('./admin/pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })),
 )
+const AdminShell = lazy(() =>
+  import('./admin/AdminShell').then((m) => ({ default: m.AdminShell })),
+)
 const AdminSettingsPage = lazy(() =>
   import('./admin/pages/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })),
 )
@@ -179,6 +182,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <RouterA11y />
       <AuthProvider>
         <SavedArticlesProvider>
         <ErrorBoundary>
@@ -225,7 +229,7 @@ function App() {
 
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/admin" element={<RequireAdmin />}>
-              <Route element={<AdminLayout />}>
+              <Route element={<AdminShell />}>
                 <Route index element={<AdminDashboardPage />} />
                 <Route path="articles" element={<AdminArticlesPage />} />
                 <Route path="articles/new" element={<AdminArticleEditorPage />} />

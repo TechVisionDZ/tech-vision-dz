@@ -78,6 +78,16 @@ describe('article SEO URLs (trailing-slash)', () => {
     expect(articleItem!.item.endsWith('/article/test-article')).toBe(false)
   })
 
+  it('articleBreadcrumb follows the rendered language for translated slugs', () => {
+    const jsonLd = articleBreadcrumb(minimalArticle(), { ...CATEGORY }, 'en')
+    const items = (jsonLd.itemListElement ?? []) as {
+      name: string
+      item: string
+    }[]
+    const articleItem = items.find((i) => i.name === 'Test Article')
+    expect(articleItem!.item.endsWith('/en/article/test-article/')).toBe(true)
+  })
+
   it('categoryBreadcrumb does not emit a trailing slash on category URLs', () => {
     const jsonLd = categoryBreadcrumb({ ...CATEGORY })
     const items = (jsonLd.itemListElement ?? []) as {

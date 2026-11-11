@@ -3,7 +3,6 @@ import { useSite } from './site'
 import { absoluteUrl, getSiteOrigin } from './origin'
 import {
   DEFAULT_LANGUAGE,
-  htmlDir,
   htmlLang,
   ogLocaleCode,
   type LanguageCode,
@@ -39,7 +38,17 @@ interface PageMeta {
   alternates?: LanguageAlternate[]
 }
 
-const DEFAULT_OG_IMAGE = '/favicon.png'
+// Static routes are not prerendered, so their social card is whatever this
+// module writes (plus the index.html baseline). The 1023x522 wordmark reads far
+// better than the 512px favicon that used to be the fallback. Article pages keep
+// the favicon fallback so the runtime head stays byte-consistent with the
+// build-time prerenderer (scripts/generate-og.mjs) for coverless articles.
+const DEFAULT_OG_IMAGE = '/images/logo.png'
+const DEFAULT_OG_IMAGE_WIDTH = '1023'
+const DEFAULT_OG_IMAGE_HEIGHT = '522'
+const ARTICLE_FALLBACK_OG_IMAGE = '/favicon.png'
+const ARTICLE_FALLBACK_OG_IMAGE_WIDTH = '512'
+const ARTICLE_FALLBACK_OG_IMAGE_HEIGHT = '512'
 const NOINDEX_ROBOTS = 'noindex,follow'
 
 async function removeManagedSeo(head: HTMLHeadElement): Promise<void> {
@@ -133,17 +142,28 @@ export function usePageMeta(meta: PageMeta): void {
     const lang = meta.languageCode ?? DEFAULT_LANGUAGE
     const description = meta.description ? meta.description : siteDescription
     const title = meta.title || siteName
-    const ogImage = absoluteUrl(meta.ogImage || DEFAULT_OG_IMAGE)
     const ogType = meta.ogType || 'website'
-    const twitterCard = meta.twitterCard || 'summary'
+    const isArticle = ogType === 'article'
+    // An explicit ogImage (an article cover) is always used as-is; the fallbacks
+    // differ only so article heads match the prerendered HTML exactly.
+    const usesDefaultImage = !meta.ogImage
+    const ogImage = absoluteUrl(
+      meta.ogImage ||
+        (isArticle ? ARTICLE_FALLBACK_OG_IMAGE : DEFAULT_OG_IMAGE),
+    )
+    const twitterCard = meta.twitterCard || 'summary_large_image'
     const noIndex = meta.robots === NOINDEX_ROBOTS
 
     const pageUrl = meta.canonicalPath
       ? `${origin}${meta.canonicalPath}`
       : origin + (window.location?.pathname || '')
 
-    document.documentElement.lang = htmlLang(lang)
-    document.documentElement.dir = htmlDir(lang)
+    // The document shell is the Arabic site chrome, which keeps its RTL layout
+    // on every language route. Locale-specific content marks itself with its
+    // own lang/dir (see ArticleView, legal pages) instead of flipping the whole
+    // document, which used to mirror the header/footer on /en and /fr pages.
+    document.documentElement.lang = 'ar'
+    document.documentElement.dir = 'rtl'
 
     upsertTag(head, 'name', 'description', description)
     upsertTag(head, 'property', 'og:type', ogType)
@@ -153,6 +173,22 @@ export function usePageMeta(meta: PageMeta): void {
     upsertTag(head, 'property', 'og:description', description)
     upsertTag(head, 'property', 'og:url', pageUrl)
     upsertTag(head, 'property', 'og:image', ogImage)
+    upsertTag(head, 'property', 'og:image:alt', title)
+    if (usesDefaultImage) {
+      upsertTag(head, 'property', 'og:image:type', 'image/png')
+      upsertTag(
+        head,
+        'property',
+        'og:image:width',
+        isArticle ? ARTICLE_FALLBACK_OG_IMAGE_WIDTH : DEFAULT_OG_IMAGE_WIDTH,
+      )
+      upsertTag(
+        head,
+        'property',
+        'og:image:height',
+        isArticle ? ARTICLE_FALLBACK_OG_IMAGE_HEIGHT : DEFAULT_OG_IMAGE_HEIGHT,
+      )
+    }
 
     upsertTag(head, 'name', 'twitter:card', twitterCard)
     upsertTag(head, 'name', 'twitter:title', title)

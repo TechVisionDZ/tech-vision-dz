@@ -75,16 +75,25 @@ function makeAuthState(): AuthState {
   }
 }
 
-function renderArticleRoute() {
+function renderArticleRoute(entry = '/article/my-article') {
   return render(
-    <MemoryRouter initialEntries={['/article/my-article']}>
+    <MemoryRouter initialEntries={[entry]}>
       <AuthContext.Provider value={makeAuthState()}>
         <Routes>
           <Route path="/article/:slug" element={<ArticlePage />} />
+          <Route path="/:lang/article/:slug" element={<ArticlePage />} />
           <Route path="/404" element={<div>not found</div>} />
         </Routes>
       </AuthContext.Provider>
     </MemoryRouter>,
+  )
+}
+
+function readCanonical(): string | null {
+  return (
+    document.head
+      .querySelector('link[rel="canonical"]')
+      ?.getAttribute('href') ?? null
   )
 }
 
@@ -186,6 +195,42 @@ describe('ArticlePage SEO metadata wiring', () => {
     expect(readMeta('name', 'description')).toBe(
       'الفقرة الأولى والفقرة الثانية',
     )
+  })
+
+  it('keeps the prerenderer-compatible favicon fallback for a coverless article', async () => {
+    bySlugMock.mockResolvedValue(BASE_DOC)
+    renderArticleRoute()
+
+    await waitForArticleHead()
+    // scripts/generate-og.mjs serves the same fallback into the static HTML for
+    // an article without a cover; the runtime head must not contradict it.
+    expect(readMeta('property', 'og:image')).toMatch(/\/favicon\.png$/)
+    expect(readMeta('property', 'og:image:width')).toBe('512')
+    expect(readMeta('name', 'twitter:card')).toBe('summary_large_image')
+  })
+
+  // Regression: every translation used to canonicalise to the Darija source
+  // while also listing itself as an hreflang alternate, which told search
+  // engines the translation was a duplicate and kept /en|/fr|/ru out of the
+  // index. Each language page must canonicalise to itself.
+  it('canonicalises the source article to its own URL', async () => {
+    bySlugMock.mockResolvedValue(BASE_DOC)
+    renderArticleRoute()
+
+    await waitForArticleHead()
+    expect(readCanonical()).toMatch(/\/article\/my-article\/$/)
+  })
+
+  it('canonicalises a translated article to its own language URL', async () => {
+    alternatesMock.mockResolvedValue([
+      { languageCode: 'arq', slug: 'source-article' },
+      { languageCode: 'en', slug: 'my-article' },
+    ])
+    bySlugMock.mockResolvedValue(BASE_DOC)
+    renderArticleRoute('/en/article/my-article')
+
+    await waitForArticleHead()
+    expect(readCanonical()).toMatch(/\/en\/article\/my-article\/$/)
   })
 
   it('falls back to the site description when meta, excerpt and body are all empty', async () => {

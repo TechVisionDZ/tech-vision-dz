@@ -66,21 +66,28 @@ export function articleUrl(slug: string): string {
   return articleLanguageUrl(DEFAULT_LANGUAGE, slug)
 }
 
-// Per-language article URL. The source language (Algerian Darija) keeps the
-// unprefixed canonical URL `/article/<slug>/`; every other language gets
-// `/ar|en|fr/article/<slug>/`. All article URLs use the trailing-slash form so
-// they match the prerendered page served directly by Workers assets; the
-// no-slash form remains a legacy alias handled by Cloudflare's
-// directory-index redirect.
+// Per-language article path (no origin). The source language (Algerian Darija)
+// keeps the unprefixed canonical URL `/article/<slug>/`; every other language
+// gets `/ar|en|fr|ru/article/<slug>/`. All article paths use the trailing-slash
+// form so they match the prerendered page served directly by Workers assets;
+// the no-slash form remains a legacy alias handled by Cloudflare's
+// directory-index redirect. Each language's page is self-canonical: the same
+// path produced here is what ArticlePage hands to usePageMeta.
+export function articleLanguagePath(
+  languageCode: LanguageCode,
+  slug: string,
+): string {
+  return languageCode === DEFAULT_LANGUAGE
+    ? `/article/${slug}/`
+    : `/${languageCode}/article/${slug}/`
+}
+
 export function articleLanguageUrl(
   languageCode: LanguageCode,
   slug: string,
 ): string {
   const origin = getSiteOrigin()
-  const path =
-    languageCode === DEFAULT_LANGUAGE
-      ? `/article/${slug}/`
-      : `/${languageCode}/article/${slug}/`
+  const path = articleLanguagePath(languageCode, slug)
   return origin ? `${origin}${path}` : path
 }
 

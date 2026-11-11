@@ -3,7 +3,7 @@
 //
 // The front-end is a static Vite SPA with no server, so the prerendered HTML is
 // served from the Workers assets directory index at the trailing-slash form
-// `/article/<slug>/` (and the per-language `/ar|en|fr/article/<slug>/` URLs);
+// `/article/<slug>/` (and the per-language `/ar|en|fr|ru/article/<slug>/` URLs);
 // the no-slash form `/article/<slug>` is the legacy alias that Cloudflare
 // redirects to the slash form. Social crawlers (Facebook, WhatsApp, X/Twitter,
 // LinkedIn, Telegram, Discord) read the served HTML before (or without)
@@ -86,11 +86,12 @@ const INDEX_FILE = join(DIST, 'index.html')
 const PRODUCTION_ORIGIN = 'https://techvisiondz.com'
 
 // Languages. Source content is Algerian Darija ('arq'); 'ar' Modern Standard
-// Arabic, 'en' English, 'fr' French. Only completed translations are emitted.
+// Arabic, 'en' English, 'fr' French and 'ru' Russian. Only completed
+// translations are emitted.
 const SOURCE_LANGUAGE = 'arq'
-const SEO_LANGUAGE = { arq: 'ar-DZ', ar: 'ar', en: 'en', fr: 'fr' }
-const OG_LOCALE = { arq: 'ar_DZ', ar: 'ar', en: 'en_US', fr: 'fr_FR' }
-const HTML_DIR = { arq: 'rtl', ar: 'rtl', en: 'ltr', fr: 'ltr' }
+const SEO_LANGUAGE = { arq: 'ar-DZ', ar: 'ar', en: 'en', fr: 'fr', ru: 'ru' }
+const OG_LOCALE = { arq: 'ar_DZ', ar: 'ar', en: 'en_US', fr: 'fr_FR', ru: 'ru_RU' }
+const HTML_DIR = { arq: 'rtl', ar: 'rtl', en: 'ltr', fr: 'ltr', ru: 'ltr' }
 const SITE_NAME = 'TECH VISION DZ'
 const FALLBACK_IMAGE_ORIGIN_PATH = '/favicon.png'
 const FALLBACK_IMAGE_WIDTH = 512
@@ -250,17 +251,36 @@ function pickDescription(translation) {
   )
 }
 
-// Fetches published articles and all their translation rows (each with its
-// completion status) plus cover media metadata, using only the publishable
-// (anon) key, mirroring the app's public queries and RLS. Any failure here is
-// raised to the caller for the fail-open fallback.
-async function loadPublishedArticles(config) {
-  const supabase = createClient(config.url, config.key)
+// Media roles the OG renderer actually reads:
+//   cover -> og:image plus the og:image:type/width/height triple
+//   video -> og:video metadata and the deterministic YouTube-thumbnail
+//            fallback used when an article has no usable cover
+// `role` is a plain column on article_media, so this is an ordinary filter with
+// no join hint and no inner-join semantics. RLS
+// (article_media_select_public, migration 0021) already restricts the result to
+// rows whose article is published, so no draft media is returned and no
+// article_id list has to be sent. The gallery / inline / download / attachment
+// rows are never read by this script, so they no longer cross the wire.
+const OG_MEDIA_ROLES = ['cover', 'video']
 
-  const { data, error } = await supabase
-    .from('articles')
-    .select(
-      `id,
+// Minimal article projection for the prerender. Every column below is consumed
+// by buildMetadata / pickDescription / pickTranslation / completedLanguages:
+//   id             -> cover.articleId, reported in the fallback warning
+//   published_at   -> article:published_time
+//   updated_at     -> article:modified_time
+//   video_url      -> og:video embed URL (articleEmbedUrl)
+//   language_code  -> translation matching + hreflang alternates
+//   status         -> only 'completed' translations are emitted
+//   slug           -> output directory, canonical, og:url, alternates
+//   title          -> og:title, <title> and the static <h1>
+//   seo_title      -> og:title override
+//   meta_description / excerpt / body -> pickDescription's preference chain
+// `body` is kept on purpose: it is the third pickDescription fallback, so
+// dropping it would change og:description for every article that has neither a
+// meta description nor an excerpt. Nothing else was ever needed here — the
+// author, category, tag, affiliate, download, software and video-column joins
+// were never part of this query.
+const ogArticleSelect = `id,
        published_at,
        updated_at,
        video_url,
@@ -273,27 +293,73 @@ async function loadPublishedArticles(config) {
          seo_title,
          meta_description,
          status
-       ),
-       article_media (
-         role,
-         media (
-           id,
-           type,
-           mime_type,
-           width,
-           height,
-           storage_path,
-           bucket
-         )
-       )`,
-    )
+       )`
+
+// Cover + video media only. `id` stays because the fallback warning reports the
+// cover media id; `mime_type`, `width`, `height`, `bucket` and `storage_path`
+// all feed emitted tags. `type` is not read anywhere in this script and has
+// been dropped.
+const ogMediaSelect = `article_id,
+       role,
+       media (
+         id,
+         mime_type,
+         width,
+         height,
+         storage_path,
+         bucket
+       )`
+
+// Fetches published articles and all their translation rows (each with its
+// completion status), then the cover/video media for those same published
+// articles, using only the publishable (anon) key and the existing public RLS.
+// Any failure here is raised to the caller for the fail-open fallback.
+//
+// This is exactly two fixed requests — never one per article. The media rows
+// are joined back onto each article in the same `{ role, media }` shape the
+// helpers below already expect, so coverMedia / videoMedia / resolveVideoMeta /
+// buildMetadata and every byte of generated output are unchanged.
+async function loadPublishedArticles(config) {
+  const supabase = createClient(config.url, config.key)
+
+  const { data, error } = await supabase
+    .from('articles')
+    .select(ogArticleSelect)
     .eq('status', 'published')
 
   if (error) {
     throw new Error(`articles query failed: ${error.message ?? 'unknown error'}`)
   }
 
-  return { supabase, rows: data ?? [] }
+  const { data: mediaRows, error: mediaError } = await supabase
+    .from('article_media')
+    .select(ogMediaSelect)
+    .in('role', OG_MEDIA_ROLES)
+
+  if (mediaError) {
+    throw new Error(
+      `article_media query failed: ${mediaError.message ?? 'unknown error'}`,
+    )
+  }
+
+  const mediaByArticle = new Map()
+  for (const link of mediaRows ?? []) {
+    const articleId = link?.article_id
+    if (!articleId) continue
+    const links = mediaByArticle.get(articleId)
+    if (links) {
+      links.push(link)
+    } else {
+      mediaByArticle.set(articleId, [link])
+    }
+  }
+
+  const rows = (data ?? []).map((row) => ({
+    ...row,
+    article_media: mediaByArticle.get(row.id) ?? [],
+  }))
+
+  return { supabase, rows }
 }
 
 function pickTranslation(row, code) {
