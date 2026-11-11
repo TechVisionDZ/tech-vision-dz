@@ -1,14 +1,32 @@
-// Country oracle Worker (Phase 2C). Minimal Single-Purpose Worker glue:
+// Country oracle + not-found status Worker.
 //
 //   * GET /country -> { "country": "DZ" | null } from request.cf.country only.
-//   * Everything else   -> env.ASSETS.fetch(request), the untouched Static
-//     Assets pipeline (SPA fallback, _headers, _redirects).
+//   * Every other request -> env.ASSETS.fetch(request), the static assets
+//     pipeline (SPA fallback, _headers, _redirects), with one exception:
+//     a page navigation to a path that cannot be an application route is
+//     returned with HTTP 404 instead of the 200 the SPA fallback would give it.
+//
+// Why the 404 gate exists
+//   `not_found_handling: single-page-application` serves index.html with status
+//   200 for any unmatched path, so /this-route-does-not-exist-12345 looked like
+//   a valid page to crawlers (a "soft 404") and polluted search results. The
+//   Worker runs first for page navigations (see run_worker_first in
+//   wrangler.jsonc; assets are excluded, so they stay asset-first and unbilled),
+//   keeps the SPA body so React still renders its NotFoundPage, and only
+//   rewrites the status.
+//
+// Why an allowlist rather than checking prerendered files
+//   Prerendered article pages and the SPA fallback both return text/html, so a
+//   response cannot tell us whether a URL is real. Article slugs also change
+//   between the 45-minute prerender deploys, so a file-existence check would
+//   404 freshly published articles. The route *shapes* below mirror
+//   src/App.tsx and are therefore stable.
 //
 // Privacy contract (enforced by tests):
-//   * reads ONLY request.cf.country — never request.headers, never an IP
-//     address (cf-connecting-ip / x-forwarded-for / real-ip), never the user
-//     agent or referrer, never serializes request.cf,
-//   * sets no cookies and returns only the two documented JSON shapes,
+//   * the /country path reads ONLY request.cf.country — never request.headers,
+//     never an IP address (cf-connecting-ip / x-forwarded-for / real-ip), never
+//     the user agent or referrer, never serializes request.cf,
+//   * sets no cookies and returns only the documented JSON shapes,
 //   * touches no database, contains no credentials and creates no identifiers.
 
 export interface CountryRequest extends Request {
@@ -29,6 +47,78 @@ export function normalizeCountryCode(value: unknown): string | null {
   return /^[A-Z]{2}$/.test(code) ? code : null
 }
 
+// Exact public routes from src/App.tsx. '/privacy' is the legacy client-side
+// redirect to '/privacy-policy'; '/404' is reachable directly.
+const EXACT_APP_PATHS = new Set([
+  '/',
+  '/news',
+  '/about',
+  '/contact',
+  '/sources',
+  '/app',
+  '/app/privacy',
+  '/Noor',
+  '/Noor/Privacy',
+  '/noor',
+  '/noor/privacy',
+  '/privacy',
+  '/privacy-policy',
+  '/terms',
+  '/copyright-policy',
+  '/search',
+  '/chat',
+  '/404',
+  '/newsletter/unsubscribe',
+  '/auth/login',
+  '/auth/register',
+  '/auth/forgot',
+  '/auth/mfa',
+  '/account/recover',
+  '/account',
+  '/admin',
+  '/admin/login',
+])
+
+// Dynamic route shapes. Trailing slashes are stripped before matching, so the
+// prerendered '/article/<slug>/' form and the legacy '/article/<slug>' alias
+// both hit here.
+const APP_PATH_PREFIXES = [
+  '/article/',
+  '/ar/article/',
+  '/en/article/',
+  '/fr/article/',
+  '/ru/article/',
+  '/category/',
+  '/author/',
+  '/tag/',
+  '/go/',
+  '/admin/',
+  '/auth/',
+  '/account/',
+  '/newsletter/',
+  '/app/',
+  '/Noor/',
+  '/noor/',
+]
+
+function normalizePath(pathname: string): string {
+  if (pathname.length <= 1) {
+    return pathname
+  }
+  const trimmed = pathname.replace(/\/+$/, '')
+  return trimmed.length > 0 ? trimmed : '/'
+}
+
+// True when the path can be handled by the client router. Anything else is a
+// URL the application has no route for, so the served shell must carry a 404.
+export function isKnownAppPath(pathname: string): boolean {
+  const path = normalizePath(pathname)
+  if (EXACT_APP_PATHS.has(path)) {
+    return true
+  }
+  return APP_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))
+}
+
 function countryResponse(country: string | null): Response {
   return new Response(JSON.stringify({ country }), {
     headers: {
@@ -39,18 +129,55 @@ function countryResponse(country: string | null): Response {
   })
 }
 
-export function handleCountryRequest(request: Request, env: AssetsEnv): Promise<Response> {
+function isCountryRequest(request: Request, url: URL): boolean {
+  return request.method === 'GET' && url.pathname === '/country'
+}
+
+function isHtmlResponse(response: Response): boolean {
+  const contentType = response.headers.get('content-type') ?? ''
+  return contentType.toLowerCase().includes('text/html')
+}
+
+// Serves the asset response unchanged, except for a page navigation the router
+// cannot resolve: the same SPA shell is returned with a 404 status so the URL is
+// not indexed as a valid page while React still renders the not-found view.
+async function assetResponse(
+  request: Request,
+  env: AssetsEnv,
+  url: URL,
+): Promise<Response> {
+  const response = await env.ASSETS.fetch(request)
+  const isNavigation = request.method === 'GET' || request.method === 'HEAD'
+  if (!isNavigation || !isHtmlResponse(response) || isKnownAppPath(url.pathname)) {
+    return response
+  }
+
+  const headers = new Headers(response.headers)
+  // The shell is normally revalidated; a 404 must never be cached as a page.
+  headers.set('cache-control', 'no-store')
+  headers.set('x-robots-tag', 'noindex')
+  return new Response(request.method === 'HEAD' ? null : response.body, {
+    status: 404,
+    statusText: 'Not Found',
+    headers,
+  })
+}
+
+export function handleRequest(
+  request: Request,
+  env: AssetsEnv,
+): Promise<Response> {
   const url = new URL(request.url)
-  if (request.method === 'GET' && url.pathname === '/country') {
+  if (isCountryRequest(request, url)) {
     const cf = (request as CountryRequest).cf
     return Promise.resolve(countryResponse(normalizeCountryCode(cf?.country)))
   }
-  return env.ASSETS.fetch(request)
+  return assetResponse(request, env, url)
 }
 
 const worker = {
   fetch: (request: Request, env: AssetsEnv): Promise<Response> =>
-    handleCountryRequest(request, env),
+    handleRequest(request, env),
 }
 
 export default worker

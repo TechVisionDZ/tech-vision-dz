@@ -7,6 +7,28 @@
 		"directory": "./dist/",
 		"binding": "ASSETS",
 		"not_found_handling": "single-page-application",
-		"run_worker_first": ["/country"]
+		// Page navigations go through src/worker.ts so a URL the router cannot
+		// resolve is answered with a real 404 instead of the SPA fallback's 200
+		// (a "soft 404"). The negative patterns keep static assets asset-first:
+		// they never invoke the Worker, so they stay free and unthrottled.
+		"run_worker_first": [
+			"/*",
+			"!/assets/*",
+			"!/images/*",
+			// Self-hosted fonts are static, immutable files like /assets — no
+			// route gate applies, so keep them asset-first instead of paying a
+			// Worker invocation per font request.
+			"!/fonts/*",
+			"!/_og/*",
+			"!/favicon*",
+			"!/apple-touch-icon.png",
+			"!/robots.txt",
+			"!/sitemap.xml",
+			"!/sources.json",
+			// No service worker is served any more. /sw.js deliberately falls
+			// through to the Worker so it answers a real 404 instead of the SPA
+			// shell, which also means a stale vendor tag cannot re-register it.
+			"!/*.html"
+		]
 	}
 }

@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -27,47 +28,51 @@ function parseDirective(name: string): string[] {
   return directive!.slice(name.length).trim().split(/\s+/)
 }
 
-describe('production CSP (public/_headers)', () => {
-  // Every third-party script origin the app actually loads, with the source
-  // file that loads it. Adding a new integration means adding it here too, so
-  // the origin is a reviewed decision rather than an unreviewed header edit.
-  // Asserted with `arrayContaining` on purpose: a positional `toEqual` on the
-  // whole array made this test fail whenever a legitimate integration was
-  // added without touching the test (which is how `https://bauval.org`
-  // shipped and left this suite red). Ordering is not a security property;
-  // presence, shape and the deny-lists below are.
-  const REQUIRED_SCRIPT_ORIGINS = [
-    // Microsoft Clarity tag loader (index.html) and the clarity.js bundle it
-    // injects.
-    'https://www.clarity.ms',
-    'https://scripts.clarity.ms',
-    // Adsterra native banner loader (src/components/AdsterraNativeBanner.tsx).
-    'https://bauval.org',
-    // Monetag Push Notifications tag (static in index.html, zone 12063398).
-    'https://5gvci.com',
-    // Monetag service-worker import target (public/sw.js -> importScripts).
-    'https://3nbf4.com',
-  ]
+// Origins of every advertising, analytics and push integration this project has
+// removed. They must never come back into the header: script-src with no
+// third-party origin is what turns a compromised vendor into a CSP violation
+// instead of running code.
+const REMOVED_VENDOR_ORIGINS = [
+  'https://www.clarity.ms',
+  'https://scripts.clarity.ms',
+  'https://i.clarity.ms',
+  'https://c.clarity.ms',
+  'https://5gvci.com',
+  'https://3nbf4.com',
+  'https://bauval.org',
+  'https://static.nresystems.com',
+  'https://cdn.storageimagedisplay.com',
+  'https://landings-cdn.adsterratech.com',
+]
 
-  it('keeps script-src anchored to self and allows the known script origins', () => {
+describe('production CSP (public/_headers)', () => {
+  it('anchors script-src to self plus the theme-bootstrap hash only', () => {
     const scriptSrc = parseDirective('script-src')
     expect(scriptSrc).toContain("'self'")
-    for (const origin of REQUIRED_SCRIPT_ORIGINS) {
-      expect(scriptSrc, `script-src must allow ${origin}`).toContain(origin)
+    for (const token of scriptSrc) {
+      const isKeyword = token.startsWith("'") && token.endsWith("'")
+      expect(
+        isKeyword,
+        `script-src must not allow a remote origin (found ${token})`,
+      ).toBe(true)
+    }
+    // Every keyword is either 'self' or the exact sha256 of the bootstrap.
+    expect(
+      scriptSrc.filter((token) => !token.startsWith("'sha256-")),
+    ).toEqual(["'self'"])
+  })
+
+  it('allows no advertising, analytics or push origin anywhere in the header', () => {
+    for (const origin of REMOVED_VENDOR_ORIGINS) {
+      expect(headersText).not.toContain(origin)
     }
   })
 
-  it('keeps the app origins and embed platforms out of script-src', () => {
+  it('does not weaken script-src with inline or eval keywords', () => {
     const scriptSrc = parseDirective('script-src')
     expect(scriptSrc).not.toContain("'unsafe-inline'")
     expect(scriptSrc).not.toContain("'unsafe-eval'")
     expect(scriptSrc).not.toContain("'strict-dynamic'")
-    for (const token of scriptSrc) {
-      // Either a CSP keyword ('self', 'nonce-...') or a single explicit https
-      // host. The anchor rejects wildcards and scheme-only sources such as
-      // `https:` or `https://*.clarity.ms`.
-      expect(token.startsWith("'") || /^https:\/\/[a-z0-9.-]+$/.test(token)).toBe(true)
-    }
   })
 
   it('pins default-src to self so an unknown directive cannot fall open', () => {
@@ -87,15 +92,14 @@ describe('production CSP (public/_headers)', () => {
     }
   })
 
-  it('keeps the YouTube thumbnail origin in img-src', () => {
-    expect(parseDirective('img-src')).toContain('https://img.youtube.com')
-  })
-
-  it('keeps the Adsterra referral banner image origin in img-src', () => {
-    // Static 300x250 referral banner (src/components/AdsterraReferralBanner.tsx).
-    expect(parseDirective('img-src')).toContain(
-      'https://landings-cdn.adsterratech.com',
-    )
+  it('keeps only first-party, Supabase and YouTube thumbnail image origins', () => {
+    const imgSrc = parseDirective('img-src')
+    expect(imgSrc).toEqual([
+      "'self'",
+      'data:',
+      'https://cjkfpnblatwnuqfwabwm.supabase.co',
+      'https://img.youtube.com',
+    ])
   })
 
   it('keeps the hardened security directives intact', () => {
@@ -107,15 +111,21 @@ describe('production CSP (public/_headers)', () => {
   })
 
   it('does not introduce broad Google or wildcard origins', () => {
-    expect(headersText).not.toMatch(/\*\.google\.com/)
-    expect(headersText).not.toMatch(/\*\.googlesyndication\.com/)
-    expect(headersText).not.toMatch(/\*\.doubleclick\.net/)
-    expect(headersText).not.toMatch(/\*\./)
+    const csp = cspValue()
+    expect(csp).not.toMatch(/\*\.google\.com/)
+    expect(csp).not.toMatch(/\*\.googlesyndication\.com/)
+    expect(csp).not.toMatch(/\*\.doubleclick\.net/)
+    // No scheme-wildcard or subdomain-wildcard origin may appear in the policy.
+    expect(csp).not.toMatch(/\*\./)
+    expect(csp).not.toMatch(/https:\*/)
   })
 
-  it('keeps the existing font and media origins required by the app', () => {
-    expect(parseDirective('style-src')).toContain('https://fonts.googleapis.com')
-    expect(parseDirective('font-src')).toContain('https://fonts.gstatic.com')
+  it('serves fonts and styles from this origin only', () => {
+    // Typography is self-hosted (src/fonts.css + public/fonts), so no external
+    // font or stylesheet origin may remain in the policy.
+    expect(parseDirective('font-src')).toEqual(["'self'"])
+    expect(parseDirective('style-src')).not.toContain('https://fonts.googleapis.com')
+    expect(cspValue()).not.toMatch(/fonts\.(googleapis|gstatic)\.com/)
     expect(parseDirective('media-src')).toContain('https://www.youtube.com')
   })
 
@@ -123,19 +133,42 @@ describe('production CSP (public/_headers)', () => {
     expect(parseDirective('style-src')).toContain("'unsafe-inline'")
   })
 
-  it('keeps the Supabase, prayer-times and Monetag origins in connect-src', () => {
-    const connectSrc = parseDirective('connect-src')
-    expect(connectSrc).toContain("'self'")
-    expect(connectSrc).toContain('https://cjkfpnblatwnuqfwabwm.supabase.co')
-    expect(connectSrc).toContain('https://api.aladhan.com')
-    // Monetag Push Notifications: the tag's own fetch() calls and the
-    // service-worker script's requests (public/sw.js).
-    expect(connectSrc).toContain('https://5gvci.com')
-    expect(connectSrc).toContain('https://3nbf4.com')
+  it('keeps connect-src limited to first-party, Supabase and prayer times', () => {
+    expect(parseDirective('connect-src')).toEqual([
+      "'self'",
+      'https://cjkfpnblatwnuqfwabwm.supabase.co',
+      'https://api.aladhan.com',
+    ])
+  })
+
+  it('authorizes the inline pre-paint theme bootstrap by exact hash', () => {
+    // index.html ships one inline classic script (the theme bootstrap) so the
+    // correct theme is applied before first paint. script-src has no
+    // 'unsafe-inline', so that script only runs if this hash matches its exact
+    // text content. Recomputing it here means editing the bootstrap without
+    // rotating the CSP hash fails CI instead of silently reintroducing the
+    // dark-to-light flash in production.
+    const inline = htmlText.match(/<script>([\s\S]*?)<\/script>/)
+    expect(inline, 'index.html must contain the inline theme bootstrap').not.toBeNull()
+    const hash = createHash('sha256').update(inline![1], 'utf8').digest('base64')
+    expect(parseDirective('script-src')).toContain(`'sha256-${hash}'`)
   })
 
   it('keeps CSP delivery header-only with no http-equiv CSP meta', () => {
     expect(htmlText).not.toMatch(/http-equiv\s*=\s*"Content-Security-Policy"/)
+  })
+
+  it('ships no external script tag in the HTML shell', () => {
+    // The shell may load exactly two scripts: the inline theme bootstrap (by
+    // hash) and the module entry point. Any third-party <script src="https://…">
+    // would need a script-src origin, and there is none.
+    const scriptTags = htmlText.match(/<script\b[^>]*>/g) ?? []
+    expect(scriptTags).toHaveLength(2)
+    const externalSources = Array.from(
+      htmlText.matchAll(/<script[^>]*\bsrc="([^"]+)"/g),
+      (match) => match[1],
+    )
+    expect(externalSources).toEqual(['/src/main.tsx'])
   })
 
   it('keeps previously rejected advertising and tracking origins blocked everywhere', () => {
@@ -153,34 +186,46 @@ describe('production CSP (public/_headers)', () => {
       }
     }
   })
+})
 
-  it('keeps third-party ad scripts and publisher identifiers out of index.html', () => {
-    // Exactly ONE approved push-notification tag may live in the HTML shell:
-    // Monetag's documented integration requires it directly below <head>
-    // (zone 12063398). Everything else stays banned: every other ad script,
-    // inline loader, legacy zone id, and vendor verification <meta>.
-    const approvedPushTag =
-      /<script[^>]*src="https:\/\/5gvci\.com\/act\/files\/tag\.min\.js\?z=12063398"[^>]*><\/script>/
-    expect(htmlText.match(new RegExp(approvedPushTag, 'g')) ?? []).toHaveLength(1)
-    const shellWithoutApprovedTag = htmlText.replace(approvedPushTag, '')
-    for (const pattern of [
-      /monetag/i,
-      /hilltop/i,
-      /shameful-farm/i,
-      /tag\.min\.js/i,
-      /dataset\.zone/,
-      /adsbygoogle/i,
-      /adsense/i,
-      /ca-pub-/i,
-      /pub-\d+/i,
-      /11865371/,
-      /11874276/,
-      /11928500/,
-      // Any 40-hex self-referential <meta> is a vendor site-verification tag
-      // (HilltopAds, Monetag, AdSense and others all use this shape).
-      /<meta\s+name="[a-f0-9]{40}"\s+content="[a-f0-9]{40}"/,
-    ]) {
-      expect(shellWithoutApprovedTag).not.toMatch(pattern)
+describe('hardened response headers (public/_headers)', () => {
+  it('denies plugin content, cross-domain policy files and notification prompts', () => {
+    expect(headersText).toContain('X-Permitted-Cross-Domain-Policies: none')
+    expect(headersText).toContain('X-Content-Type-Options: nosniff')
+    expect(headersText).toContain('X-Frame-Options: SAMEORIGIN')
+    expect(headersText).toMatch(/Permissions-Policy:.*notifications=\(\)/)
+    expect(headersText).toContain('Cross-Origin-Opener-Policy: same-origin')
+    expect(headersText).toContain('Cross-Origin-Resource-Policy: same-origin')
+    expect(headersText).toContain(
+      'Strict-Transport-Security: max-age=31536000; includeSubDomains',
+    )
+    expect(headersText).toContain(
+      'Referrer-Policy: strict-origin-when-cross-origin',
+    )
+  })
+
+  it('keeps hashed assets immutable and the HTML shell revalidated', () => {
+    expect(headersText).toMatch(
+      /\/assets\/\*[\s\S]*?Cache-Control: public, max-age=31536000, immutable/,
+    )
+    // The shell keeps a stable filename, so a cached copy would pin visitors to
+    // a stale bundle hash. Both the root and every .html path must revalidate.
+    expect(headersText).toMatch(
+      /\n\/\n\s+Cache-Control: public, max-age=0, must-revalidate/,
+    )
+    expect(headersText).toMatch(
+      /\n\/\*\.html\n\s+Cache-Control: public, max-age=0, must-revalidate/,
+    )
+  })
+
+  it('never lets an authenticated route be cached', () => {
+    // These client routes are served the SPA shell. A stored copy would pin a
+    // visitor to a stale bundle hash and survive sign-out on a shared device.
+    for (const route of ['/auth/*', '/account', '/account/*', '/admin', '/admin/*']) {
+      const escaped = route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      expect(headersText, `${route} must be no-store`).toMatch(
+        new RegExp(`\\n${escaped}\\n\\s+Cache-Control: no-store`),
+      )
     }
   })
 })

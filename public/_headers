@@ -1,9 +1,10 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.clarity.ms https://scripts.clarity.ms https://bauval.org https://5gvci.com https://3nbf4.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://cjkfpnblatwnuqfwabwm.supabase.co https://api.aladhan.com https://i.clarity.ms https://bauval.org https://5gvci.com https://3nbf4.com; img-src 'self' data: https://cjkfpnblatwnuqfwabwm.supabase.co https://img.youtube.com https://c.clarity.ms https://bauval.org https://static.nresystems.com https://cdn.storageimagedisplay.com https://landings-cdn.adsterratech.com; media-src 'self' https://cjkfpnblatwnuqfwabwm.supabase.co https://www.youtube.com; frame-src 'self' https://www.youtube.com https://www.facebook.com https://platform.twitter.com https://www.instagram.com https://www.tiktok.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-iwjIpPay9eVwXTGYjVql2ch3SWDAlfiB2yhS5McXPQE='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://cjkfpnblatwnuqfwabwm.supabase.co https://api.aladhan.com; img-src 'self' data: https://cjkfpnblatwnuqfwabwm.supabase.co https://img.youtube.com; media-src 'self' https://cjkfpnblatwnuqfwabwm.supabase.co https://www.youtube.com; frame-src 'self' https://www.youtube.com https://www.facebook.com https://platform.twitter.com https://www.instagram.com https://www.tiktok.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
+  X-Permitted-Cross-Domain-Policies: none
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), notifications=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
@@ -18,6 +19,45 @@
 # revalidated.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Self-hosted fonts. The filenames carry the family, weight and subset (e.g.
+# plex-arabic-400-arabic.woff2) and only change when the files themselves are
+# replaced, so a long cache is safe and keeps repeat visits from re-fetching
+# ~60 kB of glyph data.
+/fonts/*
+  Cache-Control: public, max-age=604800
+
+# Authenticated surfaces. These are client routes served by the SPA shell, and
+# none of them should ever be stored: a cached copy can pin a visitor to a
+# stale bundle hash, and on a shared device it would be handed back to whoever
+# uses the browser next. The shell holds no personal data, so this is about not
+# keeping a signed-in user's entry point around, not about hiding a response.
+/auth/*
+  Cache-Control: no-store
+
+/account
+  Cache-Control: no-store
+
+/account/*
+  Cache-Control: no-store
+
+/admin
+  Cache-Control: no-store
+
+/admin/*
+  Cache-Control: no-store
+
+# The app shell keeps a stable filename, so it must always revalidate: a
+# cached index.html would pin visitors to a stale bundle hash after a deploy.
+# This is explicit rather than left to the assets platform default.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
 
 # Public machine-consumable manifest generated at build time.
 # Keep revalidatable so updates propagate without long client caches.

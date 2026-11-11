@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import worker, { handleCountryRequest, normalizeCountryCode } from '../worker'
+import worker, {
+  handleRequest,
+  isKnownAppPath,
+  normalizeCountryCode,
+} from '../worker'
 
 import wranglerConfig from '../../wrangler.jsonc?raw'
 import publicLayoutSource from '../layouts/PublicLayout.tsx?raw'
@@ -19,11 +23,19 @@ function cfRequest(
 }
 
 function makeEnv() {
+  // Realistic content types: the not-found gate only rewrites HTML navigations,
+  // so non-HTML asset paths must look like assets here.
   const fetchMock = vi.fn(async (input: string | URL | Request) => {
     const url = input instanceof Request ? new URL(input.url) : new URL(input)
-    return new Response(`asset:${url.pathname}`, {
+    const path = url.pathname
+    const contentType = path.endsWith('.js')
+      ? 'application/javascript'
+      : path.endsWith('.txt') || path.endsWith('.xml')
+        ? 'text/plain'
+        : 'text/html'
+    return new Response(`asset:${path}`, {
       status: 200,
-      headers: { 'content-type': 'text/html' },
+      headers: { 'content-type': contentType },
     })
   })
   return { env: { ASSETS: { fetch: fetchMock } }, fetchMock }
@@ -58,7 +70,7 @@ describe('GET /country', () => {
     const { env, fetchMock } = makeEnv()
     const request = cfRequest('https://techvisiondz.com/country', { country: 'DZ' })
 
-    const response = await handleCountryRequest(request, env)
+    const response = await handleRequest(request, env)
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('application/json')
@@ -73,7 +85,7 @@ describe('GET /country', () => {
     const { env } = makeEnv()
     const request = cfRequest('https://techvisiondz.com/country', { country: 'dz' })
 
-    const response = await handleCountryRequest(request, env)
+    const response = await handleRequest(request, env)
 
     await expect(response.json()).resolves.toEqual({ country: 'DZ' })
   })
@@ -82,7 +94,7 @@ describe('GET /country', () => {
     const { env, fetchMock } = makeEnv()
     const request = cfRequest('https://techvisiondz.com/country', undefined)
 
-    const response = await handleCountryRequest(request, env)
+    const response = await handleRequest(request, env)
 
     await expect(response.json()).resolves.toEqual({ country: null })
     expect(fetchMock).not.toHaveBeenCalled()
@@ -93,7 +105,7 @@ describe('GET /country', () => {
       const { env } = makeEnv()
       const request = cfRequest('https://techvisiondz.com/country', { country })
 
-      const response = await handleCountryRequest(request, env)
+      const response = await handleRequest(request, env)
 
       await expect(response.json()).resolves.toEqual({ country: null })
     }
@@ -106,7 +118,7 @@ describe('GET /country', () => {
       { country: 'FR', region: 'NA', metroCode: 999, asOrganization: 'x' },
     )
 
-    const response = await handleCountryRequest(request, env)
+    const response = await handleRequest(request, env)
 
     const body = (await response.json()) as Record<string, unknown>
     expect(Object.keys(body)).toEqual(['country'])
@@ -130,16 +142,15 @@ describe('every other request is forwarded to the static assets', () => {
     '/assets/index-D8X.js',
     '/robots.txt',
     '/sitemap.xml',
-    '/country/',
   ])('forwards GET %s', async (pathname) => {
     const { env, fetchMock } = makeEnv()
     const request = cfRequest(`https://techvisiondz.com${pathname}`, undefined)
 
-    const response = await handleCountryRequest(request, env)
+    const response = await handleRequest(request, env)
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock).toHaveBeenCalledWith(request)
-    expect(response.headers.get('content-type')).toBe('text/html')
+    expect(response.status).toBe(200)
     await expect(response.text()).resolves.toBe(`asset:${pathname}`)
   })
 
@@ -149,10 +160,114 @@ describe('every other request is forwarded to the static assets', () => {
       method: 'POST',
     })
 
-    const response = await handleCountryRequest(request, env)
+    const response = await handleRequest(request, env)
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(response.headers.get('content-type')).toBe('text/html')
+  })
+})
+
+describe('not-found routing', () => {
+  it.each([
+    '/',
+    '/news',
+    '/article/some-slug/',
+    '/en/article/some-slug/',
+    '/ru/article/some-slug/',
+    '/category/tech',
+    '/author/amin',
+    '/tag/ai',
+    '/go/play-store',
+    '/go/d/app-apk',
+    '/admin/articles',
+    '/account/saved',
+    '/auth/login',
+    '/privacy',
+    '/Noor/Privacy',
+    '/newsletter/unsubscribe',
+  ])('recognises %s as an application route', (pathname) => {
+    expect(isKnownAppPath(pathname)).toBe(true)
+  })
+
+  it.each([
+    '/this-route-does-not-exist-12345',
+    '/wp-admin',
+    '/random/thing',
+    '/article',
+    '/en/article',
+    '/country/',
+    '/assets/index-D8X.js',
+    '/index.php',
+  ])('rejects %s as an application route', (pathname) => {
+    expect(isKnownAppPath(pathname)).toBe(false)
+  })
+
+  it('normalises trailing slashes before matching', () => {
+    expect(isKnownAppPath('/news/')).toBe(true)
+    expect(isKnownAppPath('/article/some-slug/')).toBe(true)
+    expect(isKnownAppPath('/nope/')).toBe(false)
+  })
+
+  it('returns a real 404 with the SPA shell for an unknown HTML navigation', async () => {
+    const { env, fetchMock } = makeEnv()
+    const request = cfRequest(
+      'https://techvisiondz.com/this-route-does-not-exist-12345',
+      undefined,
+    )
+
+    const response = await handleRequest(request, env)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(response.status).toBe(404)
+    expect(response.headers.get('x-robots-tag')).toBe('noindex')
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    // The body stays the app shell so React Router renders NotFoundPage.
+    expect(response.headers.get('content-type')).toBe('text/html')
+    await expect(response.text()).resolves.toBe(
+      'asset:/this-route-does-not-exist-12345',
+    )
+  })
+
+  it('keeps a known SPA route at 200 even though it is served by the fallback', async () => {
+    const { env } = makeEnv()
+    const response = await handleRequest(
+      cfRequest('https://techvisiondz.com/news', undefined),
+      env,
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-robots-tag')).toBeNull()
+  })
+
+  it('does not downgrade a prerendered article page', async () => {
+    const { env } = makeEnv()
+    const response = await handleRequest(
+      cfRequest('https://techvisiondz.com/article/some-slug/', undefined),
+      env,
+    )
+
+    expect(response.status).toBe(200)
+  })
+
+  it('never rewrites a non-HTML response to 404', async () => {
+    const { env } = makeEnv()
+    const response = await handleRequest(
+      cfRequest('https://techvisiondz.com/missing-asset.js', undefined),
+      env,
+    )
+
+    expect(response.status).toBe(200)
+  })
+
+  it('answers HEAD navigations with a 404 and no body', async () => {
+    const { env } = makeEnv()
+    const response = await handleRequest(
+      cfRequest('https://techvisiondz.com/nope', undefined, { method: 'HEAD' }),
+      env,
+    )
+
+    expect(response.status).toBe(404)
+    await expect(response.text()).resolves.toBe('')
   })
 })
 
@@ -170,21 +285,21 @@ describe('privacy contract', () => {
     const getSpy = vi.mocked(headers.get as unknown as ReturnType<typeof vi.fn>)
     getSpy.mockClear()
 
-    await handleCountryRequest(request, env)
+    await handleRequest(request, env)
 
     expect(getSpy).not.toHaveBeenCalled()
   })
 
   it('sets no cookie header on any response path', async () => {
     const { env } = makeEnv()
-    const countryResponse = await handleCountryRequest(
+    const countryResponse = await handleRequest(
       cfRequest('https://techvisiondz.com/country', { country: 'DZ' }),
       env,
     )
     expect(Array.from(countryResponse.headers.keys())).not.toContain('set-cookie')
     expect(countryResponse.headers.get('set-cookie')).toBeNull()
 
-    const assetResponse = await handleCountryRequest(
+    const assetResponse = await handleRequest(
       cfRequest('https://techvisiondz.com/news', undefined),
       env,
     )
@@ -210,13 +325,26 @@ describe('cloudflare worker config contract (source)', () => {
     expect(wranglerConfig).toContain('"not_found_handling": "single-page-application"')
   })
 
-  it('invokes the worker only for /country, not for every navigation', () => {
-    expect(wranglerConfig).toContain('"run_worker_first": ["/country"]')
+  // Broader than the original '/country'-only contract: the Worker must see page
+  // navigations to downgrade unknown routes to a real 404. Assets stay
+  // asset-first through negative patterns, so they never invoke (or bill) the
+  // Worker.
+  it('runs the worker for navigations while leaving static assets asset-first', () => {
     expect(wranglerConfig).not.toContain('"run_worker_first": true')
+    expect(wranglerConfig).toContain('"/*"')
+    expect(wranglerConfig).toContain('"!/assets/*"')
+    expect(wranglerConfig).toContain('"!/images/*"')
+    expect(wranglerConfig).toContain('"!/_og/*"')
+    // Self-hosted fonts are static files too: they must not cost a Worker
+    // invocation per request just because they live outside /assets.
+    expect(wranglerConfig).toContain('"!/fonts/*"')
   })
 
-  it('mounts the site-visit beacon only inside the public layout', () => {
-    expect(publicLayoutSource).toContain('SiteVisitBeacon')
+  it('mounts no tracking beacon anywhere in the shell', () => {
+    // The site-visit beacon and the /country lookup it used were removed in the
+    // Phase 9 hardening pass. The Worker keeps serving /country (it reads
+    // request.cf.country only and stores nothing), but no page calls it.
+    expect(publicLayoutSource).not.toContain('SiteVisitBeacon')
     expect(appSource).not.toContain('SiteVisitBeacon')
   })
 })
