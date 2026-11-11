@@ -19,16 +19,24 @@
   --color-border-strong: #263050;
   --color-text: #d0d6e4;
   --color-text-muted: #7d8aa4;
-  --color-text-faint: #505d78;
+  /* Was #505d78 (2.8:1 on surface-2). Tertiary text still has to pass AA. */
+  --color-text-faint: #76879f;
   --color-heading: #eef1f7;
 
   /* Brand — Electric Blue / Cyan / Teal */
   --color-primary: #0090ff;
   --color-primary-contrast: #ffffff;
-  --color-primary-hover: #33a5ff;
+  /* Solid brand fills that carry white text (5.57:1); --color-primary itself
+     is 3.26:1 with white and is kept for text, borders and focus rings. */
+  --color-primary-strong: #0066cc;
+  /* Filled hover state: white text needs the deeper shade (4.71:1). */
+  --color-primary-hover: #0073d9;
   --color-accent: #00d4aa;
   --color-accent-hover: #00b894;
-  --color-on-accent: #ffffff;
+  /* Accent fills stay bright, so their label is ink instead of white
+     (white on #00d4aa is 1.91:1). Gradient-filled labels use
+     --color-primary-contrast, which is AA on both stops. */
+  --color-on-accent: #04121f;
   --color-link: #38bdf8;
   --color-link-hover: #7dd3fc;
   --color-focus: #0090ff;
@@ -70,14 +78,20 @@
   --shadow-lg: 0 14px 44px rgba(0, 0, 0, 0.4);
 
   /* Radii — flowing, organic */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  /* Tighter radii read as editorial rather than app-like. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-full: 9999px;
 
+  /* Article reading measure — keeps Arabic lines scannable. */
+  --measure: 44rem;
+
   /* Dynamic Wave — Gradients */
-  --gradient-wave-1: linear-gradient(135deg, #0090ff, #00d4aa);
+  /* Both stops must clear 4.5:1 with the white text they always carry
+     (was #0090ff/#00d4aa = 3.26:1 and 1.91:1). Hues are unchanged. */
+  --gradient-wave-1: linear-gradient(135deg, #0070d4, #007f63);
   --gradient-wave-2: linear-gradient(135deg, #0090ff, #8b5cf6);
   --gradient-wave-3: linear-gradient(135deg, #38bdf8, #00d4aa);
   --gradient-wave-subtle: linear-gradient(135deg, rgba(0,144,255,0.15), rgba(0,212,170,0.08));
@@ -98,7 +112,7 @@
   --container-max: 74rem;
   --container-max-narrow: 44rem;
   --container-pad: 1.25rem;
-  --header-height: 4.25rem;
+  --header-height: 3.5rem;
 
   color-scheme: dark;
 }
@@ -112,22 +126,23 @@
   --color-border: #d4dce8;
   --color-border-strong: #b8c5d6;
   --color-text: #1a2332;
-  --color-text-muted: #5a6b82;
-  --color-text-faint: #8c9bb0;
+  --color-text-muted: #516277;
+  --color-text-faint: #586980;
   --color-heading: #0a1628;
 
   --color-primary: #0066cc;
   --color-primary-contrast: #ffffff;
+  --color-primary-strong: #0066cc;
   --color-primary-hover: #0052a3;
-  --color-accent: #009688;
-  --color-accent-hover: #00796b;
+  --color-accent: #00796b;
+  --color-accent-hover: #00695c;
   --color-on-accent: #ffffff;
-  --color-link: #0077cc;
+  --color-link: #0069b4;
   --color-link-hover: #005fa3;
   --color-focus: #0066cc;
-  --color-danger: #dc2626;
-  --color-warning: #d97706;
-  --color-success: #16a34a;
+  --color-danger: #b91c1c;
+  --color-warning: #b45309;
+  --color-success: #15803d;
 
   --color-primary-soft: rgba(0, 102, 204, 0.08);
   --color-primary-soft-strong: rgba(0, 102, 204, 0.14);
@@ -156,7 +171,7 @@
   --shadow-md: 0 4px 18px rgba(0, 20, 60, 0.08);
   --shadow-lg: 0 14px 44px rgba(0, 20, 60, 0.12);
 
-  --gradient-wave-1: linear-gradient(135deg, #0066cc, #009688);
+  --gradient-wave-1: linear-gradient(135deg, #0066cc, #00796b);
   --gradient-wave-2: linear-gradient(135deg, #0066cc, #7c3aed);
   --gradient-wave-3: linear-gradient(135deg, #0ea5e9, #009688);
   --gradient-wave-subtle: linear-gradient(135deg, rgba(0,102,204,0.06), rgba(0,150,136,0.04));
@@ -197,10 +212,12 @@ h5,
 h6 {
   margin: 0;
   color: var(--color-heading);
-  font-family: var(--font-sans);
-  line-height: 1.22;
-  letter-spacing: -0.015em;
-  font-weight: 750;
+  /* IBM Plex Sans Arabic is the only display face the platform loads; using the
+     Latin stack here made Arabic headings fall back to a mismatched system font. */
+  font-family: var(--font-arabic);
+  line-height: 1.3;
+  letter-spacing: 0;
+  font-weight: 700;
   text-wrap: balance;
 }
 
@@ -237,8 +254,21 @@ button {
 }
 
 ::selection {
-  background-color: var(--color-primary);
+  background-color: var(--color-primary-strong);
   color: var(--color-primary-contrast);
+}
+
+/* Visually hidden but announced by screen readers (route announcements). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 #root {

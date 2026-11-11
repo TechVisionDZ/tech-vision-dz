@@ -21,7 +21,6 @@ import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
 import { resolveLanguage } from '../lib/locale'
 import { useSite } from '../lib/site'
-import { PageTitle } from '../components/PageTitle'
 import { webSiteSchema, organizationSchema } from '../lib/seo'
 import { absoluteUrl } from '../lib/origin'
 
@@ -167,34 +166,61 @@ export function HomePage() {
     )
   }
 
-  const hero = articles.find((a) => a.hero) ?? articles[0]
-  const featured = featuredArticles
-  const trending = articles.filter((a) => a.trending)
-  const latest = hero ? articles.filter((a) => a.slug !== hero.slug) : articles
+  // The lead is the editor's newest pick. `featured` is the only real editorial
+  // signal the public data exposes (articles.featured), so it now drives the
+  // hero instead of the always-false client-side `hero` flag that made the
+  // section silently fall back to the newest article. If nothing is featured we
+  // still lead with the newest published article.
+  const hero = featuredArticles[0] ?? articles[0]
+  // Each story is shown once: the lead, then editor picks, then the rail, and
+  // only what is left feeds "آخر الأخبار". Previously the rail reused
+  // `latest.slice(0, 4)` and those same four cards reappeared in the grid below.
+  const picks = featuredArticles.filter((article) => article.slug !== hero?.slug)
+  const pickSlugs = new Set(picks.map((article) => article.slug))
+  const latestPool = articles.filter(
+    (article) => article.slug !== hero?.slug && !pickSlugs.has(article.slug),
+  )
+  // The rail takes at most half the pool (max four), so a short feed cannot
+  // drain the grid and leave one lonely card under a full rail.
+  const railCount = Math.min(4, Math.floor(latestPool.length / 2))
+  const railItems = latestPool.slice(0, railCount)
+  const latest = latestPool.slice(railCount)
 
   return (
     <>
       <section className="hero-section" aria-label="أهم الأخبار">
         <Container>
-          <PageTitle
-            title={siteName}
-            description={settings.tagline ?? undefined}
-          />
+          <div className="masthead">
+            <div className="masthead__identity">
+              <p className="masthead__eyebrow">منصة تقنية جزائرية</p>
+              <h1 className="masthead__title">{siteName}</h1>
+            </div>
+            {settings.tagline && (
+              <p className="masthead__tagline">{settings.tagline}</p>
+            )}
+          </div>
           {hero ? (
             <div className="hero-editorial">
-              <ArticleCard article={hero} variant="featured" />
-              <aside className="hero-rail">
-                <h2 className="hero-rail__title">آخر المستجدات</h2>
-                <div className="hero-rail__list">
-                  {latest.slice(0, 4).map((article) => (
-                    <ArticleCard
-                      key={article.slug}
-                      article={article}
-                      variant="text"
-                    />
-                  ))}
-                </div>
-              </aside>
+              <ArticleCard
+                article={hero}
+                variant="featured"
+                priority
+                headingLevel={2}
+              />
+              {railItems.length > 0 && (
+                <aside className="hero-rail">
+                  <h2 className="hero-rail__title">آخر المستجدات</h2>
+                  <div className="hero-rail__list">
+                    {railItems.map((article) => (
+                      <ArticleCard
+                        key={article.slug}
+                        article={article}
+                        variant="text"
+                      />
+                    ))}
+                  </div>
+                </aside>
+              )}
             </div>
           ) : (
             <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
@@ -202,64 +228,47 @@ export function HomePage() {
         </Container>
       </section>
 
-      <section className="page-section page-section--alt">
-        <Container>
-          <SectionHeading title="مختارات التحرير" description="قصص مختارة بعناية من فريق التحرير" />
-          {featured.length > 0 ? (
-            <div className="featured-grid">
-              <ArticleCard article={featured[0]} variant="standard-wide" />
-              <div className="featured-grid__stack">
-                {featured.slice(1, 3).map((article) => (
-                  <ArticleCard key={article.slug} article={article} />
-                ))}
+      {picks.length > 0 && (
+        <section className="page-section page-section--alt">
+          <Container>
+            <SectionHeading
+              title="مختارات التحرير"
+              description="قصص مختارة بعناية من فريق التحرير"
+            />
+            {picks.length > 1 ? (
+              <div className="featured-grid">
+                <ArticleCard article={picks[0]} variant="standard-wide" />
+                <div className="featured-grid__stack">
+                  {picks.slice(1, 3).map((article) => (
+                    <ArticleCard key={article.slug} article={article} />
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            <p className="empty-state">لا توجد قصص مميزة بعد.</p>
-          )}
-        </Container>
-      </section>
+            ) : (
+              <ArticleCard article={picks[0]} variant="standard-wide" />
+            )}
+          </Container>
+        </section>
+      )}
 
       <section className="page-section">
         <Container>
           <SectionHeading title="آخر الأخبار" description="أحدث التقارير والمقالات" />
           {latest.length > 0 ? (
-            <>
-              <div className="grid grid--3">
-                {latest.map((article) => (
-                  <ArticleCard key={article.slug} article={article} />
-                ))}
-              </div>
-              <Pagination
-                currentPage={page}
-                totalPages={totalPages}
-                onPageChange={setPage}
-              />
-            </>
-          ) : (
-            <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
-          )}
-        </Container>
-      </section>
-
-      <section className="page-section page-section--alt">
-        <Container>
-          <SectionHeading
-            title="الأكثر رواجاً"
-            description="المقالات الأكثر قراءة هذا الأسبوع"
-          />
-          {trending.length > 0 ? (
-            <div className="trending-list">
-              {trending.map((article) => (
-                <ArticleCard
-                  key={article.slug}
-                  article={article}
-                  variant="horizontal"
-                />
+            <div className="grid grid--3">
+              {latest.map((article) => (
+                <ArticleCard key={article.slug} article={article} />
               ))}
             </div>
           ) : (
-            <p className="empty-state">لا توجد مقالات ضمن الأكثر رواجاً حالياً.</p>
+            <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
+          )}
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={page}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
           )}
         </Container>
       </section>

@@ -83,8 +83,6 @@ export function buildPreviewArticle(
     tags: context.tags,
     readingTimeMinutes: context.readingTimeMinutes,
     featured: state.featured,
-    trending: false,
-    hero: false,
     content,
     video: context.video ?? null,
     software: context.software ?? null,

@@ -16,74 +16,83 @@ export function Header() {
   const showDashboard = !loading && isAdmin
 
   return (
-    <header className="header">
-      <div className="container header__inner">
-        <Link to="/" className="brand" aria-label={settings.site_name}>
-          <FennecMascot />
-          <BrandLogo
-            siteName={settings.site_name}
-            logoPath={settings.logo_path}
-            logoDarkPath={settings.logo_dark_path}
-          />
-        </Link>
-
-        <nav className="header__nav" aria-label="التنقل الرئيسي">
-          {mainNav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `header__link${isActive ? ' header__link--active' : ''}`
-              }
-              end={item.to === '/'}
-            >
-              {item.label}
-            </NavLink>
-          ))}
-          {categories.map((category) => (
-            <NavLink
-              key={category.id}
-              to={`/category/${category.slug}`}
-              className={({ isActive }) =>
-                `header__link${isActive ? ' header__link--active' : ''}`
-              }
-            >
-              {category.name}
-            </NavLink>
-          ))}
-          {showDashboard && (
-            <NavLink to="/admin" className="header__link">
-              لوحة التحكم
-            </NavLink>
-          )}
-        </nav>
-
-        <div className="header__actions">
-          <UserActions />
-          <Link
-            to="/search"
-            className="header__search"
-            aria-label="البحث"
-            title="البحث"
-          >
-            <SearchIcon />
+    <>
+      <header className="header">
+        <div className="container header__inner">
+          <Link to="/" className="brand" aria-label={settings.site_name}>
+            <FennecMascot />
+            <BrandLogo
+              siteName={settings.site_name}
+              logoPath={settings.logo_path}
+              logoDarkPath={settings.logo_dark_path}
+            />
           </Link>
-          <ThemeToggle />
-          <button
-            type="button"
-            className="header__menu-toggle"
-            onClick={() => setMobileOpen((v) => !v)}
-            aria-label="فتح قائمة التنقل"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav"
-          >
-            {mobileOpen ? <CloseIcon /> : <MenuIcon />}
-          </button>
+
+          <div className="header__actions">
+            <Link
+              to="/search"
+              className="header__search"
+              aria-label="البحث"
+              title="البحث"
+            >
+              <SearchIcon />
+            </Link>
+            <ThemeToggle />
+            <UserActions />
+            <button
+              type="button"
+              className="header__menu-toggle"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label="فتح قائمة التنقل"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav"
+            >
+              {mobileOpen ? <CloseIcon /> : <MenuIcon />}
+            </button>
+          </div>
+        </div>
+
+        <MobileNavigation
+          open={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+        />
+      </header>
+
+      <div className="header__channels">
+        <div className="container header__channels-inner">
+          <nav className="header__nav" aria-label="التنقل الرئيسي">
+            {mainNav.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `header__link${isActive ? ' header__link--active' : ''}`
+                }
+                end={item.to === '/'}
+              >
+                {item.label}
+              </NavLink>
+            ))}
+            {categories.map((category) => (
+              <NavLink
+                key={category.id}
+                to={`/category/${category.slug}`}
+                className={({ isActive }) =>
+                  `header__link${isActive ? ' header__link--active' : ''}`
+                }
+              >
+                {category.name}
+              </NavLink>
+            ))}
+            {showDashboard && (
+              <NavLink to="/admin" className="header__link">
+                لوحة التحكم
+              </NavLink>
+            )}
+          </nav>
         </div>
       </div>
-
-      <MobileNavigation open={mobileOpen} onClose={() => setMobileOpen(false)} />
-    </header>
+    </>
   )
 }
 

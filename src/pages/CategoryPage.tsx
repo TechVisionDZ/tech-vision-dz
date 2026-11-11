@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
+import { CategoryNav } from '../components/CategoryNav'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/Container'
 import { Pagination } from '../components/Pagination'
@@ -146,16 +147,28 @@ export function CategoryPage() {
   return (
     <div className="page-section">
       <Container>
+        <nav className="breadcrumb" aria-label="مسار التنقل">
+          <Link to="/">الرئيسية</Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/news">الأخبار</Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{category.name}</span>
+        </nav>
         <PageTitle
           title={category.name}
           description={category.description}
         />
+        <CategoryNav activeSlug={category.slug} />
         {visibleArticles.length === 0 ? (
           <p className="empty-state">لا توجد مقالات في هذا التصنيف بعد.</p>
         ) : (
           <>
             <div className="listing">
-              <ArticleCard article={visibleArticles[0]} variant="standard-wide" />
+              <ArticleCard
+                article={visibleArticles[0]}
+                variant="standard-wide"
+                priority
+              />
               {visibleArticles.length > 1 && (
                 <div className="grid grid--3 listing__rest">
                   {visibleArticles.slice(1).map((article) => (

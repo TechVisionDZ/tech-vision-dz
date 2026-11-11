@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom'
 import {
   DEFAULT_LANGUAGE,
   TARGET_LANGUAGES,
-  isSourceLanguage,
   languageDisplayName,
   type LanguageCode,
 } from '../lib/locale'
+import { articleLanguagePath } from '../lib/origin'
 
 export interface AlternateLink {
   languageCode: LanguageCode
@@ -36,12 +36,8 @@ export function LanguageSwitcher({
       {options.map((code) => {
         const alternate = available.get(code)
         const isCurrent = code === currentLanguage
-        const path = () => {
-          if (isSourceLanguage(code)) {
-            return `/article/${alternate?.slug ?? ''}`
-          }
-          return `/${code}/article/${alternate?.slug ?? ''}`
-        }
+        const path = () =>
+          articleLanguagePath(code, alternate?.slug ?? '')
         if (isCurrent || !alternate) {
           return (
             <span

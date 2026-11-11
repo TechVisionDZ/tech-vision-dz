@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { onCoverImageError } from '../lib/coverPlaceholder'
 import { COVER_IMAGE_WIDTH, resizeTransformedImageUrl } from '../lib/mediaUrl'
-import { articleUrl } from '../lib/origin'
+import { articleLanguageUrl } from '../lib/origin'
+import { DEFAULT_LANGUAGE, htmlDir, htmlLang, type LanguageCode } from '../lib/locale'
+import {
+  CARD_IMAGE_SRCSET_WIDTHS,
+  COVER_IMAGE_SRCSET_WIDTHS,
+  buildImageSrcSet,
+} from '../lib/responsiveImage'
 import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { resolveAffiliateLinkById } from '../lib/supabase/queries'
 import { ShareButtons } from './ShareButtons'
@@ -11,11 +17,12 @@ import { SaveButton } from './SaveButton'
 import { AffiliateDisclosure } from './AffiliateDisclosure'
 import { EmbedBlock } from './EmbedBlock'
 import { parseArticleLines, youtubeVideoId } from '../lib/embeds/parse'
-import { AdsterraNativeBanner } from './AdsterraNativeBanner'
-import { AdsterraReferralBanner } from './AdsterraReferralBanner'
+import { splitTextLinks } from '../lib/articleText'
 
 interface ArticleViewProps {
   article: Article
+  /** Language of the article content itself; the site chrome stays RTL. */
+  language?: LanguageCode
 }
 
 function youtubeEmbedUrl(url: string): string | null {
@@ -41,6 +48,8 @@ function isSafeHref(url: string): boolean {
 }
 
 function ArticleVideo({ video }: { video: NonNullable<Article['video']> }) {
+  const [activated, setActivated] = useState(false)
+
   if (video.kind === 'upload') {
     const src = getPublicMediaUrl(video.bucket, video.storagePath)
     if (!src) {
@@ -56,6 +65,40 @@ function ArticleVideo({ video }: { video: NonNullable<Article['video']> }) {
   }
   const embed = youtubeEmbedUrl(video.url)
   if (embed) {
+    // Same rule as the in-body embeds: the YouTube frame is the request that
+    // hands the visitor's IP and referrer to Google, so it only mounts after an
+    // explicit click. The block is visible either way, so the article layout
+    // does not shift once the frame replaces the placeholder.
+    if (!activated) {
+      return (
+        <div className="article__video">
+          <div className="embed-block_placeholder">
+            <p className="embed-block_placeholder__label">فيديو من يوتيوب</p>
+            <p className="embed-block_placeholder__note">
+              لا يتصل هذا القسم بيوتيوب إلا بعد ضغطك على الزر أدناه. عند
+              التشغيل يتصل متصفحك بخوادم يوتيوب وقد يطّلع مزودها على عنوان IP
+              الخاص بك.
+            </p>
+            <button
+              type="button"
+              className="embed-block_placeholder__button"
+              onClick={() => setActivated(true)}
+            >
+              تشغيل الفيديو
+            </button>
+            <a
+              className="embed-block_placeholder__link"
+              href={video.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              dir="ltr"
+            >
+              مشاهدة على يوتيوب
+            </a>
+          </div>
+        </div>
+      )
+    }
     return (
       <div className="article__video">
         <iframe
@@ -78,22 +121,52 @@ function ArticleVideo({ video }: { video: NonNullable<Article['video']> }) {
   )
 }
 
+// The single main cover is the article page's LCP image: it is served eagerly
+// at high priority with a width ladder, and it carries its intrinsic ratio so
+// the box is reserved before the bytes arrive.
+function ArticleCover({ article }: { article: Article }) {
+  const coverSrc = resizeTransformedImageUrl(article.coverImage, COVER_IMAGE_WIDTH)
+  const coverSrcSet = buildImageSrcSet(coverSrc, COVER_IMAGE_SRCSET_WIDTHS)
+  return (
+    <img
+      className="article__cover"
+      src={coverSrc}
+      srcSet={coverSrcSet}
+      sizes={coverSrcSet ? '(min-width: 60rem) 820px, 100vw' : undefined}
+      alt={article.title}
+      width={COVER_IMAGE_WIDTH}
+      height={675}
+      loading="eager"
+      fetchPriority="high"
+      decoding="async"
+      onError={(e) => onCoverImageError(e, article.slug)}
+    />
+  )
+}
+
 function ArticleGallery({ images, title }: { images: string[]; title: string }) {
   if (images.length === 0) {
     return null
   }
   return (
     <div className="article__gallery" role="group" aria-label={`معرض صور: ${title}`}>
-      {images.map((src, index) => (
-        <img
-          key={src}
-          className="article__gallery-img"
-          src={src}
-          alt={`${title} — صورة ${index + 1}`}
-          loading="lazy"
-          decoding="async"
-        />
-      ))}
+      {images.map((src, index) => {
+        const srcSet = buildImageSrcSet(src, CARD_IMAGE_SRCSET_WIDTHS)
+        return (
+          <img
+            key={src}
+            className="article__gallery-img"
+            src={src}
+            srcSet={srcSet}
+            sizes={srcSet ? '(min-width: 48rem) 33vw, 50vw' : undefined}
+            alt={`${title} — صورة ${index + 1}`}
+            width={640}
+            height={400}
+            loading="lazy"
+            decoding="async"
+          />
+        )
+      })}
     </div>
   )
 }
@@ -226,9 +299,20 @@ function ArticleSoftware({
   )
 }
 
-export function ArticleView({ article }: ArticleViewProps) {
-  const url = articleUrl(article.slug)
+export function ArticleView({
+  article,
+  language = DEFAULT_LANGUAGE,
+}: ArticleViewProps) {
+  // Share the URL of the variant on screen: a translation lives under its
+  // language prefix, so the unprefixed source URL would not resolve.
+  const url = articleLanguageUrl(language, article.slug)
   const blocks = parseArticleLines(article.content)
+  // The document stays `dir="rtl"` (Arabic chrome); only the article-language
+  // text opts into its own writing direction and language, so a French or
+  // English article reads LTR while the navigation keeps its RTL layout and
+  // screen readers pronounce each region with the right rules.
+  const contentLang = htmlLang(language)
+  const contentDir = htmlDir(language)
 
   return (
     <article className="article">
@@ -236,9 +320,13 @@ export function ArticleView({ article }: ArticleViewProps) {
         <Link className="article__category" to={`/category/${article.category.slug}`}>
           {article.category.name}
         </Link>
-        <h1 className="article__title">{article.title}</h1>
+        <h1 className="article__title" lang={contentLang} dir={contentDir}>
+          {article.title}
+        </h1>
         {article.excerpt && (
-          <p className="article__lead">{article.excerpt}</p>
+          <p className="article__lead" lang={contentLang} dir={contentDir}>
+            {article.excerpt}
+          </p>
         )}
         {/* Publication date and view count are admin-only by design and are
             never rendered to visitors. `publishedAt` still exists on the
@@ -256,12 +344,7 @@ export function ArticleView({ article }: ArticleViewProps) {
         </div>
       </header>
 
-      <img
-        className="article__cover"
-        src={resizeTransformedImageUrl(article.coverImage, COVER_IMAGE_WIDTH)}
-        alt={article.title}
-        onError={(e) => onCoverImageError(e, article.slug)}
-      />
+      <ArticleCover article={article} />
 
       {article.gallery && article.gallery.length > 0 && (
         <ArticleGallery images={article.gallery} title={article.title} />
@@ -271,18 +354,38 @@ export function ArticleView({ article }: ArticleViewProps) {
 
       {article.affiliateLinkId && <AffiliateDisclosure />}
 
-      <div className="article__content">
+      <div className="article__content" lang={contentLang} dir={contentDir}>
         {blocks.map((block, index) => {
           if (block.type === 'embed') {
             return <EmbedBlock key={index} embed={block.embed} />
           }
-          return <p key={index}>{block.text}</p>
+          if (block.type === 'heading') {
+            return block.level === 2 ? (
+              <h2 key={index}>{block.text}</h2>
+            ) : (
+              <h3 key={index}>{block.text}</h3>
+            )
+          }
+          if (block.type === 'list') {
+            const items = block.items.map((item, itemIndex) => (
+              <li key={itemIndex}>{renderText(item)}</li>
+            ))
+            return block.ordered ? (
+              <ol key={index}>{items}</ol>
+            ) : (
+              <ul key={index}>{items}</ul>
+            )
+          }
+          if (block.type === 'quote') {
+            return (
+              <blockquote key={index}>
+                <p>{renderText(block.text)}</p>
+              </blockquote>
+            )
+          }
+          return <p key={index}>{renderText(block.text)}</p>
         })}
       </div>
-
-      <AdsterraNativeBanner />
-
-      <AdsterraReferralBanner />
 
       {article.software ? (
         <ArticleSoftware
@@ -333,5 +436,26 @@ export function ArticleView({ article }: ArticleViewProps) {
 
       <ShareButtons url={url} title={article.title} />
     </article>
+  )
+}
+// Bare URLs written in the body become links; everything else stays text.
+function renderText(text: string) {
+  const segments = splitTextLinks(text)
+  if (segments.every((segment) => segment.type === 'text')) {
+    return text
+  }
+  return segments.map((segment, index) =>
+    segment.type === 'link' ? (
+      <a
+        key={index}
+        href={segment.value}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+      >
+        {segment.value}
+      </a>
+    ) : (
+      <Fragment key={index}>{segment.value}</Fragment>
+    ),
   )
 }

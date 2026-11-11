@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArticleCard } from '../components/ArticleCard'
+import { CategoryNav } from '../components/CategoryNav'
 import { Container } from '../components/Container'
 import { PageTitle } from '../components/PageTitle'
 import { Pagination } from '../components/Pagination'
@@ -61,6 +62,7 @@ export function NewsPage() {
           title="جميع الأخبار"
           description="آخر المستجدات التقنية في الجزائر والعالم"
         />
+        <CategoryNav activeSlug={null} />
         {!ready ? (
           <p className="empty-state">جاري التحميل...</p>
         ) : articles.length === 0 ? (
@@ -68,7 +70,7 @@ export function NewsPage() {
         ) : (
           <>
             <div className="listing">
-              <ArticleCard article={articles[0]} variant="standard-wide" />
+              <ArticleCard article={articles[0]} variant="standard-wide" priority />
               {articles.length > 1 && (
                 <div className="grid grid--3 listing__rest">
                   {articles.slice(1).map((article) => (

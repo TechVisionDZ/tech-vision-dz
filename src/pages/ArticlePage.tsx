@@ -11,13 +11,12 @@ import {
   getArticleTranslationAlternates,
   type ArticleTranslationAlternate,
 } from '../lib/supabase/queries'
-import { trackArticleView } from '../lib/viewTracker'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { toOriginalObjectUrl } from '../lib/mediaUrl'
 import { usePageMeta } from '../lib/usePageMeta'
 import { useSite } from '../lib/site'
 import { newsArticleSchema, articleBreadcrumb, pickArticleDescription } from '../lib/seo'
-import { canonicalUrl, articleLanguageUrl } from '../lib/origin'
+import { canonicalUrl, articleLanguageUrl, articleLanguagePath } from '../lib/origin'
 import {
   DEFAULT_LANGUAGE,
   isSupportedLanguage,
@@ -82,7 +81,6 @@ export function ArticlePage() {
             .catch(() => {
               if (active) setAlternates([])
             })
-          trackArticleView(row.id, row.slug)
         } else {
           setAlternates([])
         }
@@ -137,7 +135,14 @@ export function ArticlePage() {
           // still renders article.title (mirrors the prerenderer).
           title: rawArticle.seoTitle || article.title,
           description: resolvedDescription ?? undefined,
-          canonicalPath: sourceSlug ? `/article/${sourceSlug}/` : undefined,
+          // Self-referencing canonical for the language actually rendered.
+          // Every translation used to canonicalise to the Darija source while
+          // also declaring itself as an hreflang alternate, so search engines
+          // collapsed all languages into one page. When a requested translation
+          // is missing, `activeLanguage` is the source language and
+          // `article.slug` is the source slug, so this still resolves to the
+          // page whose content is on screen (that case is noindex,follow).
+          canonicalPath: articleLanguagePath(activeLanguage, article.slug),
           ogType: 'article',
           twitterCard: 'summary_large_image',
           ogImage,
@@ -161,11 +166,14 @@ export function ArticlePage() {
                 : undefined,
               publisherName: siteName,
               publisherUrl: canonicalUrl('/'),
-              mainEntityOfPage: sourceSlug
-                ? canonicalUrl(`/article/${sourceSlug}/`)
-                : canonicalUrl(`/article/${article.slug}/`),
+              // The page itself is the entity, in the language it rendered.
+              // Pointing this at the Darija source described a different URL
+              // than the one the document canonicalises to.
+              mainEntityOfPage: canonicalUrl(
+                articleLanguagePath(activeLanguage, article.slug),
+              ),
             }),
-            articleBreadcrumb(article, article.category),
+            articleBreadcrumb(article, article.category, activeLanguage),
           ],
         }
       : {},
@@ -203,7 +211,7 @@ export function ArticlePage() {
               slug: a.slug,
             }))}
           />
-          <ArticleView article={article} />
+          <ArticleView article={article} language={activeLanguage} />
         </div>
         <CommentsSection articleId={rawArticle.id} />
       </Container>

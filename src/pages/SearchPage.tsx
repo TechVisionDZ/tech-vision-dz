@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/Container'
@@ -12,6 +12,7 @@ import { searchPublishedArticles } from '../lib/supabase/queries'
 import { mapPublicArticle } from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
 import { resolveLanguage } from '../lib/locale'
+import { useSite } from '../lib/site'
 
 // One resolved page of search results, tagged with the inputs that produced it
 // so a response for a superseded (query, language, page) is never rendered.
@@ -29,7 +30,16 @@ export function SearchPage() {
   const currentQuery = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(currentQuery)
   const [results, setResults] = useState<SearchPageResults | null>(null)
+  const { categories } = useSite()
   const { page, setPage } = usePagedList({ resetOn: [currentQuery] })
+
+  // Back/forward changes the URL, so the field follows it. Adjusting during
+  // render (rather than in an effect) avoids a second, cascading render.
+  const [lastQuery, setLastQuery] = useState(currentQuery)
+  if (currentQuery !== lastQuery) {
+    setLastQuery(currentQuery)
+    setQuery(currentQuery)
+  }
 
   const trimmedQuery = currentQuery.trim()
   const hasQuery = trimmedQuery.length > 0
@@ -73,7 +83,14 @@ export function SearchPage() {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    setSearchParams(query ? { q: query } : {})
+    const trimmed = query.trim()
+    setSearchParams(trimmed ? { q: trimmed } : {})
+  }
+
+  function handleClear() {
+    setQuery('')
+    setPage(1)
+    setSearchParams({})
   }
 
   const ready =
@@ -105,47 +122,108 @@ export function SearchPage() {
         <PageTitle title="البحث" description="ابحث في المقالات والأخبار" />
 
         <form className="search-form" onSubmit={handleSubmit} role="search">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث عن مقالات..."
-            aria-label="البحث في المقالات"
-            className="search-form__input"
-          />
+          <div className="search-form__field">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث عن مقالات..."
+              aria-label="البحث في المقالات"
+              className="search-form__input"
+              enterKeyHint="search"
+              autoComplete="off"
+            />
+            {query.length > 0 && (
+              <button
+                type="button"
+                className="search-form__clear"
+                onClick={handleClear}
+                aria-label="مسح البحث"
+              >
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+          </div>
           <Button type="submit">بحث</Button>
         </form>
 
-        {!ready ? (
-          <p className="search-results-info">جاري التحميل...</p>
-        ) : currentQuery ? (
-          <p className="search-results-info">
-            {total
-              ? `${total} نتيجة لـ "${currentQuery}"`
-              : `لا توجد نتائج لـ "${currentQuery}"`}
+        <div className="search-results" aria-busy={!ready}>
+          <p className="search-results-info" role="status" aria-live="polite">
+            {!ready
+              ? 'جاري التحميل...'
+              : currentQuery
+                ? total
+                  ? `${total} نتيجة لـ "${currentQuery}"`
+                  : `لا توجد نتائج لـ "${currentQuery}"`
+                : 'أدخل كلمة للبحث في المقالات.'}
           </p>
-        ) : (
-          <p className="search-results-info">أدخل كلمة للبحث في المقالات.</p>
-        )}
 
-        {!ready ? (
-          <p className="empty-state">جاري التحميل...</p>
-        ) : visibleResults.length > 0 ? (
-          <>
-            <div className="grid grid--3">
-              {visibleResults.map((article) => (
-                <ArticleCard key={article.slug} article={article} />
+          {!ready ? (
+            <div className="search-skeleton" aria-hidden="true">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div key={index} className="search-skeleton__card">
+                  <span className="search-skeleton__media" />
+                  <span className="search-skeleton__line" />
+                  <span className="search-skeleton__line search-skeleton__line--short" />
+                </div>
               ))}
             </div>
-            <Pagination
-              currentPage={safePage}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          </>
-        ) : (
-          <p className="empty-state">جرب البحث بكلمات أخرى.</p>
-        )}
+          ) : visibleResults.length > 0 ? (
+            <>
+              <div className="grid grid--3">
+                {visibleResults.map((article) => (
+                  <ArticleCard key={article.slug} article={article} />
+                ))}
+              </div>
+              <Pagination
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            </>
+          ) : currentQuery ? (
+            <div className="search-empty">
+              <p className="search-empty__text">جرب البحث بكلمات أخرى.</p>
+              {categories.length > 0 && (
+                <div className="search-empty__suggestions">
+                  <span className="search-empty__label">تصفح التصنيفات</span>
+                  <ul className="search-empty__list">
+                    {categories.slice(0, 6).map((category) => (
+                      <li key={category.id}>
+                        <Link
+                          to={`/category/${category.slug}`}
+                          className="search-empty__link"
+                        >
+                          {category.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ) : (
+            categories.length > 0 && (
+              <div className="search-empty">
+                <div className="search-empty__suggestions">
+                  <span className="search-empty__label">ابدأ من تصنيف</span>
+                  <ul className="search-empty__list">
+                    {categories.slice(0, 6).map((category) => (
+                      <li key={category.id}>
+                        <Link
+                          to={`/category/${category.slug}`}
+                          className="search-empty__link"
+                        >
+                          {category.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )
+          )}
+        </div>
       </Container>
     </div>
   )

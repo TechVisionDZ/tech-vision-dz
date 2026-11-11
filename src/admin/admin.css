@@ -237,7 +237,7 @@
 }
 
 .admin-btn--primary {
-  background-color: var(--color-primary);
+  background-color: var(--color-primary-strong);
   color: var(--color-primary-contrast);
 }
 
@@ -817,8 +817,8 @@
 }
 
 .admin-language-tab--active {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary);
+  border-color: var(--color-primary-strong);
+  background-color: var(--color-primary-strong);
   color: var(--color-primary-contrast);
 }
 
@@ -871,8 +871,8 @@
 }
 
 .admin-tag-item--checked {
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
+  background-color: var(--color-primary-strong);
+  border-color: var(--color-primary-strong);
   color: var(--color-primary-contrast);
 }
 
@@ -888,13 +888,12 @@
 }
 
 .admin-campaign-preview__frame {
+  display: block;
+  inline-size: 100%;
+  block-size: 30rem;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  max-height: 30rem;
-  overflow: auto;
-  line-height: 1.7;
 }
 
 .admin-footer-actions {

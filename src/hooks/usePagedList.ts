@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 interface UsePagedListOptions {
@@ -56,8 +56,15 @@ export function usePagedList(options: UsePagedListOptions = {}): {
   )
 
   const page = needsReset ? 1 : readPage(searchParams)
+  const previousPage = useRef(page)
 
+  // Only a page *change* jumps to the top: on mount the router's scroll
+  // restoration decides where to land (back/forward must keep its offset).
   useEffect(() => {
+    if (previousPage.current === page) {
+      return
+    }
+    previousPage.current = page
     window.scrollTo(0, 0)
   }, [page])
 

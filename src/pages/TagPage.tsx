@@ -149,7 +149,11 @@ export function TagPage() {
         ) : (
           <>
             <div className="listing">
-              <ArticleCard article={visibleArticles[0]} variant="standard-wide" />
+              <ArticleCard
+                article={visibleArticles[0]}
+                variant="standard-wide"
+                priority
+              />
               {visibleArticles.length > 1 && (
                 <div className="grid grid--3 listing__rest">
                   {visibleArticles.slice(1).map((article) => (

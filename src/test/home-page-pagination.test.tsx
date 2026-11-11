@@ -126,6 +126,63 @@ describe('HomePage pagination', () => {
     expect(getFeaturedMock).toHaveBeenCalledTimes(1)
   })
 
+  it('leads with the editor pick and never repeats it as an editorial pick', async () => {
+    getFeaturedMock.mockResolvedValue([
+      { ...article('f1', 'pick-1'), featured: true },
+      { ...article('f2', 'pick-2'), featured: true },
+      { ...article('f3', 'pick-3'), featured: true },
+    ])
+
+    renderHome()
+
+    expect(await screen.findByText('عنوان f1')).toBeInTheDocument()
+    // The lead is the newest featured story (real articles.featured data), not
+    // the always-false client-side hero flag it used to look for.
+    expect(screen.getAllByText('عنوان f1')).toHaveLength(1)
+    expect(screen.getByText('مختارات التحرير')).toBeInTheDocument()
+    expect(screen.getByText('عنوان f2')).toBeInTheDocument()
+    expect(screen.getByText('عنوان f3')).toBeInTheDocument()
+    // 'الأكثر رواجاً' had no public popularity signal behind it and rendered an
+    // empty state on every visit, so the block is gone rather than faked.
+    expect(screen.queryByText('الأكثر رواجاً')).not.toBeInTheDocument()
+  })
+
+  it('hides the editorial section when the only pick is already the lead', async () => {
+    getFeaturedMock.mockResolvedValue([
+      { ...article('f1', 'pick-1'), featured: true },
+    ])
+
+    renderHome()
+
+    expect(await screen.findByText('عنوان f1')).toBeInTheDocument()
+    expect(screen.queryByText('مختارات التحرير')).not.toBeInTheDocument()
+    expect(screen.queryByText('لا توجد قصص مميزة بعد.')).not.toBeInTheDocument()
+  })
+
+  it('shows each story once across the rail and the latest grid', async () => {
+    renderHome()
+
+    expect(await screen.findByText('عنوان art-1')).toBeInTheDocument()
+    for (let index = 1; index <= 12; index += 1) {
+      expect(screen.getAllByText(`عنوان art-${index}`)).toHaveLength(1)
+    }
+  })
+
+  it('keeps the latest grid populated when the page has only a few stories', async () => {
+    getPageMock.mockResolvedValue({
+      items: CORPUS.slice(0, 4),
+      total: 4,
+    })
+
+    renderHome()
+
+    expect(await screen.findByText('عنوان art-1')).toBeInTheDocument()
+    for (let index = 1; index <= 4; index += 1) {
+      expect(screen.getAllByText(`عنوان art-${index}`)).toHaveLength(1)
+    }
+    expect(screen.getByText('آخر الأخبار')).toBeInTheDocument()
+  })
+
   it('clamps an out-of-range page to the last valid page', async () => {
     renderHome('/?page=99')
     expect(await screen.findByText('عنوان art-25')).toBeInTheDocument()

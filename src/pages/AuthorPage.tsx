@@ -24,6 +24,8 @@ function AuthorAvatar({ author }: { author: Author }) {
         className="author-profile__avatar"
         src={author.avatarUrl}
         alt={author.name}
+        width={80}
+        height={80}
         onError={() => setFailed(true)}
       />
     )
