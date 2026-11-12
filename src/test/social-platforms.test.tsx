@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import { SOCIAL_PLATFORMS } from '../admin/lib/adminQueries'
 import { SocialIcon } from '../components/SocialIcon'
 import type { SocialPlatform } from '../lib/supabase/types'
+import threadsSvg from '../assets/icons/Threads.svg?raw'
 
 const NEW_PLATFORMS: SocialPlatform[] = [
   'snapchat',
@@ -86,5 +87,23 @@ describe('social platform catalog', () => {
         fallback,
       )
     }
+  })
+})
+
+describe('Threads icon', () => {
+  const threadsAssetPath = threadsSvg.match(/ d="([^"]+)"/)?.[1]
+
+  it('renders the official mark inline with the current theme colour', () => {
+    expect(threadsAssetPath).toBeTruthy()
+
+    const { container } = render(<SocialIcon platform="threads" />)
+    const svg = container.querySelector('svg')
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(svg?.getAttribute('fill')).toBe('currentColor')
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 192 192')
+    expect(container.querySelector('path')?.getAttribute('d')).toBe(
+      threadsAssetPath,
+    )
   })
 })
