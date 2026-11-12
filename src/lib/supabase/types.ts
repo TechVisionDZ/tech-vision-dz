@@ -373,6 +373,15 @@ export type SocialPlatform =
   | 'viber'
   | '1tik'
   | 'wesh'
+  | 'snapchat'
+  | 'reddit'
+  | 'vk'
+  | 'okru'
+  | 'weibo'
+  | 'rednote'
+  | 'imo'
+  | 'bluesky'
+  | 'linktree'
 
 export interface SiteSettingsRow {
   id: string

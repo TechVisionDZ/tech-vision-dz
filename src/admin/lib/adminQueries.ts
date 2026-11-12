@@ -2386,6 +2386,15 @@ export const SOCIAL_PLATFORMS: { value: SocialPlatform; label: string }[] = [
   { value: 'viber', label: 'فايبر' },
   { value: '1tik', label: '1Tik' },
   { value: 'wesh', label: 'WESH' },
+  { value: 'snapchat', label: 'سناب شات' },
+  { value: 'reddit', label: 'ريديت' },
+  { value: 'vk', label: 'في كيه (VK)' },
+  { value: 'okru', label: 'أودنوكلاسنيكي (OK.ru)' },
+  { value: 'weibo', label: 'ويبو (Weibo)' },
+  { value: 'rednote', label: 'ريد نوت (RedNote)' },
+  { value: 'imo', label: 'آيمو (imo)' },
+  { value: 'bluesky', label: 'بلوسكاي (Bluesky)' },
+  { value: 'linktree', label: 'لينكتري (Linktree)' },
 ]
 
 // ============================================================================
