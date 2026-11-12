@@ -62,9 +62,13 @@ describe('NoorPage (official /Noor landing page)', () => {
     ).toBe(false)
   })
 
-  it('does not render a Noor hero logo', () => {
-    const { container } = renderPage()
-    expect(container.querySelector('.noor-hero img')).toBeNull()
+  it('renders the official NOOR app icon from the local assets', () => {
+    renderPage()
+    const icon = screen.getByRole('img', { name: 'أيقونة تطبيق NOOR' })
+    expect(icon.getAttribute('src')).toBe('/images/app-icon-noor.png')
+    expect(icon.getAttribute('width')).toBe('512')
+    expect(icon.getAttribute('height')).toBe('512')
+    expect(icon.classList.contains('app-hero__icon')).toBe(true)
   })
 
   it('derives every release-specific value from the generated NOOR metadata', () => {

@@ -109,6 +109,13 @@ export function NoorPage() {
     <div className="page-section app-page noor-page">
       <Container>
         <section className="app-hero noor-hero">
+          <img
+            className="app-hero__icon"
+            src="/images/app-icon-noor.png"
+            width={512}
+            height={512}
+            alt="أيقونة تطبيق NOOR"
+          />
           <span className="app-hero__badge">تطبيق NOOR الرسمي</span>
           <h1 className="app-hero__title">NOOR — تطبيق القرآن والأذكار</h1>
           <p className="app-hero__subtitle">

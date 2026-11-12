@@ -2989,6 +2989,17 @@ a.article__tag:hover {
   margin-block-start: var(--space-1);
 }
 
+.app-hero__icon {
+  inline-size: clamp(4.5rem, 12vw, 6rem);
+  block-size: auto;
+  aspect-ratio: 1;
+  border-radius: 1.35rem;
+  object-fit: contain;
+  box-shadow:
+    var(--glass-shadow-md),
+    0 0 0 1px var(--color-border);
+}
+
 .app-section {
   max-inline-size: 44rem;
   padding-block: var(--space-6);
@@ -3262,13 +3273,6 @@ a.article__tag:hover {
 }
 
 /* ==== NOOR app page and privacy policy ==== */
-.noor-hero__icon {
-  width: 6rem;
-  height: 6rem;
-  border-radius: 1.35rem;
-  box-shadow: var(--glass-shadow-md);
-}
-
 .noor-sha__actions {
   display: flex;
   flex-wrap: wrap;

@@ -78,6 +78,13 @@ export function AppPage() {
     <div className="page-section app-page">
       <Container>
         <section className="app-hero">
+          <img
+            className="app-hero__icon"
+            src="/images/app-icon-tech-vision-dz.png"
+            width={512}
+            height={512}
+            alt="أيقونة تطبيق TECH VISION DZ"
+          />
           <span className="app-hero__badge">التطبيق الرسمي</span>
           <h1 className="app-hero__title">تطبيق TECH VISION DZ للأندرويد</h1>
           <p className="app-hero__subtitle">

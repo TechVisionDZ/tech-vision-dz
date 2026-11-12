@@ -28,6 +28,19 @@ describe('AppPage (official /app landing page)', () => {
     ).toBe(false)
   })
 
+  it('renders the official TECH VISION DZ app icon from the local assets', () => {
+    render(<AppPage />)
+    const icon = screen.getByRole('img', {
+      name: 'أيقونة تطبيق TECH VISION DZ',
+    })
+    expect(icon.getAttribute('src')).toBe(
+      '/images/app-icon-tech-vision-dz.png',
+    )
+    expect(icon.getAttribute('width')).toBe('512')
+    expect(icon.getAttribute('height')).toBe('512')
+    expect(icon.classList.contains('app-hero__icon')).toBe(true)
+  })
+
   it('derives every release-specific value from the generated release file', () => {
     expect(appRelease.version).toBe(generatedAppRelease.version)
     expect(appRelease.versionCode).toBe(generatedAppRelease.versionCode)
