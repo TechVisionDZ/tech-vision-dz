@@ -8,7 +8,6 @@ export interface NavItem {
 export const mainNav: NavItem[] = [
   { label: 'الرئيسية', to: '/' },
   { label: 'الأخبار', to: '/news' },
-  { label: 'الدردشة', to: '/chat' },
   { label: 'التطبيق', to: '/app' },
   { label: 'تطبيق نور', to: NOOR_HOME_PATH },
   { label: 'حول', to: '/about' },
@@ -18,7 +17,6 @@ export const mainNav: NavItem[] = [
 export const footerNav: NavItem[] = [
   { label: 'الرئيسية', to: '/' },
   { label: 'الأخبار', to: '/news' },
-  { label: 'الدردشة', to: '/chat' },
   { label: 'التطبيق', to: '/app' },
   { label: 'حول', to: '/about' },
   { label: 'اتصل بنا', to: '/contact' },

@@ -24,7 +24,6 @@ export interface AdminStats {
   categories: number
   authors: number
   tags: number
-  pendingComments: number
   newsletterSubscribers: number
   newsletterActive: number
   contactMessages: number
@@ -102,20 +101,6 @@ export interface AdminMedia {
   uploaded_by: string | null
   created_at: string
   uploaderEmail: string | null
-}
-
-export interface AdminComment {
-  id: string
-  article_id: string
-  status: 'pending' | 'approved' | 'rejected' | 'deleted'
-  body: string
-  created_at: string
-  moderated_at: string | null
-  moderated_by: string | null
-  articleTitle: string | null
-  authorEmail: string | null
-  moderatorEmail: string | null
-  isReply: boolean
 }
 
 export interface AdminAuditEntry {
@@ -205,23 +190,6 @@ interface AdminMediaRow {
   profiles: { id: string; email: string } | null
 }
 
-interface AdminCommentRow {
-  id: string
-  article_id: string
-  parent_id: string | null
-  body: string
-  status: 'pending' | 'approved' | 'rejected' | 'deleted'
-  moderated_by: string | null
-  moderated_at: string | null
-  created_at: string
-  articles: {
-    id: string
-    article_translations: (TranslationSlice & { title: string })[]
-  } | null
-  author_profiles: { id: string; email: string } | null
-  moderated_profiles: { id: string; email: string } | null
-}
-
 interface AdminAuditRow {
   id: string
   action: string
@@ -255,10 +223,6 @@ export async function getAdminStats(): Promise<AdminStats> {
     supabase.from('authors').select('id', { count: 'exact', head: true }),
     supabase.from('tags').select('id', { count: 'exact', head: true }),
     supabase
-      .from('comments')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'pending'),
-    supabase
       .from('newsletter_subscribers')
       .select('id', { count: 'exact', head: true }),
     supabase
@@ -288,7 +252,6 @@ export async function getAdminStats(): Promise<AdminStats> {
     categories,
     authors,
     tags,
-    pendingComments,
     newsletterSubscribers,
     newsletterActive,
     contactMessages,
@@ -303,7 +266,6 @@ export async function getAdminStats(): Promise<AdminStats> {
     categories: categories.count ?? 0,
     authors: authors.count ?? 0,
     tags: tags.count ?? 0,
-    pendingComments: pendingComments.count ?? 0,
     newsletterSubscribers: newsletterSubscribers.count ?? 0,
     newsletterActive: newsletterActive.count ?? 0,
     contactMessages: contactMessages.count ?? 0,
@@ -668,73 +630,6 @@ export async function deleteAdminMedia(
     throw deleteError
   }
   return { original_name: data.original_name, type: data.type }
-}
-
-// ---- Comments -------------------------------------------------------------
-
-const adminCommentSelect = `
-  id,
-  article_id,
-  parent_id,
-  body,
-  status,
-  moderated_by,
-  moderated_at,
-  created_at,
-  articles ( id, article_translations ( language_code, title ) ),
-  author_profiles:profiles!comments_author_id_fkey ( id, email ),
-  moderated_profiles:profiles!comments_moderated_by_fkey ( id, email )
-`
-
-export async function getAdminComments(options: {
-  status?: AdminComment['status']
-}): Promise<AdminComment[]> {
-  let query = supabase
-    .from('comments')
-    .select(adminCommentSelect)
-    .order('created_at', { ascending: false })
-  if (options.status) {
-    query = query.eq('status', options.status)
-  }
-
-  const { data, error } = await query
-  if (error) {
-    throw error
-  }
-  const rows = (data ?? []) as unknown as AdminCommentRow[]
-  return rows.map((row) => ({
-    id: row.id,
-    article_id: row.article_id,
-    status: row.status,
-    body: row.body,
-    created_at: row.created_at,
-    moderated_at: row.moderated_at,
-    moderated_by: row.moderated_by,
-    articleTitle:
-      row.articles?.article_translations.find((t) => t.language_code === DEFAULT_LANGUAGE)
-        ?.title ?? null,
-    authorEmail: row.author_profiles?.email ?? null,
-    moderatorEmail: row.moderated_profiles?.email ?? null,
-    isReply: row.parent_id != null,
-  }))
-}
-
-export async function moderateComment(
-  id: string,
-  status: AdminComment['status'],
-  moderatorId: string,
-): Promise<void> {
-  const { error } = await supabase
-    .from('comments')
-    .update({
-      status,
-      moderated_by: moderatorId,
-      moderated_at: new Date().toISOString(),
-    })
-    .eq('id', id)
-  if (error) {
-    throw error
-  }
 }
 
 // ---- Audit log ------------------------------------------------------------

@@ -41,7 +41,6 @@ const CopyrightPolicyPage = lazy(() =>
   })),
 )
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
-const ChatPage = lazy(() => import('./pages/ChatPage').then((m) => ({ default: m.ChatPage })))
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 )
@@ -108,9 +107,7 @@ const AdminTagsPage = lazy(() =>
 const AdminMediaPage = lazy(() =>
   import('./admin/pages/AdminMediaPage').then((m) => ({ default: m.AdminMediaPage })),
 )
-const AdminCommentsPage = lazy(() =>
-  import('./admin/pages/AdminCommentsPage').then((m) => ({ default: m.AdminCommentsPage })),
-)
+
 const AdminMessagesPage = lazy(() =>
   import('./admin/pages/AdminMessagesPage').then((m) => ({ default: m.AdminMessagesPage })),
 )
@@ -153,9 +150,7 @@ const AdminDownloadLinksPage = lazy(() =>
 const AdminDownloadClicksPage = lazy(() =>
   import('./admin/pages/AdminDownloadClicksPage').then((m) => ({ default: m.AdminDownloadClicksPage })),
 )
-const AdminSiteAnalyticsPage = lazy(() =>
-  import('./admin/pages/AdminSiteAnalyticsPage').then((m) => ({ default: m.AdminSiteAnalyticsPage })),
-)
+
 
 function PageFallback() {
   return <div className="route-fallback">...</div>
@@ -208,7 +203,7 @@ function App() {
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/copyright-policy" element={<CopyrightPolicyPage />} />
               <Route path="/search" element={<SearchPage />} />
-              <Route path="/chat" element={<ChatPage />} />
+
               <Route path="/go/d/:slug" element={<DownloadRedirectPage />} />
               <Route path="/go/:slug" element={<AffiliateRedirectPage />} />
               <Route path="/404" element={<NotFoundPage />} />
@@ -238,11 +233,11 @@ function App() {
                 <Route path="authors" element={<AdminAuthorsPage />} />
                 <Route path="tags" element={<AdminTagsPage />} />
                 <Route path="media" element={<AdminMediaPage />} />
-                <Route path="comments" element={<AdminCommentsPage />} />
+
                 <Route path="messages" element={<AdminMessagesPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="audit-log" element={<AdminAuditLogPage />} />
-                <Route path="site-analytics" element={<AdminSiteAnalyticsPage />} />
+
                 <Route path="newsletter" element={<AdminNewsletterPage />} />
                 <Route path="newsletter/campaigns" element={<AdminNewsletterCampaignsPage />} />
                 <Route path="newsletter/campaigns/new" element={<AdminNewsletterCampaignEditorPage />} />

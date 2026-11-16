@@ -12,7 +12,6 @@ const STAT_CARDS: { key: keyof NonNullable<Awaited<ReturnType<typeof getAdminSta
   { key: 'categories', label: 'الفئات', to: '/admin/categories' },
   { key: 'authors', label: 'الكتّاب', to: '/admin/authors' },
   { key: 'tags', label: 'الوسوم', to: '/admin/tags' },
-  { key: 'pendingComments', label: 'التعليقات المعلقة', to: '/admin/comments' },
   { key: 'contactMessages', label: 'الرسائل', to: '/admin/messages' },
   { key: 'contactMessagesNew', label: 'الرسائل الجديدة', to: '/admin/messages' },
   { key: 'newsletterSubscribers', label: 'المشتركون', to: '/admin/newsletter' },

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { ArticleView } from '../components/ArticleView'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
-import { CommentsSection } from '../components/CommentsSection'
 import { Container } from '../components/Container'
 import type { Article } from '../types'
 import type { PublicArticle } from '../lib/supabase/types'
@@ -213,7 +212,7 @@ export function ArticlePage() {
           />
           <ArticleView article={article} language={activeLanguage} />
         </div>
-        <CommentsSection articleId={rawArticle.id} />
+
       </Container>
     </div>
   )

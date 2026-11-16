@@ -9,11 +9,9 @@ const adminNav = [
   { label: 'الكتّاب', to: '/admin/authors' },
   { label: 'الوسوم', to: '/admin/tags' },
   { label: 'الوسائط', to: '/admin/media' },
-  { label: 'التعليقات', to: '/admin/comments' },
   { label: 'الرسائل', to: '/admin/messages' },
   { label: 'المستخدمون', to: '/admin/users' },
   { label: 'سجل التدقيق', to: '/admin/audit-log' },
-  { label: 'إحصائيات الزيارات', to: '/admin/site-analytics' },
   { label: 'الإعدادات', to: '/admin/settings' },
 ]
 
