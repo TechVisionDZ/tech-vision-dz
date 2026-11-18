@@ -17,7 +17,7 @@
   width: 16rem;
   flex-shrink: 0;
   padding: var(--space-5);
-  background-color: #14161a;
+  background-color: #061226;
   color: #e7eaee;
 }
 
@@ -57,7 +57,7 @@
 
 .admin-sidebar__link--active {
   color: #ffffff;
-  background-color: #1f3b5c;
+  background-color: #0b3f86;
 }
 
 .admin-sidebar__section {
