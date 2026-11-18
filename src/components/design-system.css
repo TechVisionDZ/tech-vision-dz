@@ -9,13 +9,38 @@
   max-width: var(--container-max-narrow);
 }
 
-/* ==== Buttons — Dynamic Wave ==== */
+/* ==== Crystal Blue surfaces ==== */
+/* A reusable frosted pane. Kept for small areas (menus, rails, toolbars): a
+   backdrop filter over a full page is expensive on low-end phones, so cards use
+   the opaque crystal gradient instead. */
+.glass {
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow-md);
+}
+
+.glass-strong {
+  background-color: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border-strong);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(1.6);
+  backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow-lg);
+}
+
+/* ==== Buttons — Crystal Blue ==== */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   position: relative;
+  isolation: isolate;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-5);
@@ -46,30 +71,54 @@
 }
 
 .button--primary {
-  background: var(--gradient-wave-1);
+  background-image: var(--gradient-wave-1);
   color: var(--color-primary-contrast);
-  box-shadow: var(--glass-shadow-sm), 0 0 20px rgba(0, 144, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 12px 26px -14px var(--crystal-glow);
+}
+
+/* The glossy top reflection of a crystal button, painted in CSS. */
+.button--primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28),
+    rgba(255, 255, 255, 0) 52%
+  );
+  pointer-events: none;
 }
 
 .button--primary:hover:not(:disabled) {
   color: var(--color-primary-contrast);
   transform: translateY(-1px);
-  box-shadow: var(--glass-shadow-md), 0 0 30px rgba(0, 144, 255, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 18px 34px -16px var(--crystal-glow);
 }
 
 .button--secondary {
-  background-color: var(--color-surface);
+  background-color: var(--glass-bg);
   color: var(--color-text);
-  border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-sm);
+  border-color: var(--glass-border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow-sm);
 }
 
 .button--secondary:hover:not(:disabled) {
-  background-color: var(--color-surface-hover);
+  background-color: var(--color-primary-soft);
   border-color: var(--color-primary);
   color: var(--color-primary);
   transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow-md);
 }
 
 .button--ghost {
