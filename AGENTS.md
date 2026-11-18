@@ -56,7 +56,7 @@ src/
 │   └── admin.css
 ├── components/              # shared public components + components.css
 ├── data/mock.ts             # fallback site settings used by src/lib/site.ts
-├── hooks/                   # useTheme, usePrayerTimes, usePagedList
+├── hooks/                   # useTheme, usePagedList
 ├── layouts/PublicLayout.tsx # public shell: header, widgets, footer
 ├── lib/
 │   ├── supabase/            # client.ts, types.ts, storage.ts, mappers.ts, queries/

@@ -133,11 +133,10 @@ describe('production CSP (public/_headers)', () => {
     expect(parseDirective('style-src')).toContain("'unsafe-inline'")
   })
 
-  it('keeps connect-src limited to first-party, Supabase and prayer times', () => {
+  it('keeps connect-src limited to first-party and Supabase', () => {
     expect(parseDirective('connect-src')).toEqual([
       "'self'",
       'https://cjkfpnblatwnuqfwabwm.supabase.co',
-      'https://api.aladhan.com',
     ])
   })
 

@@ -90,7 +90,6 @@ function PolicyContentAr() {
             طوابع زمنية لمنع تكرار الإرسال في الاشتراك بالنشرة البريدية ونموذج
             الاتصال.
           </li>
-          <li>ذاكرة مؤقتة لمواقيت الصلاة.</li>
           <li>
             بيانات جلسة الدخول التي يحفظها Supabase Auth بعد تسجيل الدخول، حتى
             تبقى مسجّلاً عند التنقل بين الصفحات.
@@ -108,7 +107,6 @@ function PolicyContentAr() {
           </li>
           <li>Cloudflare: الاستضافة وتقديم صفحات الموقع.</li>
           <li>Resend: إرسال رسائل النشرة البريدية.</li>
-          <li>Aladhan: مواقيت الصلاة.</li>
           <li>
             خدمات الفيديو والتواصل الاجتماعي المضمّنة (يوتيوب، فيسبوك، إكس،
             إنستغرام، تيك توك) عند تضمينها في مقال.
@@ -131,16 +129,6 @@ function PolicyContentAr() {
           وقد تطّلع على عنوان IP الخاص بك وبيانات المتصفح المعتادة. وتوفّر
           النسخة النصية رابطًا مباشرًا لمشاهدة المنشور الأصلي دون تحميل أي
           إطار.
-        </p>
-        <p>
-          مواقيت الصلاة تُجلَب من خدمة Aladhan. يستخدم الطلب إحداثيات ثابتة
-          مضبوطة في الموقع نفسه (مدينة البليدة)، ولا يقرأ موقعك الجغرافي من
-          جهازك ولا يطلب منك إذن الوصول إلى الموقع. يُرسَل الطلب من متصفحك
-          مباشرة إلى خادم Aladhan، الذي قد يطّلع على عنوان IP الخاص بك وعلى
-          بيانات الطلب المعتادة مثل وقت الطلب ونوع المتصفح. الغرض من الطلب
-          واحد فقط: جلب مواقيت الصلاة لليوم المعروض. تُحفظ المواقيت المستلمة
-          في متصفحك لليوم نفسه، فلا يتكرر الطلب عادةً أكثر من مرة واحدة في
-          اليوم. ولا يوفّر الموقع خيارًا لتعطيل هذا الطلب.
         </p>
       </section>
 
@@ -268,7 +256,6 @@ function PolicyContentEn() {
             Timestamps that prevent repeated submissions in the newsletter
             subscription and the contact form.
           </li>
-          <li>A cache of prayer times.</li>
           <li>
             Your sign-in session, which Supabase Auth stores after you log in so
             you stay signed in while navigating.
@@ -285,7 +272,6 @@ function PolicyContentEn() {
           </li>
           <li>Cloudflare: hosting and serving the website's pages.</li>
           <li>Resend: sending newsletter emails.</li>
-          <li>Aladhan: prayer times.</li>
           <li>
             Embedded video and social media providers (YouTube, Facebook, X,
             Instagram, TikTok) when an article embeds them.
@@ -310,18 +296,6 @@ function PolicyContentEn() {
           see your IP address and the usual browser information. A plain link to
           the original post is always available, and following it loads no
           frame at all.
-        </p>
-        <p>
-          Prayer times come from the Aladhan service. The request uses fixed
-          coordinates configured in the website itself (the city of Blida); it
-          never reads your device's location and never asks you for location
-          permission. Your browser sends the request directly to Aladhan's
-          server, which may see your IP address and the usual request
-          information, such as the request time and browser type. The request
-          serves one purpose only: fetching the prayer times for the displayed
-          day. The returned times are cached in your browser for that same day,
-          so the request normally happens no more than once a day. The website
-          does not offer a way to disable this request.
         </p>
       </section>
 
