@@ -1207,3 +1207,365 @@
   margin-inline-start: auto;
 }
 
+/* ============================================================
+   Crystal Blue — brand, masthead, navigation, cards, footer
+   The token layer in index.css carries the palette; this block
+   applies the crystal surfaces, reflections and edges.
+   ============================================================ */
+
+/* ==== Brand placement ==== */
+/* The wordmark leads the masthead on the reading-start edge (right in Arabic,
+   left in LTR), which is where an Arabic-first news brand is read from, while
+   the utility controls keep the opposite edge. */
+.header__inner > .brand {
+  order: -1;
+  margin-inline-start: 0;
+  margin-inline-end: auto;
+}
+
+/* ==== Header — frosted crystal bar ==== */
+.header {
+  background-color: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  border-block-end: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 24px 46px -40px var(--crystal-shadow);
+}
+
+.header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  block-size: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--crystal-edge),
+    transparent
+  );
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.header__search,
+.header__menu-toggle,
+.theme-toggle {
+  border-radius: var(--radius-md);
+  border-color: var(--glass-border);
+  background-color: var(--glass-bg-soft);
+  color: var(--color-text);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.header__search:hover,
+.header__menu-toggle:hover,
+.theme-toggle:hover {
+  background-color: var(--color-primary-soft);
+  border-color: var(--glass-border-strong);
+  color: var(--color-primary);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 10px 22px -16px var(--crystal-glow);
+}
+
+/* ==== Navigation drawer ==== */
+.site-menu__backdrop {
+  background: rgba(3, 10, 24, 0.55);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.site-menu {
+  background-color: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(1.5);
+  backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(1.5);
+  border-inline-end: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-lg);
+}
+
+.site-menu__head,
+.site-menu__nav,
+.site-menu__link + .site-menu__link,
+.site-menu__link--button {
+  border-color: var(--glass-border);
+}
+
+.site-menu__link:hover {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.site-menu__link--active,
+.site-menu__link--active:hover {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-primary-soft-strong),
+    transparent
+  );
+  color: var(--color-primary);
+}
+
+.site-menu__link--active::before {
+  background-image: linear-gradient(
+    180deg,
+    var(--color-primary),
+    var(--color-accent)
+  );
+  box-shadow: 0 0 10px var(--crystal-glow);
+}
+
+.site-menu__close {
+  border-color: var(--glass-border);
+  background-color: var(--glass-bg-soft);
+  color: var(--color-text-muted);
+}
+
+.site-menu__close:hover {
+  border-color: var(--glass-border-strong);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* ==== Bottom navigation — a floating glass shelf ==== */
+.bottom-nav {
+  background-color: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  border-block-start: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 -18px 34px -30px var(--crystal-shadow);
+}
+
+.bottom-nav__link--active,
+.bottom-nav__link--active:hover {
+  color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+/* ==== Skip link ==== */
+.skip-link {
+  background-image: var(--gradient-wave-1);
+  box-shadow: var(--glass-shadow-md);
+}
+
+/* ==== Footer ==== */
+.footer {
+  background-color: var(--color-surface);
+  background-image:
+    radial-gradient(
+      42rem 16rem at 82% -18%,
+      var(--color-primary-soft),
+      transparent 66%
+    ),
+    linear-gradient(180deg, var(--color-surface), var(--color-bg-alt));
+  border-block-start: 1px solid var(--glass-border-strong);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.footer__label::before {
+  background-image: linear-gradient(
+    180deg,
+    var(--color-primary),
+    var(--color-accent)
+  );
+  border-radius: var(--radius-full);
+}
+
+.footer__social-link {
+  border-radius: var(--radius-full);
+  border-color: var(--glass-border);
+  background-color: var(--glass-bg-soft);
+  color: var(--color-text-muted);
+}
+
+.footer__social-link:hover {
+  background-image: var(--gradient-wave-1);
+  color: var(--color-primary-contrast);
+  box-shadow: 0 10px 22px -14px var(--crystal-glow);
+}
+
+.footer__trustpilot {
+  border-radius: var(--radius-full);
+  background-color: var(--glass-bg-soft);
+}
+
+.footer__bottom {
+  border-block-start: 1px solid var(--glass-border);
+}
+
+/* ==== Crystal card surfaces ==== */
+.card:not(.newsletter__card),
+.article-card:not(.article-card--text) {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(
+    180deg,
+    var(--crystal-card-top),
+    var(--crystal-card-bottom)
+  );
+  border-color: var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow-sm);
+}
+
+.article-card:not(.article-card--text) {
+  position: relative;
+}
+
+/* A diagonal reflection that only appears on hover, like light crossing a pane
+   of glass. No image and no animation loop. */
+.article-card:not(.article-card--text)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.14) 46%,
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.article-card:not(.article-card--text):hover::after,
+.article-card:not(.article-card--text):focus-within::after {
+  opacity: 1;
+}
+
+.article-card:not(.article-card--text):hover {
+  border-color: var(--crystal-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 24px 44px -30px var(--crystal-shadow),
+    0 0 0 1px var(--glass-border-strong);
+}
+
+.article-card__media {
+  background-color: var(--color-surface-2);
+}
+
+.article-card__category::before {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-primary),
+    var(--color-accent)
+  );
+}
+
+.article-card__meta {
+  border-block-start-color: var(--glass-border);
+}
+
+.article-card__title a {
+  color: var(--color-heading);
+}
+
+.article-card[data-variant='featured'] .article-card__body,
+.article-card[data-variant='standard-wide'] .article-card__body {
+  background-image: radial-gradient(
+    26rem 12rem at 100% 0%,
+    var(--color-primary-soft),
+    transparent 70%
+  );
+}
+
+/* ==== Section headings — a crystal rule ==== */
+.section-heading {
+  border-block-end-color: var(--glass-border);
+}
+
+.section-heading__title::before {
+  background-image: linear-gradient(
+    180deg,
+    var(--color-primary),
+    var(--color-accent)
+  );
+  box-shadow: 0 0 12px var(--crystal-glow);
+}
+
+/* ==== Category switcher — glass pills ==== */
+.category-nav {
+  border-block-end-color: var(--glass-border);
+}
+
+.category-nav__link {
+  border-radius: var(--radius-full);
+  border-color: var(--glass-border);
+  background-color: var(--glass-bg-soft);
+}
+
+.category-nav__link:hover {
+  border-color: var(--glass-border-strong);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.category-nav__link--active,
+.category-nav__link--active:hover {
+  background-image: var(--gradient-wave-1);
+  border-color: transparent;
+  color: var(--color-primary-contrast);
+  box-shadow: 0 10px 22px -14px var(--crystal-glow);
+}
+
+/* ==== Header user actions ==== */
+.user-actions__trigger {
+  border-color: var(--glass-border);
+  background-color: var(--glass-bg-soft);
+  border-radius: var(--radius-full);
+}
+
+.user-actions__trigger:hover {
+  border-color: var(--glass-border-strong);
+  background-color: var(--color-primary-soft);
+}
+
+.user-actions .button--primary {
+  background-image: var(--gradient-wave-1);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.user-actions__avatar {
+  background-image: var(--gradient-wave-1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.user-actions__menu {
+  background-color: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  border-color: var(--glass-border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow-lg);
+}
+
+/* ==== Save button ==== */
+.save-btn {
+  border-radius: var(--radius-full);
+  border-color: var(--glass-border-strong);
+  background-color: var(--glass-bg-soft);
+}
+
+.save-btn--saved,
+.save-btn--saved:hover:not(:disabled) {
+  background-image: var(--gradient-wave-1);
+  border-color: transparent;
+  color: var(--color-primary-contrast);
+  box-shadow: 0 10px 22px -14px var(--crystal-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-card:not(.article-card--text)::after {
+    display: none;
+  }
+}
+
