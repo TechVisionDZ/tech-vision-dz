@@ -1,3 +1,26 @@
+/* Twemoji Country Flags — self-hosted flag glyphs (Phase 11).
+
+   Windows has no flag emoji glyphs at all: a regional-indicator pair such as
+   🇩🇿 falls back to the two letters "DZ". macOS, iOS and Android have their own
+   colour flag fonts, but Windows (the majority of this site's desktop traffic)
+   does not, and there is no OS setting that fixes it. This 78 KB font contains
+   only the flag sequences, so it is used through `unicode-range` and never
+   competes with the text face; every other emoji still renders from the
+   platform's own colour emoji font.
+
+   Source: https://github.com/bdusell/twemoji-country-flags (Twemoji artwork)
+   License: CC-BY 4.0 — attribution in
+   public/fonts/TWEMOJI-FLAGS-NOTICE.txt.
+   The file is served from this origin, so font-src 'self' stays unchanged. */
+@font-face {
+  font-family: 'Twemoji Country Flags';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/twemoji-country-flags.woff2') format('woff2');
+  unicode-range: U+1F1E6-1F1FF;
+}
+
 /* IBM Plex Sans Arabic — self-hosted to keep the platform free of
    third-party font requests (Phase 10). Files live in public/fonts and are
    served from this origin, so `font-src 'self'` is enough.

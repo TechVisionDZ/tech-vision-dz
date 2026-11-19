@@ -1,8 +1,15 @@
 :root {
-  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system,
-    'Helvetica Neue', Arial, sans-serif;
-  --font-arabic: 'IBM Plex Sans Arabic', 'Segoe UI', 'Tahoma', system-ui,
-    sans-serif;
+  /* Emoji fallbacks are explicit and ordered: 'Twemoji Country Flags' (self-
+     hosted) supplies flag sequences the OS lacks, then the platform colour
+     emoji fonts cover skin tones, ZWJ sequences, families and symbols. They sit
+     before the text fallbacks so an emoji never degrades to a monochrome glyph
+     or, for flags on Windows, to its two regional-indicator letters. */
+  --font-emoji: 'Twemoji Country Flags', 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Noto Color Emoji', 'Android Emoji', 'EmojiSymbols';
+  --font-sans: 'IBM Plex Sans', var(--font-emoji), 'Segoe UI', system-ui,
+    -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-arabic: 'IBM Plex Sans Arabic', var(--font-emoji), 'Segoe UI', 'Tahoma',
+    system-ui, sans-serif;
   --font-display: var(--font-arabic);
 
   /* Type scale — editorial, restrained, RTL-safe (no tracking on Arabic). */

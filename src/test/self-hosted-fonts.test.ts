@@ -19,6 +19,14 @@ function faceBlocks(): string[] {
   return fontsCss.split('@font-face {').slice(1)
 }
 
+// fonts.css also declares the self-hosted flag emoji face (Twemoji Country
+// Flags); the typography checks below are about the text family only.
+function plexFaceBlocks(): string[] {
+  return faceBlocks().filter((block) =>
+    block.includes("font-family: 'IBM Plex Sans Arabic'"),
+  )
+}
+
 describe('self-hosted fonts', () => {
   it('ships no Google Fonts request in the HTML shell', () => {
     expect(shell).not.toMatch(/fonts\.googleapis\.com/)
@@ -43,7 +51,7 @@ describe('self-hosted fonts', () => {
   })
 
   it('declares every weight the site uses, for all four subsets', () => {
-    const blocks = faceBlocks()
+    const blocks = plexFaceBlocks()
     expect(blocks).toHaveLength(20)
 
     const weights = new Set<number>()
@@ -81,7 +89,14 @@ describe('self-hosted fonts', () => {
         (match) => match[1],
       ),
     )
-    expect(files.size).toBe(20)
+    const plexFiles = new Set(
+      plexFaceBlocks().map(
+        (block) => /url\('\/fonts\/([^']+)'\)/.exec(block)![1],
+      ),
+    )
+    expect(plexFiles.size).toBe(20)
+    // Twenty text subsets plus the self-hosted flag emoji font.
+    expect(files.size).toBe(21)
     for (const file of files) {
       const path = resolve(root, 'public/fonts', file)
       expect(existsSync(path), `${file} must exist`).toBe(true)
@@ -91,9 +106,9 @@ describe('self-hosted fonts', () => {
   })
 
   it('keeps glyph coverage for Arabic, Latin and Russian', () => {
-    const arabic = faceBlocks().filter((block) => block.includes('arabic.woff2'))
-    const latin = faceBlocks().filter((block) => /latin\.woff2/.test(block))
-    const cyrillic = faceBlocks().filter((block) =>
+    const arabic = plexFaceBlocks().filter((block) => block.includes('arabic.woff2'))
+    const latin = plexFaceBlocks().filter((block) => /latin\.woff2/.test(block))
+    const cyrillic = plexFaceBlocks().filter((block) =>
       block.includes('cyrillic-ext.woff2'),
     )
 

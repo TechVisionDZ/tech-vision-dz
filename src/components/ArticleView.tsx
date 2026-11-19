@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Article } from '../types'
 import { onCoverImageError } from '../lib/coverPlaceholder'
@@ -14,6 +14,11 @@ import { resolveAffiliateLinkById } from '../lib/supabase/queries'
 import { SaveButton } from './SaveButton'
 import { AffiliateDisclosure } from './AffiliateDisclosure'
 import { EmbedBlock } from './EmbedBlock'
+import { ArticleShare } from './ArticleShare'
+import { SocialFollow } from './SocialFollow'
+import { ImageLightbox } from './ImageLightbox'
+import { getUiStrings } from '../lib/uiStrings'
+import { useSite } from '../lib/site'
 import { parseArticleLines, youtubeVideoId } from '../lib/embeds/parse'
 import { splitTextLinks } from '../lib/articleText'
 
@@ -122,27 +127,69 @@ function ArticleVideo({ video }: { video: NonNullable<Article['video']> }) {
 // The single main cover is the article page's LCP image: it is served eagerly
 // at high priority with a width ladder, and it carries its intrinsic ratio so
 // the box is reserved before the bytes arrive.
-function ArticleCover({ article }: { article: Article }) {
+function ArticleCover({
+  article,
+  onOpen,
+  viewLabel,
+}: {
+  article: Article
+  onOpen: () => void
+  viewLabel: string
+}) {
   const coverSrc = resizeTransformedImageUrl(article.coverImage, COVER_IMAGE_WIDTH)
   const coverSrcSet = buildImageSrcSet(coverSrc, COVER_IMAGE_SRCSET_WIDTHS)
   return (
-    <img
-      className="article__cover"
-      src={coverSrc}
-      srcSet={coverSrcSet}
-      sizes={coverSrcSet ? '(min-width: 60rem) 820px, 100vw' : undefined}
-      alt={article.title}
-      width={COVER_IMAGE_WIDTH}
-      height={675}
-      loading="eager"
-      fetchPriority="high"
-      decoding="async"
-      onError={(e) => onCoverImageError(e, article.slug)}
-    />
+    <div className="article__cover-frame">
+      <img
+        className="article__cover"
+        src={coverSrc}
+        srcSet={coverSrcSet}
+        sizes={coverSrcSet ? '(min-width: 60rem) 820px, 100vw' : undefined}
+        alt={article.title}
+        width={COVER_IMAGE_WIDTH}
+        height={675}
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
+        onError={(e) => onCoverImageError(e, article.slug)}
+      />
+      <button
+        type="button"
+        className="article__media-zoom"
+        onClick={onOpen}
+        aria-label={viewLabel}
+        title={viewLabel}
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M16 16l4.5 4.5M11 8v6M8 11h6" />
+        </svg>
+      </button>
+    </div>
   )
 }
 
-function ArticleGallery({ images, title }: { images: string[]; title: string }) {
+function ArticleGallery({
+  images,
+  title,
+  onOpen,
+  viewLabel,
+}: {
+  images: string[]
+  title: string
+  onOpen: (src: string, alt: string) => void
+  viewLabel: string
+}) {
   if (images.length === 0) {
     return null
   }
@@ -150,19 +197,28 @@ function ArticleGallery({ images, title }: { images: string[]; title: string }) 
     <div className="article__gallery" role="group" aria-label={`معرض صور: ${title}`}>
       {images.map((src, index) => {
         const srcSet = buildImageSrcSet(src, CARD_IMAGE_SRCSET_WIDTHS)
+        const alt = `${title} — صورة ${index + 1}`
         return (
-          <img
+          <button
             key={src}
-            className="article__gallery-img"
-            src={src}
-            srcSet={srcSet}
-            sizes={srcSet ? '(min-width: 48rem) 33vw, 50vw' : undefined}
-            alt={`${title} — صورة ${index + 1}`}
-            width={640}
-            height={400}
-            loading="lazy"
-            decoding="async"
-          />
+            type="button"
+            className="article__gallery-item"
+            onClick={() => onOpen(src, alt)}
+            aria-label={`${viewLabel}: ${alt}`}
+          >
+            <img
+              className="article__gallery-img"
+              src={src}
+              srcSet={srcSet}
+              sizes={srcSet ? '(min-width: 48rem) 33vw, 50vw' : undefined}
+              alt={alt}
+              width={640}
+              height={400}
+              loading="lazy"
+              decoding="async"
+              onError={(e) => onCoverImageError(e, title)}
+            />
+          </button>
         )
       })}
     </div>
@@ -302,6 +358,10 @@ export function ArticleView({
   language = DEFAULT_LANGUAGE,
 }: ArticleViewProps) {
   const blocks = parseArticleLines(article.content)
+  const strings = getUiStrings(language)
+  const { socialLinks } = useSite()
+  const [viewer, setViewer] = useState<{ src: string; alt: string } | null>(null)
+  const closeViewer = useCallback(() => setViewer(null), [])
   // The document stays `dir="rtl"` (Arabic chrome); only the article-language
   // text opts into its own writing direction and language, so a French or
   // English article reads LTR while the navigation keeps its RTL layout and
@@ -339,10 +399,19 @@ export function ArticleView({
         </div>
       </header>
 
-      <ArticleCover article={article} />
+      <ArticleCover
+        article={article}
+        onOpen={() => setViewer({ src: article.coverImage, alt: article.title })}
+        viewLabel={strings.viewImage}
+      />
 
       {article.gallery && article.gallery.length > 0 && (
-        <ArticleGallery images={article.gallery} title={article.title} />
+        <ArticleGallery
+          images={article.gallery}
+          title={article.title}
+          onOpen={(src, alt) => setViewer({ src, alt })}
+          viewLabel={strings.viewImage}
+        />
       )}
 
       {article.video && <ArticleVideo video={article.video} />}
@@ -425,9 +494,41 @@ export function ArticleView({
         )
       )}
 
+      <ArticleShare
+        title={article.title}
+        slug={article.slug}
+        language={language}
+      />
+
       <div className="article__actions">
         <SaveButton articleId={article.id} />
       </div>
+
+      {/* The article's own follow call-to-action. The footer only keeps the
+          social icons; this dedicated section is the one follow entry point
+          for the CMS `social_links` accounts, and it sits at the end of the
+          article, before the related-content block the page adds below. */}
+      {socialLinks.length > 0 && (
+        <section
+          className="article-follow"
+          aria-label={strings.followTitle}
+          lang={contentLang}
+          dir={contentDir}
+        >
+          <p className="article-follow__intro">{strings.followIntro}</p>
+          <SocialFollow language={language} />
+        </section>
+      )}
+
+      {viewer && (
+        <ImageLightbox
+          src={viewer.src}
+          alt={viewer.alt}
+          dialogLabel={strings.imageViewerLabel}
+          closeLabel={strings.closeImage}
+          onClose={closeViewer}
+        />
+      )}
     </article>
   )
 }

@@ -753,6 +753,11 @@
   overflow: hidden;
   position: relative;
   background-color: var(--color-surface-hover);
+  background-image: linear-gradient(
+    135deg,
+    var(--color-surface-2),
+    var(--color-surface-hover)
+  );
   aspect-ratio: 16 / 9;
 }
 
@@ -781,20 +786,80 @@
   transform: scale(1.02);
 }
 
+/* A lightweight legibility scrim instead of a full black wash: the still stays
+   visible while the badge keeps its contrast. Decorative only — the whole card
+   remains one link to the article. */
 .article-card__play-icon {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, 0.35);
-  color: rgba(255, 255, 255, 0.95);
+  background-image: linear-gradient(
+    180deg,
+    rgba(4, 10, 22, 0.02) 30%,
+    rgba(4, 10, 22, 0.4)
+  );
+  color: #ffffff;
   pointer-events: none;
-  transition: background-color 0.2s ease;
 }
 
-.article-card:hover .article-card__play-icon {
-  background-color: rgba(0, 0, 0, 0.5);
+.article-card__play-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  padding-inline-start: 2px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  border-radius: 50%;
+  background-color: rgba(8, 14, 28, 0.42);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.7);
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.article-card:hover .article-card__play-badge {
+  transform: scale(1.06);
+  background-color: rgba(8, 14, 28, 0.58);
+}
+
+/* Small, quiet video marker so the card reads as video even before the badge
+   is noticed. Decorative: the image alt text already names the article. */
+.article-card__video-indicator {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: var(--radius-full);
+  background-color: rgba(8, 14, 28, 0.55);
+  color: #ffffff;
+  pointer-events: none;
+}
+
+@media (max-width: 30rem) {
+  .article-card__play-badge {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-card__play-badge {
+    transition: none;
+  }
+
+  .article-card:hover .article-card__play-badge {
+    transform: none;
+  }
 }
 
 .article-card__body {
@@ -1569,3 +1634,328 @@
   }
 }
 
+
+/* ==== Social engagement — follow button + accounts modal ==== */
+.social-follow__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.55rem 1.15rem;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-image: var(--gradient-wave-1);
+  color: var(--color-primary-contrast);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 12px 24px -18px var(--crystal-glow);
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.social-follow__trigger:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 16px 28px -18px var(--crystal-glow);
+}
+
+.social-follow__trigger-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.social-follow {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background-color: rgba(3, 8, 18, 0.66);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: social-follow-fade 0.18s ease;
+}
+
+.social-follow__dialog {
+  position: relative;
+  width: min(100%, 34rem);
+  max-block-size: min(88svh, 44rem);
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-xl);
+  background-color: var(--glass-bg-strong);
+  background-image:
+    radial-gradient(24rem 14rem at 88% -10%, var(--color-primary-soft), transparent 70%),
+    linear-gradient(180deg, var(--crystal-card-top), var(--crystal-card-bottom));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow-lg);
+  animation: social-follow-pop 0.22s ease;
+}
+
+.social-follow__close {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background-color: var(--glass-bg-soft);
+  color: var(--color-text-muted);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.social-follow__close:hover {
+  color: var(--color-text);
+  border-color: var(--color-primary);
+}
+
+.social-follow__head {
+  padding-inline-end: var(--space-6);
+}
+
+.social-follow__title {
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.social-follow__intro {
+  margin-block-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.social-follow__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.social-follow__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background-color: var(--glass-bg-soft);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.social-follow__link:hover,
+.social-follow__link:focus-visible {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+  transform: translateY(-1px);
+}
+
+.social-follow__icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-primary);
+}
+
+/* Platform names are translated: "لينكتري (Linktree)" or "أودنوكلاسنيكي (OK.ru)"
+   are wider than a 2-up mobile cell, so they wrap onto a second line instead of
+   being cut off mid-word by an ellipsis. */
+.social-follow__label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@keyframes social-follow-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes social-follow-pop {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 30rem) {
+  .social-follow__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .social-follow__dialog {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+}
+
+/* ==== Article sharing ==== */
+.article-share {
+  max-inline-size: var(--measure);
+  margin-inline: auto;
+  margin-block-start: var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--glass-bg-soft);
+}
+
+.article-share__title {
+  margin-block-end: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.article-share__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-share__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.5rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.article-share__button:hover,
+.article-share__button:focus-visible {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+.article-share__status {
+  min-block-size: 1.25rem;
+  margin-block-start: var(--space-2);
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.article-share__status[data-status='copied'] {
+  color: var(--color-success);
+}
+
+.article-share__status[data-status='error'] {
+  color: var(--color-danger);
+}
+
+/* ==== Image viewer ==== */
+.image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background-color: rgba(3, 7, 16, 0.86);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: social-follow-fade 0.18s ease;
+}
+
+.image-lightbox__figure {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-inline-size: min(100%, 72rem);
+  margin: 0;
+}
+
+.image-lightbox__img {
+  max-inline-size: 100%;
+  max-block-size: 86svh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--glass-shadow-lg);
+}
+
+.image-lightbox__close {
+  position: absolute;
+  inset-block-start: -0.75rem;
+  inset-inline-end: -0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-full);
+  background-color: rgba(8, 16, 30, 0.9);
+  color: #ffffff;
+}
+
+.image-lightbox__close:hover {
+  background-color: rgba(16, 32, 56, 0.95);
+}
+
+@media (max-width: 40rem) {
+  .image-lightbox__close {
+    inset-block-start: -0.5rem;
+    inset-inline-end: -0.5rem;
+  }
+}
+
+/* Covers keep the uniform 16 / 9 card box; `object-fit: cover` crops
+   symmetrically and never distorts the source. The surface colour doubles as
+   the loading placeholder before the image bytes arrive. */
+.article-card__media img {
+  object-position: center;
+  background-color: var(--color-surface-2);
+}

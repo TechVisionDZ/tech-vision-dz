@@ -1,0 +1,13 @@
+Twemoji Country Flags — artwork attribution
+==========================================
+
+File: public/fonts/twemoji-country-flags.woff2
+Source: https://github.com/bdusell/twemoji-country-flags
+Upstream artwork: Twemoji (https://github.com/jdecked/twemoji), originally by
+Twitter, Inc. and contributors.
+
+License: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+The font is self-hosted and used only to supply flag emoji glyphs that the
+operating system does not provide (notably Windows). No glyphs are modified.
