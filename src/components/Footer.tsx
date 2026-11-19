@@ -20,8 +20,8 @@ export function Footer() {
             <Link to="/" className="brand" aria-label={settings.site_name}>
               <BrandLogo
                 siteName={settings.site_name}
-                logoPath={settings.logo_path}
-                logoDarkPath={settings.logo_dark_path}
+                logoPath="/images/logo-new.png"
+                logoDarkPath="/images/logo-new-dark.png"
               />
             </Link>
             {settings.tagline && (
