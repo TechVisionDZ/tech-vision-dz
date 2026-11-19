@@ -80,5 +80,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # `npm ci` installs the pinned ffmpeg-static devDependency (approved in
+      # package.json -> allowScripts), so video preview frames can be generated
+      # on the runner. Fail loudly if that binary is ever unavailable instead of
+      # silently keeping the committed posters.
+      - name: Verify FFmpeg for video thumbnails
+        run: npm run video:thumbnails -- --check-ffmpeg
+
       - name: Build and deploy
         run: npm run deploy

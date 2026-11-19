@@ -7,10 +7,11 @@
     "dev": "vite",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "sources": "node --experimental-strip-types scripts/generate-sources.mjs",
+    "video:thumbnails": "node scripts/generate-video-thumbnails.mjs",
     "sync:app-release": "node scripts/sync-app-release.mjs",
     "sync:noor-release": "node scripts/sync-noor-release.mjs",
     "verify:migration-grants": "node scripts/verify-migration-grants.mjs",
-    "prebuild": "npm run sitemap && npm run sources",
+    "prebuild": "npm run sitemap && npm run sources && npm run video:thumbnails",
     "build": "tsc -b && vite build",
     "postbuild": "node scripts/generate-og.mjs",
     "lint": "eslint .",
@@ -35,6 +36,7 @@
     "eslint": "^10.9.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.4",
+    "ffmpeg-static": "5.3.0",
     "globals": "^17.11.0",
     "jsdom": "^30.0.1",
     "typescript": "~6.0.2",
@@ -42,5 +44,8 @@
     "vite": "^8.2.2",
     "vitest": "^4.1.11",
     "wrangler": "^4.131.2"
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true
   }
 }
