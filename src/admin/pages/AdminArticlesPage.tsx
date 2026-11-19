@@ -212,7 +212,6 @@ export function AdminArticlesPage() {
             <thead>
               <tr>
                 <th>العنوان (عربي)</th>
-                <th>المشاهدات</th>
                 <th>الحالة</th>
                 <th>الكاتب</th>
                 <th>التصنيف</th>
@@ -228,7 +227,6 @@ export function AdminArticlesPage() {
               {filteredArticles.map((article) => (
                 <tr key={article.id}>
                   <td>{article.title ?? '—'}</td>
-                  <td>{article.views_count ?? 0}</td>
                   <td>
                     <StatusBadge status={article.status} />
                   </td>

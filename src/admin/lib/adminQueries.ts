@@ -38,7 +38,6 @@ export interface AdminArticle {
   scheduled_for: string | null
   created_at: string
   updated_at: string
-  views_count: number
   title: string | null
   slug: string | null
   authorName: string | null
@@ -128,7 +127,6 @@ interface AdminArticleRow {
   scheduled_for: string | null
   created_at: string
   updated_at: string
-  views_count: number
   article_translations: (TranslationSlice & { title: string; slug: string })[]
   authors: {
     id: string
@@ -283,7 +281,6 @@ const adminArticleSelect = `
   scheduled_for,
   created_at,
   updated_at,
-  views_count,
   article_translations (
     language_code, title, slug
   ),
@@ -305,7 +302,6 @@ function mapAdminArticle(row: AdminArticleRow): AdminArticle {
     scheduled_for: row.scheduled_for,
     created_at: row.created_at,
     updated_at: row.updated_at,
-    views_count: row.views_count ?? 0,
     title: tr?.title ?? null,
     slug: tr?.slug ?? null,
     authorName:
