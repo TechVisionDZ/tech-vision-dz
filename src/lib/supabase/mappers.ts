@@ -52,11 +52,16 @@ export function mapPublicArticle(article: PublicArticle): Article {
     content,
     video: article.video
       ? article.video.kind === 'embed'
-        ? { kind: 'embed', url: article.video.url }
+        ? {
+            kind: 'embed',
+            url: article.video.url,
+            thumbnail: article.video.thumbnail ?? null,
+          }
         : {
             kind: 'upload',
             storagePath: article.video.storagePath,
             bucket: article.video.bucket,
+            thumbnail: article.video.thumbnail ?? null,
           }
       : null,
     software: article.software

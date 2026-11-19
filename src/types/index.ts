@@ -20,6 +20,9 @@ export interface ArticleTagLink {
 export interface ArticleVideo {
   kind: 'embed'
   url: string
+  // Optional still configured in the article metadata / CMS payload. When
+  // present it outranks the editorial cover for the listing preview.
+  thumbnail?: string | null
 }
 
 export interface ArticleSoftware {
@@ -59,4 +62,5 @@ export interface ArticleSoftwareVideoUpload {
   kind: 'upload'
   storagePath: string
   bucket: string
+  thumbnail?: string | null
 }

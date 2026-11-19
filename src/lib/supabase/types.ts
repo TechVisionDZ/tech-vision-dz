@@ -212,12 +212,15 @@ export interface PublicTag {
 export interface PublicArticleVideoEmbed {
   kind: 'embed'
   url: string
+  // Optional CMS-provided still; outranks the cover for listing previews.
+  thumbnail?: string | null
 }
 
 export interface PublicArticleVideoUpload {
   kind: 'upload'
   storagePath: string
   bucket: string
+  thumbnail?: string | null
 }
 
 export type PublicArticleVideo = PublicArticleVideoEmbed | PublicArticleVideoUpload

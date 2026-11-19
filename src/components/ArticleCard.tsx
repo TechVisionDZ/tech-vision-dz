@@ -6,6 +6,7 @@ import {
   CARD_IMAGE_SRCSET_WIDTHS,
   buildImageSrcSet,
 } from '../lib/responsiveImage'
+import { videoThumbnailSources } from '../lib/videoThumbnail'
 import { getPublicMediaUrl } from '../lib/supabase/storage'
 import { SaveButton } from './SaveButton'
 
@@ -45,24 +46,6 @@ const CARD_SIZES: Record<ArticleCardVariant, string> = {
   text: '1px',
 }
 
-function youtubeThumbnailUrl(url: string): string | null {
-  try {
-    const parsed = new URL(url)
-    let id: string | null = null
-    if (parsed.hostname === 'youtu.be') {
-      id = parsed.pathname.slice(1).split('/')[0] || null
-    } else if (parsed.hostname === 'youtube.com' || parsed.hostname.endsWith('.youtube.com')) {
-      id = parsed.searchParams.get('v')
-    }
-    return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null
-  } catch {
-    return null
-  }
-}
-
-type ArticleVideoData = NonNullable<Article['video']>
-type EmbedVideo = Extract<ArticleVideoData, { kind: 'embed' }>
-
 interface CardImageProps {
   article: Article
   titleAlt: string
@@ -100,27 +83,15 @@ function ArticleMedia({
 }) {
   const titleAlt = article.title || article.excerpt || 'صورة المقال'
   const video = article.video
-  const fallback = (
-    <ArticleCardImage
-      article={article}
-      titleAlt={titleAlt}
-      sizes={sizes}
-      priority={priority}
-    />
-  )
 
   if (video) {
-    if (video.kind === 'upload') {
-      // Resolving the URL keeps the existing "no usable source -> plain cover"
-      // behaviour, but the file itself is never fetched from a feed card: the
-      // inline autoPlay/loop <video> used to start streaming the Supabase
-      // object for every card in view. Playback happens on the article page.
-      if (!getPublicMediaUrl(video.bucket, video.storagePath)) {
-        return fallback
-      }
+    // An uploaded video only counts as a card video when its object resolves;
+    // otherwise the card keeps the plain-cover rendering (and the mapper's
+    // local placeholder if the article has no cover either). The file itself
+    // is never requested from a listing: no <video>, no autoplay, no stream.
+    if (video.kind === 'upload' && !getPublicMediaUrl(video.bucket, video.storagePath)) {
       return (
-        <ArticleVideoThumb
-          thumb={article.coverImage}
+        <ArticleCardImage
           article={article}
           titleAlt={titleAlt}
           sizes={sizes}
@@ -129,36 +100,16 @@ function ArticleMedia({
       )
     }
     return (
-      <ArticleVideoEmbed
-        video={video}
+      <ArticleVideoThumb
         article={article}
         titleAlt={titleAlt}
-        sizes={sizes}
         priority={priority}
       />
     )
   }
 
-  return fallback
-}
-
-function ArticleVideoEmbed({
-  video,
-  article,
-  titleAlt,
-  sizes,
-  priority,
-}: {
-  video: EmbedVideo
-  article: Article
-  titleAlt: string
-  sizes: string
-  priority: boolean
-}) {
-  const thumb = youtubeThumbnailUrl(video.url)
   return (
-    <ArticleVideoThumb
-      thumb={thumb ?? article.coverImage}
+    <ArticleCardImage
       article={article}
       titleAlt={titleAlt}
       sizes={sizes}
@@ -167,42 +118,47 @@ function ArticleVideoEmbed({
   )
 }
 
+// A video card shows a real still with decorative playback affordances. The
+// source order comes from the shared `videoThumbnailSources` chain (explicit
+// thumbnail -> editorial cover -> provider still -> local poster); each failed
+// image advances one step, and the final local poster cannot fail, so the card
+// never degrades into a broken or black rectangle.
 function ArticleVideoThumb({
-  thumb,
   article,
   titleAlt,
-  sizes,
   priority,
-}: CardImageProps & { thumb: string }) {
-  const [failed, setFailed] = useState(false)
-
-  if (failed) {
-    return (
-      <ArticleCardImage
-        article={article}
-        titleAlt={titleAlt}
-        sizes={sizes}
-        priority={priority}
-      />
-    )
-  }
+}: Pick<CardImageProps, 'article' | 'titleAlt' | 'priority'>) {
+  const sources = videoThumbnailSources(article)
+  const [index, setIndex] = useState(0)
+  const src = sources[Math.min(index, sources.length - 1)]
 
   return (
     <>
       <img
-        src={thumb}
+        src={src}
         alt={titleAlt}
         width={CARD_IMAGE_WIDTH}
         height={CARD_IMAGE_HEIGHT}
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : undefined}
         decoding="async"
-        onError={() => setFailed(true)}
+        onError={() =>
+          setIndex((current) =>
+            current + 1 < sources.length ? current + 1 : current,
+          )
+        }
         className="article-card__image"
       />
       <span className="article-card__play-icon" aria-hidden="true">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M8 5v14l11-7z" />
+        <span className="article-card__play-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M9 6.2v11.6L19 12z" />
+          </svg>
+        </span>
+      </span>
+      <span className="article-card__video-indicator" aria-hidden="true">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h6A2.5 2.5 0 0 1 15 6.5v11A2.5 2.5 0 0 1 12.5 20h-6A2.5 2.5 0 0 1 4 17.5zM16.5 9.6l4-2.3v9.4l-4-2.3z" />
         </svg>
       </span>
     </>

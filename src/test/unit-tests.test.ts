@@ -66,6 +66,21 @@ describe('coverPlaceholderUrl', () => {
   it('is stable for the same seed', () => {
     expect(coverPlaceholderUrl('x')).toBe(coverPlaceholderUrl('x'))
   })
+
+  it('keeps the brand fill a real colour after one decode', () => {
+    // A pre-encoded '%23' survives as '%236366f1', an invalid paint that renders
+    // the cover black instead of indigo.
+    const svg = decodeURIComponent(coverPlaceholderUrl('x'))
+    expect(svg).toContain("fill='#6366f1'")
+  })
+
+  it('escapes and shortens a long article slug', () => {
+    const slug = 'a-very-long-article-slug-that-would-run-off-the-canvas-and-break'
+    const svg = decodeURIComponent(coverPlaceholderUrl(slug))
+    expect(svg).not.toContain(slug)
+    expect(svg).toContain('…')
+    expect(decodeURIComponent(coverPlaceholderUrl('x&y<z'))).toContain('x&amp;y&lt;z')
+  })
 })
 
 describe('locale', () => {
