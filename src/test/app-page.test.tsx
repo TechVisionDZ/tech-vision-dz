@@ -16,16 +16,34 @@ afterEach(() => {
 })
 
 describe('AppPage (official /app landing page)', () => {
-  it('keeps APKPure as the only APK download button', () => {
+  it('restores the direct official APK download as the primary action', () => {
+    render(<AppPage />)
+    const apk = screen.getByRole('link', {
+      name: `تحميل APK الرسمي (${appRelease.version})`,
+    })
+    expect(apk.getAttribute('href')).toBe(appRelease.apkDownloadUrl)
+    expect(apk.getAttribute('href')).toBe(
+      `https://github.com/nnou64396/tech-vision-dz-android/releases/download/${appRelease.releaseTag}/app-release.apk`,
+    )
+    expect(apk.hasAttribute('download')).toBe(true)
+    expect(apk.classList.contains('button--primary')).toBe(true)
+  })
+
+  it('keeps APKPure as a secondary download option', () => {
     render(<AppPage />)
     const apkpure = screen.getByRole('link', { name: 'تنزيل من APKPure' })
     expect(apkpure.getAttribute('href')).toBe(APKPURE_URL)
-    expect(screen.queryByRole('link', { name: 'تحميل التطبيق الرسمي' })).toBeNull()
-    expect(
-      Array.from(document.querySelectorAll('a')).some((link) =>
-        link.getAttribute('href')?.endsWith('.apk'),
-      ),
-    ).toBe(false)
+    expect(apkpure.getAttribute('target')).toBe('_blank')
+  })
+
+  it('shows the APK file format and size on the page', () => {
+    render(<AppPage />)
+    expect(screen.getByText('صيغة الملف')).toBeTruthy()
+    expect(screen.getByText('APK')).toBeTruthy()
+    expect(screen.getByText('حجم ملف APK')).toBeTruthy()
+    expect(document.body.textContent).toContain(
+      generatedAppRelease.apkSizeLabel,
+    )
   })
 
   it('renders the official TECH VISION DZ app icon from the local assets', () => {
@@ -49,6 +67,9 @@ describe('AppPage (official /app landing page)', () => {
     expect(appRelease.apkSizeLabel).toBe(generatedAppRelease.apkSizeLabel)
     expect(appRelease.sha256.toUpperCase()).toBe(generatedAppRelease.sha256.toUpperCase())
     expect(appRelease.downloadUrl).toBe(generatedAppRelease.downloadUrl)
+    expect(appRelease.apkDownloadUrl).toBe(
+      `https://github.com/nnou64396/tech-vision-dz-android/releases/download/${generatedAppRelease.releaseTag}/app-release.apk`,
+    )
     expect(appRelease.releaseUrl).toBe(generatedAppRelease.releaseUrl)
   })
 

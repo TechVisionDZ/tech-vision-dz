@@ -13,6 +13,7 @@ export interface AppRelease {
   sha256: string
   signingCertificateSha256: string
   downloadUrl: string
+  apkDownloadUrl: string
   releaseUrl: string
   releaseTag: string
 }
@@ -29,6 +30,7 @@ export const appRelease: AppRelease = {
   sha256: generated.sha256,
   signingCertificateSha256: appReleaseConfig.signingCertificateSha256,
   downloadUrl: generated.downloadUrl,
+  apkDownloadUrl: `https://github.com/${appReleaseConfig.repoOwner}/${appReleaseConfig.repo}/releases/download/${generated.releaseTag}/${appReleaseConfig.apkAssetName}`,
   releaseUrl: generated.releaseUrl,
   releaseTag: generated.releaseTag,
 }

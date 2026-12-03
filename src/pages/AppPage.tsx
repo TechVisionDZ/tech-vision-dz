@@ -26,7 +26,7 @@ const AUTH_POINTS = [
 ]
 
 const INSTALL_STEPS = [
-  'نزّل تطبيق TECH VISION DZ من APKPure.',
+  'نزّل ملف APK الرسمي من صفحة الإصدارات، أو حمّل التطبيق من APKPure.',
   'افتح الملف المحمّل على هاتفك.',
   'إذا طلب الهاتف ذلك، اسمح بالتثبيت من هذا المصدر.',
   'أكمل عملية التثبيت.',
@@ -93,6 +93,14 @@ export function AppPage() {
           </p>
           <div className="app-hero__actions">
             <ButtonLink
+              variant="primary"
+              size="lg"
+              to={appRelease.apkDownloadUrl}
+              download
+            >
+              تحميل APK الرسمي ({appRelease.version})
+            </ButtonLink>
+            <ButtonLink
               variant="secondary"
               size="lg"
               to={APKPURE_URL}
@@ -103,7 +111,7 @@ export function AppPage() {
             </ButtonLink>
           </div>
           <p className="app-hero__meta" dir="ltr">
-            الإصدار {appRelease.version} • {appRelease.minAndroid}+ •
+            الإصدار {appRelease.version} • APK • {appRelease.minAndroid}+ •
             حجم الملف {appRelease.apkSizeLabel}
           </p>
         </section>
@@ -130,6 +138,10 @@ export function AppPage() {
               <dd dir="ltr">
                 <code>{appRelease.packageName}</code>
               </dd>
+            </div>
+            <div className="app-spec__row">
+              <dt>صيغة الملف</dt>
+              <dd dir="ltr">APK</dd>
             </div>
             <div className="app-spec__row">
               <dt>حجم ملف APK</dt>
@@ -174,9 +186,9 @@ export function AppPage() {
           </h2>
           <div className="app-card app-card--auth">
             <p className="app-card__lead">
-              يمكنك تنزيل تطبيق TECH VISION DZ لأندرويد عبر APKPure. قبل
-              التثبيت، تحقق من اسم التطبيق واسم الحزمة والمُنشئ، ولا تثبّت
-              نسخاً مخترقة أو معدّلة.
+              يمكنك تنزيل تطبيق TECH VISION DZ لأندرويد مباشرة من صفحة
+              الإصدارات الرسمية أو عبر APKPure. قبل التثبيت، تحقق من اسم التطبيق
+              واسم الحزمة والمُنشئ، ولا تثبّت نسخاً مخترقة أو معدّلة.
             </p>
             <ul className="app-check-list">
               {AUTH_POINTS.map((point) => (
