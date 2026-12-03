@@ -6,7 +6,7 @@ interface BrandLogoProps {
   logoDarkPath: string
 }
 
-// Displayed width of `.brand__logo` (height 2.25rem at the wordmark's 1023:522
+// Displayed width of `.brand__logo` (height 2.2rem at the wordmark's 1023:522
 // ratio) and the 1x/2x/3x derivatives generated from the same artwork.
 const LOGO_WIDTH = 71
 const LOGO_HEIGHT = 36

@@ -152,7 +152,11 @@ export function HomePage() {
     canonicalPath: '/',
     jsonLd: [
       webSiteSchema({ name: siteName, url: absoluteUrl('/') }),
-      organizationSchema(siteName, absoluteUrl('/')),
+      organizationSchema(
+        siteName,
+        absoluteUrl('/'),
+        absoluteUrl('/favicon.png'),
+      ),
     ],
   })
 

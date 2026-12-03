@@ -39,13 +39,13 @@ interface PageMeta {
 }
 
 // Static routes are not prerendered, so their social card is whatever this
-// module writes (plus the index.html baseline). The 1023x522 wordmark reads far
-// better than the 512px favicon that used to be the fallback. Article pages keep
-// the favicon fallback so the runtime head stays byte-consistent with the
+// module writes (plus the index.html baseline). The 1200x630 brand card reads
+// far better than the 512px favicon that used to be the fallback. Article pages
+// keep the favicon fallback so the runtime head stays byte-consistent with the
 // build-time prerenderer (scripts/generate-og.mjs) for coverless articles.
-const DEFAULT_OG_IMAGE = '/images/logo.png'
-const DEFAULT_OG_IMAGE_WIDTH = '1023'
-const DEFAULT_OG_IMAGE_HEIGHT = '522'
+const DEFAULT_OG_IMAGE = '/images/og-brand.png'
+const DEFAULT_OG_IMAGE_WIDTH = '1200'
+const DEFAULT_OG_IMAGE_HEIGHT = '630'
 const ARTICLE_FALLBACK_OG_IMAGE = '/favicon.png'
 const ARTICLE_FALLBACK_OG_IMAGE_WIDTH = '512'
 const ARTICLE_FALLBACK_OG_IMAGE_HEIGHT = '512'
