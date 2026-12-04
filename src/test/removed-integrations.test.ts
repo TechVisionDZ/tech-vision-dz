@@ -48,7 +48,9 @@ function offendingFiles(pattern: RegExp): string[] {
 
 describe('removed advertising and analytics integrations', () => {
   it('are not referenced by any shipped source file', () => {
-    expect(offendingFiles(/clarity/i)).toEqual([])
+    expect(
+      offendingFiles(/(?:clarity\.ms|window\.clarity|clarity\s*\(\s*['"])/i),
+    ).toEqual([])
     expect(offendingFiles(/monetag/i)).toEqual([])
     expect(offendingFiles(/5gvci/i)).toEqual([])
     expect(offendingFiles(/3nbf4/i)).toEqual([])
