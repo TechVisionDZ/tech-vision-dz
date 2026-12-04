@@ -18,19 +18,28 @@ function NoorPolicyAr() {
           تنطبق هذه السياسة على تطبيق NOOR لأندرويد (اسم الحزمة{' '}
           <code dir="ltr">{noorRelease.packageName}</code>، الإصدار{' '}
           {noorRelease.version}) فقط. لا تنطبق على موقع TECH VISION DZ
-          الإلكتروني ولا على أي منتج آخر. تصف
-          السياسة ما ورد في الشيفرة المصدرية للإصدار المذكور، وقد تختلف
-          الممارسات في إصدارات لاحقة.
+          الإلكتروني ولا على أي منتج آخر. تصف السياسة ما ورد في الشيفرة
+          المصدرية للإصدار المذكور، وقد تختلف الممارسات في إصدارات لاحقة.
         </p>
       </section>
 
       <section>
-        <h2>لا حسابات ولا إعلانات في الشيفرة المصدرية</h2>
+        <h2>لا حسابات ولا إعلانات ولا اتصال بحساب Google</h2>
         <p>
-          لا يتضمن NOOR نظام حسابات أو تسجيل دخول. ولم نجد في الشيفرة المصدرية
-          التي راجعناها حزم تحليلات أو إعلانات أو إبلاغ عن الأعطال أو شبكات
-          اجتماعية. لا يعني ذلك أن مزوّدي الخدمات الخارجية المذكورين أدناه لا
-          يسجّلون بيانات تقنية عن الطلبات التي يتلقونها.
+          لا يتضمن NOOR نظام حسابات أو تسجيل دخول. ولا يتضمن حزم تحليلات أو
+          إعلانات أو إبلاغ عن الأعطال أو شبكات اجتماعية. لا يستخدم التطبيق
+          تسجيل الدخول بحساب Google، ولا يطلب أي إذن OAuth، ولا يصل إلى Gmail،
+          ولا ينشئ نسخًا احتياطية على Google Drive. لا توجد فيه وظيفة إبلاغ عبر
+          Gmail أو نسخ احتياطي إلى Drive.
+        </p>
+        <p>
+          قد يستخدم Android نفسه نسخًا احتياطية سحابية إلى حساب Google إذا كان
+          النسخ الاحتياطي مفعّلًا على جهازك، وذلك إعداد من نظام التشغيل لا
+          يتحكم فيه التطبيق؛ انظر قسم الاحتفاظ وحذف البيانات.
+        </p>
+        <p>
+          لا يعني ذلك أن مزوّدي الخدمات الخارجية المذكورين أدناه لا يسجّلون
+          بيانات تقنية عن الطلبات التي يتلقونها.
         </p>
       </section>
 
@@ -62,10 +71,21 @@ function NoorPolicyAr() {
             SHA-256 للتاريخ والموقع وطريقة الحساب والمذهب، ولا تحتوي الإحداثيات
             الخام.
           </li>
+          <li>
+            حالة داخلية لنظام التحديث في SharedPreferences باسم{' '}
+            <code dir="ltr">noor_update_state</code>: وقت آخر فحص، ووسم ETag،
+            وبيانات آخر إصدار تم التحقق منه، والحد الأدنى المؤكّد لرقم النسخة.
+          </li>
+          <li>
+            ملف APK للنسخة التي يجري تنزيلها أو تم تنزيلها للتحديث، في مجلد
+            خاص بالتطبيق داخل مساحة التخزين الخارجية الخاصة به.
+          </li>
         </ul>
         <p>
           لا يطلب NOOR منك اسمًا أو بريدًا إلكترونيًا أو رقم هاتف لاستخدام
-          التطبيق.
+          التطبيق. لا يضيف التطبيق طبقة تشفير خاصة به على هذه البيانات؛ فهي
+          محمية بعزل التطبيقات في Android وتشفير الجهاز، وبيانات الاعتماد
+          الحساسة لا تُخزَّن في التطبيق.
         </p>
       </section>
 
@@ -75,7 +95,12 @@ function NoorPolicyAr() {
         <ul>
           <li>
             <code dir="ltr">INTERNET</code>: للاتصال بخدمات مواقيت الصلاة
-            والتلاوة.
+            والتلاوة والتحقق من التحديثات وتنزيلها.
+          </li>
+          <li>
+            <code dir="ltr">ACCESS_NETWORK_STATE</code>: لمعرفة ما إذا كان
+            الجهاز متصلًا بالشبكة قبل محاولة فحص التحديثات؛ لا يُطلب من المستخدم
+            ولا يصل إلى بيانات الشبكة.
           </li>
           <li>
             <code dir="ltr">ACCESS_COARSE_LOCATION</code> و{' '}
@@ -99,6 +124,11 @@ function NoorPolicyAr() {
             <code dir="ltr">FOREGROUND_SERVICE</code> و{' '}
             <code dir="ltr">FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>: لتشغيل
             الأذان والتلاوة مع إشعار تحكم أثناء التشغيل.
+          </li>
+          <li>
+            <code dir="ltr">REQUEST_INSTALL_PACKAGES</code>: لتسليم ملف التحديث
+            المنزّل إلى مثبّت Android. لا يسمح هذا الإذن بتثبيت صامت؛ يطلب
+            Android منك السماح بالتثبيت من NOOR وتأكيد كل عملية تثبيت.
           </li>
         </ul>
         <p>
@@ -152,6 +182,14 @@ function NoorPolicyAr() {
             تمر عملية تحديد الموقع عبر خدمة Fused Location Provider وتخضع
             لممارسات Google.
           </li>
+          <li>
+            <strong>GitHub</strong> (
+            <code dir="ltr">api.github.com</code> و{' '}
+            <code dir="ltr">github.com</code>): للتحقق من أحدث إصدار وتنزيل
+            ملف التحديث. يتضمن الطلب عنوان IP ووكيل المستخدم (User-Agent)
+            واسم الملف المطلوب. لا يستخدم التطبيق حساب GitHub ولا رمز وصول ولا
+            بيانات اعتماد، ولا يرسل بياناتك الشخصية أو إعداداتك إلى GitHub.
+          </li>
         </ul>
         <p>
           لا نتحكم في سجلات هذه الخدمات أو مدة احتفاظها، ولا تحدد هذه السياسة
@@ -160,12 +198,25 @@ function NoorPolicyAr() {
       </section>
 
       <section>
-        <h2>الإصدارات والتحديثات</h2>
+        <h2>التحديثات وإصدارات التطبيق</h2>
         <p>
-          تُنشر إصدارات NOOR عبر منافذ التطبيقات الرسمية، ويتولى المتجر أو أنت
-          تنزيل التحديث وتثبيته. لا يفحص هذا الإصدار وجود تحديثات عبر GitHub،
-          ولا ينزّل ملفات APK بنفسه، ولا يثبّت أي تحديث تلقائيًا أو بصمت. يمكنك
-          التحقق من الإصدار المثبّت ومن بصمة SHA-256 المنشورة على موقعنا.
+          يتحقق NOOR من التحديثات عبر واجهة GitHub Releases العامة، تلقائيًا
+          مرة كل ست ساعات على الأكثر أو عند طلبك من شاشة «تحديث التطبيق». يقرأ
+          التطبيق بيانات الإصدار وملف البيان <code dir="ltr">noor-update.json</code>{' '}
+          المنشور مع الإصدار، ثم ينزّل ملف APK عبر HTTPS فقط.
+        </p>
+        <p>
+          قبل تسليم الملف إلى مثبّت Android، يتحقق التطبيق من بصمة SHA-256،
+          واسم الحزمة، ورقم النسخة (دون الرجوع إلى نسخة أقدم)، وشهادة التوقيع
+          المطابقة للتطبيق المثبّت. يتطلب التثبيت تأكيدك في نافذة Android، وقد
+          يطلب النظام السماح بالتثبيت من NOOR. بعض الإصدارات قد تكون إلزامية
+          عندما يعلن الإصدار حدًا أدنى لرقم النسخة، ولا يمكنك متابعة الاستخدام
+          قبل تثبيتها. لا يؤدي فشل الشبكة أو تعذّر قراءة البيانات إلى فرض
+          تحديث من تلقاء نفسه.
+        </p>
+        <p>
+          يمكنك أيضًا التحقق من الإصدار المثبّت ومن بصمة SHA-256 المنشورة على
+          موقعنا، أو تنزيل ملف APK مباشرة من صفحة NOOR.
         </p>
       </section>
 
@@ -173,9 +224,13 @@ function NoorPolicyAr() {
         <h2>الاحتفاظ وحذف البيانات</h2>
         <p>
           تبقى البيانات المحلية على جهازك حتى تمسح بيانات التطبيق أو تزيله.
-          تُقلَّم ذاكرة مواقيت الصلاة بعد 30 يومًا. قد يحتفظ Android أو Google
+          تُقلَّم ذاكرة مواقيت الصلاة بعد 30 يومًا. تبقى حالة التحديث وملف APK
+          المنزّل في مساحة التطبيق الخاصة إلى أن تُمسح بيانات التطبيق أو يُزال،
+          أو إلى أن يستبدلها التطبيق بتحديث أحدث. قد يحتفظ Android أو Google
           بنسخ احتياطية وفق إعدادات النسخ الاحتياطي على جهازك، ولا نتحكم في تلك
-          النسخ. لا يوجد لدى NOOR خادم حسابات يحتفظ ببيانات شخصية عنك.
+          النسخ؛ مسارات النسخ الاحتياطي المسموح بها هي قواعد بيانات المستخدم
+          وإعدادات DataStore فقط. لا يوجد لدى NOOR خادم حسابات يحتفظ ببيانات
+          شخصية عنك.
         </p>
       </section>
 
@@ -188,9 +243,9 @@ function NoorPolicyAr() {
           </li>
           <li>استبدال الإحداثيات اليدوية بإدخال قيم جديدة وحفظها.</li>
           <li>
-            مسح بيانات التطبيق أو إزالته لحذف البيانات المحلية. إذا كان النسخ
-            الاحتياطي مفعّلًا، فقد تحتاج أيضًا إلى حذف النسخة الاحتياطية من
-            حساب Google.
+            مسح بيانات التطبيق أو إزالته لحذف البيانات المحلية وملفات التحديث.
+            إذا كان النسخ الاحتياطي مفعّلًا، فقد تحتاج أيضًا إلى حذف النسخة
+            الاحتياطية من حساب Google.
           </li>
           <li>
             سحب إذن الإشعارات من إعدادات Android؛ يُستخدم لإظهار تنبيهات الصلاة
@@ -199,6 +254,14 @@ function NoorPolicyAr() {
           <li>
             إيقاف أو سحب إذن المنبهات والتذكيرات من إعدادات Android؛ قد يتأخر
             تنبيه الصلاة أو يتوقف، ويبقى باقي التطبيق يعمل.
+          </li>
+          <li>
+            تجاهل التحديثات الاختيارية؛ أما التحديثات التي يعلنها الإصدار
+            إلزامية فيجب تثبيتها لمتابعة الاستخدام.
+          </li>
+          <li>
+            وظيفة «مشاركة التطبيق» لا تعمل إلا عندما تختارها، وتستخدم ورقة
+            المشاركة في Android لإرسال رابط التحميل إلى التطبيق الذي تختاره.
           </li>
           <li>لا توجد حسابات لتعطيلها أو حذفها.</li>
         </ul>
@@ -230,13 +293,22 @@ function NoorPolicyEn() {
       </section>
 
       <section>
-        <h2>No Accounts and No Ads in the Source Code</h2>
+        <h2>No Accounts, No Ads, No Google Account Access</h2>
         <p>
-          NOOR has no account system or sign-in. In the source code we reviewed,
-          we did not find analytics, advertising, crash-reporting or social
-          network SDKs. This does not mean that the external service providers
-          listed below do not log technical data about the requests they
-          receive.
+          NOOR has no account system or sign-in. It contains no analytics,
+          advertising, crash-reporting or social network SDKs. The app does not
+          use Google Sign-In, requests no Google OAuth permission, does not
+          access Gmail, and does not create Google Drive backups. There is no
+          Gmail reporting or Drive backup feature.
+        </p>
+        <p>
+          Android itself may use cloud backup to your Google account if backup
+          is enabled on your device; that is an operating-system setting the app
+          does not control. See Retention and Deletion below.
+        </p>
+        <p>
+          This does not mean that the external service providers listed below do
+          not log technical data about the requests they receive.
         </p>
       </section>
 
@@ -270,10 +342,22 @@ function NoorPolicyEn() {
             calculation method and school, and it does not contain raw
             coordinates.
           </li>
+          <li>
+            Internal update state in SharedPreferences named{' '}
+            <code dir="ltr">noor_update_state</code>: the last check time, the
+            ETag, the last verified release metadata, and the confirmed minimum
+            version code.
+          </li>
+          <li>
+            The APK file of an update being downloaded or already downloaded, in
+            the app's private external files directory.
+          </li>
         </ul>
         <p>
           NOOR does not ask for your name, email address or phone number to use
-          the app.
+          the app. The app does not add its own encryption layer to this data;
+          it is protected by the Android app sandbox and device encryption, and
+          no sensitive credentials are stored in the app.
         </p>
       </section>
 
@@ -282,8 +366,13 @@ function NoorPolicyEn() {
         <p>NOOR declares the following permissions, and each is used only for the purpose listed with it:</p>
         <ul>
           <li>
-            <code dir="ltr">INTERNET</code>: to reach the prayer-times and
-            recitation services.
+            <code dir="ltr">INTERNET</code>: to reach the prayer-times,
+            recitation and update-check/download services.
+          </li>
+          <li>
+            <code dir="ltr">ACCESS_NETWORK_STATE</code>: to know whether the
+            device is online before an update check; it is never prompted for
+            and does not read network data.
           </li>
           <li>
             <code dir="ltr">ACCESS_COARSE_LOCATION</code> and{' '}
@@ -307,6 +396,12 @@ function NoorPolicyEn() {
             <code dir="ltr">FOREGROUND_SERVICE</code> and{' '}
             <code dir="ltr">FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>: to play
             Adhan and recitation with a control notification while it plays.
+          </li>
+          <li>
+            <code dir="ltr">REQUEST_INSTALL_PACKAGES</code>: to hand a downloaded
+            update to Android's installer. It does not allow silent installs;
+            Android asks you to allow installs from NOOR and to confirm each
+            installation.
           </li>
         </ul>
         <p>
@@ -365,6 +460,14 @@ function NoorPolicyEn() {
             used, location determination goes through the Fused Location
             Provider and is subject to Google's practices.
           </li>
+          <li>
+            <strong>GitHub</strong> (<code dir="ltr">api.github.com</code> and{' '}
+            <code dir="ltr">github.com</code>): to check the latest release and
+            download the update APK. The request includes the IP address, a
+            user agent and the requested asset name. The app uses no GitHub
+            account, token or credential, and does not send your personal data
+            or settings to GitHub.
+          </li>
         </ul>
         <p>
           We do not control these providers' logs or retention periods, and this
@@ -374,13 +477,28 @@ function NoorPolicyEn() {
       </section>
 
       <section>
-        <h2>Releases and Updates</h2>
+        <h2>Updates and Releases</h2>
         <p>
-          NOOR releases are published through official app stores, and the store
-          or you download and install the update. This release does not check for
-          updates through GitHub, does not download APK files itself, and never
-          installs an update automatically or silently. You can check the
-          installed version and the SHA-256 fingerprint published on our website.
+          NOOR checks for updates through the public GitHub Releases API,
+          automatically at most once every six hours or when you ask it to from
+          the Update App screen. The app reads the release metadata and the{' '}
+          <code dir="ltr">noor-update.json</code> manifest published with the
+          release, then downloads the APK over HTTPS only.
+        </p>
+        <p>
+          Before handing the file to Android's installer, the app verifies its
+          SHA-256 digest, package name, version code (no downgrades) and the
+          signing certificate matching the installed app. Installation requires
+          your confirmation in an Android dialog and may require allowing
+          installs from NOOR. A release can be mandatory when it declares a
+          minimum supported version code, and normal use then requires the
+          update. A network failure or unreadable metadata never creates a
+          mandatory update by itself.
+        </p>
+        <p>
+          You can also check the installed version and the SHA-256 fingerprint
+          published on our website, or download the APK directly from the NOOR
+          page.
         </p>
       </section>
 
@@ -388,10 +506,14 @@ function NoorPolicyEn() {
         <h2>Retention and Deletion</h2>
         <p>
           Local data remains on your device until you clear the app's data or
-          uninstall it. The prayer-times cache is pruned after 30 days. Android
-          or Google may retain backups according to the backup settings on your
-          device, and we do not control those backups. NOOR has no account
-          server that holds personal data about you.
+          uninstall it. The prayer-times cache is pruned after 30 days. Update
+          state and a downloaded APK remain in the app's private storage until
+          you clear the app's data or uninstall it, or until the app replaces
+          them with a newer update. Android or Google may retain backups
+          according to the backup settings on your device, and we do not control
+          those backups; only user databases and DataStore settings are
+          allowlisted for backup. NOOR has no account server that holds personal
+          data about you.
         </p>
       </section>
 
@@ -406,9 +528,9 @@ function NoorPolicyEn() {
             Replace manual coordinates by entering and saving new values.
           </li>
           <li>
-            Clear the app's data or uninstall it to delete local data. If backup
-            is enabled, you may also need to delete the backup from your Google
-            account.
+            Clear the app's data or uninstall it to delete local data and update
+            files. If backup is enabled, you may also need to delete the backup
+            from your Google account.
           </li>
           <li>
             Revoke the notification permission in Android settings; it is used
@@ -419,6 +541,14 @@ function NoorPolicyEn() {
             Turn off or revoke the alarms-and-reminders permission in Android
             settings; a prayer alert may then be delayed or stop, and the rest
             of the app keeps working.
+          </li>
+          <li>
+            Decline optional updates; updates the release declares mandatory
+            must be installed to continue using the app.
+          </li>
+          <li>
+            Share App only runs when you choose it and uses Android's share
+            sheet to send the official download link to the app you pick.
           </li>
           <li>There are no accounts to disable or delete.</li>
         </ul>
@@ -452,10 +582,10 @@ export function NoorPrivacyPage() {
   usePageMeta({
     title: isArabic ? 'سياسة خصوصية NOOR' : 'NOOR Privacy Policy',
     description: isArabic
-      ? 'سياسة خصوصية تطبيق NOOR لأندرويد: البيانات المحلية، والموقع الجغرافي، والخدمات الخارجية، والتحديثات.'
-      : 'NOOR Android app privacy policy: local data, location, external providers, and updates.',
+      ? 'سياسة خصوصية تطبيق NOOR لأندرويد: البيانات المحلية، والموقع الجغرافي، والتحديثات عبر GitHub، والخدمات الخارجية، وحذف البيانات.'
+      : 'NOOR Android app privacy policy: local data, location, GitHub update checks, external providers, and data deletion.',
     canonicalPath: NOOR_PRIVACY_PATH,
-    ogImage: '/images/noor-icon-512.png',
+    ogImage: '/images/noor-app-icon-512.png',
     ogType: 'website',
     twitterCard: 'summary',
     languageCode: language,

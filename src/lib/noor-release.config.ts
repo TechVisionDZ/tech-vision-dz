@@ -15,8 +15,8 @@ export interface NoorReleaseConfig {
 export const noorReleaseConfig: NoorReleaseConfig = {
   name: 'NOOR',
   packageName: 'dz.techvision.noor',
-  minAndroid: 'Android 8.0',
-  minSdk: 26,
+  minAndroid: 'Android 16',
+  minSdk: 36,
   // Verified from the official APK with apksigner. The app itself pins the
   // same certificate before installing an update.
   signingCertificateSha256:

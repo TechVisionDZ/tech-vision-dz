@@ -16,6 +16,7 @@ const writeText = vi.fn()
 
 const STABLE_APK_URL =
   'https://github.com/nnou64396/Noor/releases/latest/download/app-release.apk'
+const RELEASE_URL = 'https://github.com/nnou64396/Noor/releases/tag/v1.4.0'
 const APKPURE_URL = 'https://apkpure.com/p/dz.techvision.noor'
 
 function renderPage() {
@@ -49,23 +50,33 @@ afterEach(() => {
 })
 
 describe('NoorPage (official /Noor landing page)', () => {
-  it('keeps APKPure as the only APK download button', () => {
+  it('offers a direct APK download as primary and APKPure as secondary', () => {
     renderPage()
-    expect(
-      screen.getByRole('link', { name: 'تنزيل من APKPure' }).getAttribute('href'),
-    ).toBe(APKPURE_URL)
-    expect(screen.queryByRole('link', { name: 'تحميل تطبيق NOOR' })).toBeNull()
-    expect(
-      Array.from(document.querySelectorAll('a')).some((link) =>
-        link.getAttribute('href')?.endsWith('.apk'),
-      ),
-    ).toBe(false)
+
+    const download = screen.getByRole('link', {
+      name: `تحميل تطبيق NOOR ${noorRelease.version} مباشرة`,
+    })
+    expect(download.getAttribute('href')).toBe(STABLE_APK_URL)
+    expect(download.getAttribute('download')).toBe(
+      `noor-${noorRelease.version}.apk`,
+    )
+    expect(download.textContent).toBe(`تحميل NOOR ${noorRelease.version}`)
+    expect(renderedHrefs().filter((href) => href === STABLE_APK_URL)).toHaveLength(
+      1,
+    )
+
+    const apkpure = screen.getByRole('link', {
+      name: 'التحميل عبر APKPure',
+    })
+    expect(apkpure.getAttribute('href')).toBe(APKPURE_URL)
+    expect(apkpure.getAttribute('target')).toBe('_blank')
+    expect(apkpure.getAttribute('rel')).toBe('noopener noreferrer')
   })
 
   it('renders the official NOOR app icon from the local assets', () => {
     renderPage()
     const icon = screen.getByRole('img', { name: 'أيقونة تطبيق NOOR' })
-    expect(icon.getAttribute('src')).toBe('/images/app-icon-noor.png')
+    expect(icon.getAttribute('src')).toBe('/images/noor-app-icon-512.png')
     expect(icon.getAttribute('width')).toBe('512')
     expect(icon.getAttribute('height')).toBe('512')
     expect(icon.classList.contains('app-hero__icon')).toBe(true)
@@ -88,8 +99,8 @@ describe('NoorPage (official /Noor landing page)', () => {
 
   it('keeps the verified, release-independent Android identity', () => {
     expect(noorRelease.packageName).toBe('dz.techvision.noor')
-    expect(noorRelease.minSdk).toBe(26)
-    expect(noorRelease.minAndroid).toBe('Android 8.0')
+    expect(noorRelease.minSdk).toBe(36)
+    expect(noorRelease.minAndroid).toBe('Android 16')
     expect(noorRelease.signingCertificateSha256).toBe(
       '6c4e68e4f8a1bc982a09611886f0eda25893642e24f14fa77642ea1a6b3ef83d',
     )
@@ -120,6 +131,9 @@ describe('NoorPage (official /Noor landing page)', () => {
       screen.getByText(
         `${generatedNoorRelease.apkSizeBytes.toLocaleString('en-US')} بايت (${generatedNoorRelease.apkSizeLabel})`,
       ),
+    ).toBeTruthy()
+    expect(
+      screen.getByText(generatedNoorRelease.publishedAt.slice(0, 10)),
     ).toBeTruthy()
   })
 
@@ -185,42 +199,51 @@ describe('NoorPage (official /Noor landing page)', () => {
     expect(writeText).not.toHaveBeenCalled()
   })
 
-  it('exposes no GitHub account, repository, profile or source-code links', () => {
+  it('links only to the verified release asset, APKPure, and release notes', () => {
     renderPage()
 
     const hrefs = renderedHrefs()
+    const githubLinks = hrefs.filter((href) =>
+      (href ?? '').startsWith('https://github.com/'),
+    )
+
+    expect(githubLinks).toContain(STABLE_APK_URL)
+    expect(githubLinks).toContain(RELEASE_URL)
+    expect(githubLinks).toHaveLength(2)
     expect(hrefs).toContain(APKPURE_URL)
-    expect(hrefs).not.toContain('https://github.com/nnou64396/Noor')
-    expect(hrefs.some((href) => /github\.com\/[^/]+\/Noor$/.test(href ?? ''))).toBe(
+    expect(hrefs.some((href) => /\/tree\/|\/blob\//.test(href ?? ''))).toBe(
       false,
     )
-    expect(hrefs.some((href) => (href ?? '').includes('/releases/tag/'))).toBe(
-      false,
-    )
+    expect(document.body.textContent).not.toContain('مستودع')
+    expect(document.body.textContent).not.toContain('الشيفرة المصدرية')
+    expect(document.body.textContent).not.toContain(STABLE_APK_URL)
+  })
+
+  it('renders the 1.4.0 release notes highlights and a release link', () => {
+    renderPage()
+
     expect(
-      hrefs.some((href) => /\/releases\/?$/.test(href ?? '')),
-    ).toBe(false)
-
-    const text = document.body.textContent ?? ''
-    expect(text).not.toMatch(/github/i)
-    expect(text).not.toContain('nnou64396')
-    expect(text).not.toContain('مستودع')
-    expect(text).not.toContain('الشيفرة المصدرية')
-    expect(text).not.toContain('جميع الإصدارات')
+      screen.getByRole('heading', {
+        name: `ما الجديد في ${noorRelease.version}`,
+      }),
+    ).toBeTruthy()
+    expect(
+      screen.getByText(/إعادة تصميم كاملة للواجهة وفق مبادئ Fluent Design 2/),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('link', { name: 'ملاحظات الإصدار الكاملة' }).getAttribute(
+        'href',
+      ),
+    ).toBe(RELEASE_URL)
   })
 
-  it('does not render the release notes section', () => {
-    renderPage()
-    expect(screen.queryByText('ملاحظات الإصدار')).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'ملاحظات الإصدار' })).toBeNull()
-  })
-
-  it('does not expose a direct APK download link', () => {
+  it('states the direct download size and does not render the raw GitHub URL in text', () => {
     renderPage()
 
-    const hrefs = renderedHrefs()
-    const downloadLinks = hrefs.filter((href) => href?.endsWith('.apk'))
-    expect(downloadLinks).toEqual([])
+    expect(
+      screen.getAllByText(new RegExp(generatedNoorRelease.apkSizeLabel)).length,
+    ).toBeGreaterThan(0)
+    expect(screen.queryByText(STABLE_APK_URL)).toBeNull()
   })
 
   it('sets /Noor canonical, social metadata and SoftwareApplication JSON-LD', () => {
@@ -235,7 +258,7 @@ describe('NoorPage (official /Noor landing page)', () => {
       document
         .querySelector('meta[property="og:image"]')
         ?.getAttribute('content'),
-    ).toContain('/images/noor-icon-512.png')
+    ).toContain('/images/noor-app-icon-512.png')
 
     const scripts = Array.from(
       document.querySelectorAll('script[type="application/ld+json"]'),
@@ -259,7 +282,9 @@ describe('NoorPage (official /Noor landing page)', () => {
   it('states the verified install and update safety behaviour', () => {
     renderPage()
     const text = document.body.textContent ?? ''
-    expect(text).toContain('يتلقى تطبيق NOOR التحديثات حصريًا عبر متاجر التطبيقات الرسمية')
+    expect(text).toContain(
+      'يتلقى NOOR التحديثات من إصدارات GitHub الرسمية داخل التطبيق',
+    )
     expect(text).toContain('app-release.apk')
   })
 })

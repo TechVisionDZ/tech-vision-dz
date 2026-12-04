@@ -38,9 +38,9 @@
 // thumbnail is used as og:image) or an uploaded role="video" media row
 // (Supabase public URL, og:video type from its mime_type).
 //
-// Canonical + og:url always point at the source (Algerian Darija) URL for every
-// language, mirroring the runtime SPA's SEO rule; per-language hreflang
-// alternates (including x-default -> source) are embedded in each page's head.
+// Canonical + og:url point at the exact rendered language URL. Per-language
+// hreflang alternates (including x-default -> source) are embedded in each
+// page's head; reciprocal links come from the same completed-language set.
 // Every emitted article URL uses the trailing-slash form so it matches the
 // prerendered page served directly by Workers assets (no redirect before the
 // canonical target).
@@ -283,7 +283,27 @@ const OG_MEDIA_ROLES = ['cover', 'video']
 const ogArticleSelect = `id,
        published_at,
        updated_at,
+       featured,
+       reading_time_minutes,
        video_url,
+       authors (
+         id,
+         slug,
+         author_translations (
+           language_code,
+           display_name,
+           slug
+         )
+       ),
+       categories (
+         id,
+         slug,
+         category_translations (
+           language_code,
+           name,
+           slug
+         )
+       ),
        article_translations (
          language_code,
          title,
@@ -386,6 +406,27 @@ function completedLanguages(row) {
   return translations
     .filter((t) => t?.language_code && t.status === 'completed' && t.slug)
     .map((t) => ({ code: t.language_code, slug: t.slug }))
+}
+
+function selectHomepageArticle(rows) {
+  const sourceArticles = rows
+    .filter((row) =>
+      completedLanguages(row).some((translation) => translation.code === 'arq'),
+    )
+    .sort((a, b) =>
+      String(b.published_at ?? '').localeCompare(String(a.published_at ?? '')),
+    )
+  return sourceArticles.find((row) => row.featured === true) ?? sourceArticles[0] ?? null
+}
+
+function localizedRelationTranslation(relations, key, languageCode) {
+  const relation = Array.isArray(relations) ? relations[0] : relations
+  if (!relation) return null
+  const translations = Array.isArray(relation?.[key]) ? relation[key] : []
+  return (
+    translations.find((item) => item?.language_code === languageCode) ??
+    null
+  )
 }
 
 function coverMedia(row) {
@@ -624,11 +665,26 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
   // served heading differ from the live one after hydration.
   const h1 = translation.title || SITE_NAME
   const description = pickDescription(translation)
-  // Canonical and og:url always resolve to the source (Darija) URL — this is
-  // the SEO rule the runtime SPA applies for every language (and where hreflang
-  // x-default points), so the static shell must match it exactly. Article URLs
-  // use the trailing-slash form that Workers assets serves directly.
-  const canonical = `${webOrigin}/article/${source.slug}/`
+  const excerpt = translation.excerpt || ''
+  const authorTranslation = localizedRelationTranslation(
+    row.authors,
+    'author_translations',
+    languageCode,
+  )
+  const categoryTranslation = localizedRelationTranslation(
+    row.categories,
+    'category_translations',
+    languageCode,
+  )
+  const authorName = authorTranslation?.display_name || null
+  const authorSlug = authorTranslation?.slug || row.authors?.slug || null
+  const categoryName = categoryTranslation?.name || null
+  const categorySlug = categoryTranslation?.slug || row.categories?.slug || null
+  // Canonical and og:url resolve to the exact rendered language URL. This
+  // mirrors the runtime SPA and keeps translated pages self-canonical.
+  // x-default remains the source Darija URL. Article URLs use the trailing-
+  // slash form that Workers assets serves directly.
+  const canonical = `${webOrigin}${articlePath(languageCode, slug)}`
   const alternates = languages
     .filter((t) => SEO_LANGUAGE[t.code])
     .map((t) => ({
@@ -654,6 +710,7 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
     ogTitle: title,
     h1,
     description,
+    excerpt,
     cover,
     video,
     image,
@@ -662,6 +719,17 @@ function buildMetadata(row, languageCode, webOrigin, supabase) {
     imageHeight,
     publishedAt: toIso(row.published_at),
     modifiedAt: toIso(row.updated_at),
+    authorName,
+    authorSlug,
+    categoryName,
+    categorySlug,
+    webOrigin,
+    articleId: row.id ?? null,
+    readingTimeMinutes:
+      typeof row.reading_time_minutes === 'number' &&
+      Number.isFinite(row.reading_time_minutes)
+        ? Math.max(0, Math.floor(row.reading_time_minutes))
+        : 0,
   }
 }
 
@@ -717,6 +785,71 @@ function buildSeoBlock(meta) {
   if (meta.modifiedAt) {
     push(`<meta data-seo="1" property="article:modified_time" content="${meta.modifiedAt}" />`)
   }
+  const newsArticle = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: meta.h1,
+    description: meta.description,
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': meta.canonical,
+    },
+    image: meta.image,
+    publisher: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: meta.webOrigin,
+    },
+  }
+  if (meta.publishedAt) newsArticle.datePublished = meta.publishedAt
+  if (meta.modifiedAt) newsArticle.dateModified = meta.modifiedAt
+  if (meta.authorName) {
+    newsArticle.author = {
+      '@type': 'Person',
+      name: meta.authorName,
+      ...(meta.authorSlug
+        ? { url: `${meta.webOrigin}/author/${encodeURIComponent(meta.authorSlug)}` }
+        : {}),
+    }
+  }
+  push(
+    `<script type="application/ld+json" data-seo="1">${JSON.stringify(newsArticle)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')}</script>`,
+  )
+  if (meta.categoryName && meta.categorySlug) {
+    const breadcrumb = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'الرئيسية',
+          item: `${meta.webOrigin}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: meta.categoryName,
+          item: `${meta.webOrigin}/category/${encodeURIComponent(meta.categorySlug)}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: meta.h1,
+          item: meta.canonical,
+        },
+      ],
+    }
+    push(
+      `<script type="application/ld+json" data-seo="1">${JSON.stringify(breadcrumb)
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')}</script>`,
+    )
+  }
   push(`<meta data-seo="1" name="twitter:card" content="summary_large_image" />`)
   push(`<meta data-seo="1" name="twitter:title" content="${escapeAttr(meta.ogTitle)}" />`)
   push(
@@ -748,6 +881,24 @@ const DATA_SEO_META_RE = /<\s*meta\b[^>]*\bdata-seo="1"[^>]*>\s*/gi
 // second run would stack two <h1> elements in the homepage.
 const PRERENDERED_H1_RE = /<h1\b[^>]*\bdata-seo-h1="1"[^>]*>[\s\S]*?<\/h1>\s*/gi
 const EMPTY_ROOT_DIV_RE = /<div id="root"><\/div>/
+const PRERENDERED_HOME_HERO_RE =
+  /<section\b[^>]*\bdata-homepage-prerendered="1"[^>]*>[\s\S]*?<\/section>\s*/gi
+const HOME_HERO_PRELOAD_RE =
+  /\r?\n[ \t]*<link\b[^>]*\bid="home-hero-image-preload"[^>]*>[ \t]*(?=\r?\n)/g
+const HOME_HERO_DATA_RE =
+  /\r?\n[ \t]*<script\b[^>]*\bid="home-hero-data"[^>]*>[\s\S]*?<\/script>[ \t]*(?=\r?\n)/g
+const HOMEPAGE_CANONICAL_RE =
+  /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>\s*/gi
+const HOMEPAGE_OG_URL_RE =
+  /<meta\b(?=[^>]*\bproperty=["']og:url["'])[^>]*>\s*/gi
+
+function cleanHomepagePrerender(html) {
+  return html
+    .replace(PRERENDERED_HOME_HERO_RE, '')
+    .replace(HOME_HERO_PRELOAD_RE, '')
+    .replace(HOME_HERO_DATA_RE, '')
+    .replace(PRERENDERED_H1_RE, '')
+}
 
 // The class the React tree puts on the same heading, so the no-JS fallback is
 // styled by the app's own CSS instead of browser defaults (no design change:
@@ -788,7 +939,7 @@ function renderStaticH1(html, h1Text, className) {
 
   // Idempotency: drop a heading written by a previous run, since the baseline
   // may be an already-prerendered dist/index.html.
-  const cleaned = html.replace(PRERENDERED_H1_RE, '')
+  const cleaned = cleanHomepagePrerender(html)
 
   if (!EMPTY_ROOT_DIV_RE.test(cleaned)) {
     throw new Error(
@@ -870,6 +1021,106 @@ function renderArticleHtml(baseline, meta) {
   return renderStaticH1(withLanguage, meta.h1, ARTICLE_H1_CLASS)
 }
 
+function renderHomepageSeo(html, webOrigin) {
+  const canonical = new URL('/', webOrigin).href
+  const cleaned = html
+    .replace(HOMEPAGE_CANONICAL_RE, '')
+    .replace(HOMEPAGE_OG_URL_RE, '')
+  const title = cleaned.match(/<title\b[^>]*>[\s\S]*?<\/title>/i)?.[0]
+  if (!title) {
+    throw new Error(
+      'generate-og: could not locate the <title> element in dist/index.html.',
+    )
+  }
+
+  const tags =
+    `\n    <link rel="canonical" data-seo="1" href="${escapeAttr(canonical)}" />` +
+    `\n    <meta data-seo="1" property="og:url" content="${escapeAttr(canonical)}" />`
+  return cleaned.replace(title, (match) => `${match}${tags}`)
+}
+
+function renderHomepageHtml(baseline, meta, webOrigin = PRODUCTION_ORIGIN) {
+  const homepage = renderHomepageSeo(baseline, webOrigin)
+  if (!meta) return renderStaticH1(homepage, SITE_NAME, HOMEPAGE_H1_CLASS)
+
+  const lcpImage =
+    meta.image.includes('/storage/v1/object/public/') &&
+    !meta.image.includes('?')
+      ? meta.image
+          .replace('/storage/v1/object/public/', '/storage/v1/render/image/public/')
+          .replace(/$/, '?width=640&resize=contain&format=webp&quality=70')
+      : meta.image
+  const heroUrl = meta.canonical
+  const preload =
+    `    <link id="home-hero-image-preload" rel="preload" as="image" ` +
+    `imagesrcset="${escapeAttr(lcpImage)} 640w, ${escapeAttr(lcpImage.replace(/width=\d+/, 'width=960'))} 960w" ` +
+    `imagesizes="(min-width: 64rem) 640px, 100vw" ` +
+    `href="${escapeAttr(lcpImage)}" fetchpriority="high" />\n`
+  const cleanBaseline = cleanHomepagePrerender(homepage)
+  const withPreload = cleanBaseline.replace(
+    /(<meta name="viewport"[^>]*>)(\r?\n)/,
+    (_match, viewport, lineEnding) =>
+      `${viewport}${lineEnding}${preload.trimEnd()}${lineEnding}`,
+  )
+  const homeHeroData = JSON.stringify({
+    id: meta.articleId ?? null,
+    slug: meta.slug,
+    title: meta.h1,
+    excerpt: meta.excerpt,
+    coverImage: lcpImage,
+    author: {
+      slug: meta.authorSlug ?? 'tech-vision-dz',
+      name: meta.authorName ?? SITE_NAME,
+    },
+    readingTimeMinutes: meta.readingTimeMinutes ?? 0,
+    category: {
+      slug: meta.categorySlug ?? '',
+      name: meta.categoryName ?? '',
+      description: '',
+    },
+  }).replace(/</g, '\\u003c')
+  const withHeroData = withPreload.replace(
+    /(^[ \t]*)<\/head>/m,
+    (_match, indentation) =>
+      `${indentation}  <script id="home-hero-data" type="application/json">${homeHeroData}</script>\n${indentation}</head>`,
+  )
+  const heroCategory = meta.categoryName
+    ? `<a class="article-card__category" href="${escapeAttr(`/category/${encodeURIComponent(meta.categorySlug)}`)}">${escapeAttr(meta.categoryName)}</a>`
+    : ''
+  const authorMeta = meta.authorName
+    ? `<div class="article-card__meta"><a class="article-card__author" href="${escapeAttr(`/author/${encodeURIComponent(meta.authorSlug)}`)}">${escapeAttr(meta.authorName)}</a><span>·</span><span>${meta.readingTimeMinutes ?? 0} دقائق قراءة</span></div>`
+    : ''
+  const hero =
+    `<section data-homepage-prerendered="1" class="hero-section" aria-label="أهم الأخبار">` +
+    `<div class="container">` +
+    `<div class="masthead"><div class="masthead__identity">` +
+    `<p class="masthead__eyebrow">منصة تقنية جزائرية</p>` +
+    `<h1 class="masthead__title" data-seo-h1="1">${escapeAttr(SITE_NAME)}</h1>` +
+    `</div></div>` +
+    `<div class="hero-editorial">` +
+    `<article class="article-card" data-variant="featured">` +
+    `<a class="article-card__media" href="${escapeAttr(articlePath('arq', meta.slug))}" aria-label="${escapeAttr(meta.h1)}">` +
+    `<img class="article-card__image" ` +
+    `src="${escapeAttr(lcpImage)}" ` +
+    `srcset="${escapeAttr(lcpImage)} 640w, ${escapeAttr(lcpImage.replace(/width=\d+/, 'width=960'))} 960w" ` +
+    `sizes="(min-width: 64rem) 640px, 100vw" ` +
+    `alt="${escapeAttr(meta.h1)}" width="640" height="360" ` +
+    `loading="eager" fetchpriority="high" decoding="async" />` +
+    `</a><div class="article-card__body">` +
+    heroCategory +
+    `<h2 class="article-card__title"><a href="${escapeAttr(articlePath('arq', meta.slug))}">${escapeAttr(meta.h1)}</a></h2>` +
+    `<p class="article-card__excerpt">${escapeAttr(meta.excerpt)}</p>` +
+    authorMeta +
+    `</div></article></div></div></section>`
+
+  const cleaned = withHeroData.replace(
+    EMPTY_ROOT_DIV_RE,
+    `<div id="root">${hero}</div>`,
+  )
+  assertSpaShell(cleaned)
+  return cleaned
+}
+
 async function main() {
   let baseline
   try {
@@ -880,6 +1131,7 @@ async function main() {
         `script reads the freshly built SPA shell).`,
     )
   }
+  baseline = cleanHomepagePrerender(baseline)
 
   const webOrigin = resolveOrigin()
   const config = resolveSupabaseConfig()
@@ -892,7 +1144,7 @@ async function main() {
   // emitted as this document's og:site_name, so the heading needs no new
   // translation or invented copy. Done before the data phase so the homepage
   // still gets its heading when Supabase is unavailable.
-  const homeHtml = renderStaticH1(baseline, SITE_NAME, HOMEPAGE_H1_CLASS)
+  const homeHtml = renderHomepageHtml(baseline, null, webOrigin)
   assertSpaShell(homeHtml)
   writeFileSync(INDEX_FILE, homeHtml, 'utf8')
 
@@ -913,6 +1165,25 @@ async function main() {
         '[og] Supabase dynamic content unavailable; skipping article metadata prerendering.',
       )
       if (error?.message) console.warn(`[og] ${error.message}`)
+    }
+  }
+
+  if (supabase && rows.length > 0) {
+    const featuredRow = selectHomepageArticle(rows)
+    if (featuredRow) {
+      const featuredMeta = buildMetadata(featuredRow, 'arq', webOrigin, supabase)
+      if (
+        featuredMeta.ok &&
+        featuredMeta.cover &&
+        !featuredMeta.video &&
+        featuredMeta.authorName &&
+        featuredMeta.authorSlug &&
+        featuredMeta.categoryName &&
+        featuredMeta.categorySlug
+      ) {
+        const homepageHtml = renderHomepageHtml(homeHtml, featuredMeta, webOrigin)
+        writeFileSync(INDEX_FILE, homepageHtml, 'utf8')
+      }
     }
   }
 
@@ -998,6 +1269,8 @@ export {
   buildMetadata,
   buildSeoBlock,
   renderArticleHtml,
+  renderHomepageHtml,
+  selectHomepageArticle,
   renderStaticH1,
   assertSpaShell,
   HOMEPAGE_H1_CLASS,

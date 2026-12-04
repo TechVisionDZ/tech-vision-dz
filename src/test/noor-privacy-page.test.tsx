@@ -118,13 +118,15 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     ).toBe(false)
   })
 
-  it('discloses the prayer alert permissions without claiming an in-app updater', async () => {
+  it('discloses the prayer alert and update-install permissions', async () => {
     renderPage()
     const arabicText = screen.getByRole('article').textContent ?? ''
     expect(arabicText).toContain('SCHEDULE_EXACT_ALARM')
     expect(arabicText).toContain('USE_EXACT_ALARM')
     expect(arabicText).toContain('POST_NOTIFICATIONS')
     expect(arabicText).toContain('RECEIVE_BOOT_COMPLETED')
+    expect(arabicText).toContain('REQUEST_INSTALL_PACKAGES')
+    expect(arabicText).toContain('ACCESS_NETWORK_STATE')
     expect(arabicText).not.toContain('noor_update.apk')
 
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
@@ -134,6 +136,7 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     const englishText = screen.getByRole('article').textContent ?? ''
     expect(englishText).toContain('SCHEDULE_EXACT_ALARM')
     expect(englishText).toContain('POST_NOTIFICATIONS')
+    expect(englishText).toContain('REQUEST_INSTALL_PACKAGES')
     expect(englishText).toContain('Prayer Alerts, Adhan and Permissions')
     expect(englishText).not.toContain('noor_update.apk')
   })
@@ -172,6 +175,12 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     expect(text).not.toContain('noor_update.apk')
     expect(text).toContain('لا يتضمن NOOR نظام حسابات')
     expect(text).toContain('إذن الإشعارات')
+    expect(text).toContain('api.github.com')
+    expect(text).toContain('noor-update.json')
+    expect(text).toContain('شهادة التوقيع')
+    expect(text).toContain('لا يطلب أي إذن OAuth')
+    expect(text).toContain('Gmail')
+    expect(text).toContain('Google Drive')
     expect(text).toContain('noor@techvisiondz.com')
     expect(text).toContain('techvision.noor')
     expect(text).not.toContain('com.noor.islamic')
@@ -197,6 +206,11 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     expect(text).toContain('SCHEDULE_EXACT_ALARM')
     expect(text).not.toContain('noor_update.apk')
     expect(text).toContain('no account system')
+    expect(text).toContain('api.github.com')
+    expect(text).toContain('noor-update.json')
+    expect(text).toContain('Google OAuth permission')
+    expect(text).toContain('Gmail')
+    expect(text).toContain('Google Drive')
     expect(text).toContain('noor@techvisiondz.com')
     expect(text).toContain('techvision.noor')
     expect(text).not.toContain('com.noor.islamic')

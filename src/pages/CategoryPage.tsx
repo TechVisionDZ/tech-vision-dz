@@ -125,6 +125,16 @@ export function CategoryPage() {
           title: category.name,
           description: category.description || undefined,
           canonicalPath: `/category/${category.slug}`,
+          prevPath:
+            safePage > 1
+              ? safePage === 2
+                ? `/category/${category.slug}`
+                : `/category/${category.slug}?page=${safePage - 1}`
+              : undefined,
+          nextPath:
+            safePage < totalPages
+              ? `/category/${category.slug}?page=${safePage + 1}`
+              : undefined,
           jsonLd: categoryBreadcrumb(category),
         }
       : {},

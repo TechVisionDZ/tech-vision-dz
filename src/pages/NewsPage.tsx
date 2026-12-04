@@ -53,6 +53,8 @@ export function NewsPage() {
     title: 'جميع الأخبار',
     description: 'آخر المستجدات التقنية في الجزائر والعالم',
     canonicalPath: '/news',
+    prevPath: page > 1 ? (page === 2 ? '/news' : `/news?page=${page - 1}`) : undefined,
+    nextPath: page < totalPages ? `/news?page=${page + 1}` : undefined,
   })
 
   return (

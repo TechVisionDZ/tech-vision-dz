@@ -2,5 +2,9 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /go
+Disallow: /auth
+Disallow: /account
+Disallow: /search
+Disallow: /newsletter/unsubscribe
 
 Sitemap: https://techvisiondz.com/sitemap.xml

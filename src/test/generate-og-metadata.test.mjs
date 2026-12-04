@@ -201,6 +201,8 @@ describe('buildMetadata canonical / metadata', () => {
     expect(html).toContain('content="https://www.youtube.com/embed/abc123XYZ"')
     expect(html).toContain('property="og:video:type" content="text/html"')
     expect(html).toContain('rel="canonical"')
+    expect(html).toContain('type="application/ld+json"')
+    expect(html).toContain('"@type":"NewsArticle"')
   })
 
   it('emits no og:video tags when the article has no video', () => {
@@ -229,8 +231,8 @@ describe('buildMetadata canonical / metadata', () => {
     expect(meta.htmlDir).toBe('ltr')
     expect(meta.pageUrl).toBe(`${ORIGIN}/ru/article/russkiy-zagolovok/`)
     expect(meta.storageDir).toBe('/ru/article/russkiy-zagolovok/')
-    // Canonical and og:url always stay on the source (Darija) URL.
-    expect(meta.canonical).toBe(`${ORIGIN}/article/slug-1/`)
+    // Russian must be a self-canonical language page, not the Darija source.
+    expect(meta.canonical).toBe(`${ORIGIN}/ru/article/russkiy-zagolovok/`)
     expect(meta.alternates).toEqual(
       expect.arrayContaining([
         {

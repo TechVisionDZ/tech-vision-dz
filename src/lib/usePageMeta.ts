@@ -27,6 +27,8 @@ interface PageMeta {
   title?: string
   description?: string
   canonicalPath?: string
+  prevPath?: string
+  nextPath?: string
   ogImage?: string
   ogType?: string
   twitterCard?: string
@@ -80,6 +82,22 @@ function upsertCanonical(head: HTMLHeadElement, href: string): void {
     head.appendChild(el)
   }
   el.href = href
+}
+
+function upsertPaginationLink(
+  head: HTMLHeadElement,
+  rel: 'prev' | 'next',
+  path: string | undefined,
+): void {
+  head.querySelectorAll(`link[rel="${rel}"][${SEO_MARKER}="1"]`).forEach((el) =>
+    el.remove(),
+  )
+  if (!path) return
+  const el = document.createElement('link')
+  el.rel = rel
+  el.setAttribute(SEO_MARKER, '1')
+  el.href = absoluteUrl(path)
+  head.appendChild(el)
 }
 
 function upsertHreflangLinks(
@@ -207,6 +225,8 @@ export function usePageMeta(meta: PageMeta): void {
     if (meta.canonicalPath && !noIndex) {
       upsertCanonical(head, `${origin}${meta.canonicalPath}`)
     }
+    upsertPaginationLink(head, 'prev', meta.prevPath)
+    upsertPaginationLink(head, 'next', meta.nextPath)
 
     if (jsonLdSerialized && jsonLdSerialized !== 'null') {
       const parsed = JSON.parse(jsonLdSerialized) as JsonLd | JsonLd[]
@@ -221,6 +241,8 @@ export function usePageMeta(meta: PageMeta): void {
     meta.twitterCard,
     meta.robots,
     meta.languageCode,
+    meta.prevPath,
+    meta.nextPath,
     jsonLdSerialized,
     alternatesSerialized,
     settings.site_name,

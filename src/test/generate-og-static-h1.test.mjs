@@ -3,6 +3,8 @@ import {
   buildMetadata,
   renderArticleHtml,
   renderStaticH1,
+  renderHomepageHtml,
+  selectHomepageArticle,
   assertSpaShell,
   HOMEPAGE_H1_CLASS,
   ARTICLE_H1_CLASS,
@@ -90,7 +92,135 @@ function h1Tags(html) {
   }))
 }
 
+describe('homepage prerender article selection', () => {
+  it('chooses the newest featured article with a completed source translation', () => {
+    const rows = [
+      {
+        id: 'older-featured',
+        featured: true,
+        published_at: '2024-01-01T10:00:00Z',
+        article_translations: [
+          { language_code: 'arq', status: 'completed', slug: 'older' },
+        ],
+      },
+      {
+        id: 'newer-other-language',
+        featured: true,
+        published_at: '2025-01-01T10:00:00Z',
+        article_translations: [
+          { language_code: 'en', status: 'completed', slug: 'newer-en' },
+        ],
+      },
+      {
+        id: 'newest-source-featured',
+        featured: true,
+        published_at: '2024-06-01T10:00:00Z',
+        article_translations: [
+          { language_code: 'arq', status: 'completed', slug: 'newest' },
+        ],
+      },
+    ]
+
+    expect(selectHomepageArticle(rows)?.id).toBe('newest-source-featured')
+  })
+
+  it('falls back to the newest source article when none are featured', () => {
+    const rows = [
+      {
+        id: 'older-source',
+        featured: false,
+        published_at: '2024-01-01T10:00:00Z',
+        article_translations: [
+          { language_code: 'arq', status: 'completed', slug: 'older' },
+        ],
+      },
+      {
+        id: 'newer-source',
+        featured: false,
+        published_at: '2024-06-01T10:00:00Z',
+        article_translations: [
+          { language_code: 'arq', status: 'completed', slug: 'newer' },
+        ],
+      },
+    ]
+
+    expect(selectHomepageArticle(rows)?.id).toBe('newer-source')
+    expect(
+      selectHomepageArticle([
+        {
+          id: 'no-source-translation',
+          featured: true,
+          published_at: '2025-01-01T10:00:00Z',
+          article_translations: [
+            { language_code: 'en', status: 'completed', slug: 'english' },
+          ],
+        },
+      ]),
+    ).toBeNull()
+  })
+})
+
 describe('static <h1> — homepage', () => {
+  it('emits one absolute root canonical and matching og:url', () => {
+    const shellWithStaleUrls = SHELL.replace(
+      '</title>',
+      '</title>\n' +
+        `    <link rel="canonical" data-seo="1" href="https://old.example/" />\n` +
+        `    <meta data-seo="1" property="og:url" content="https://old.example/" />\n`,
+    )
+    const html = renderHomepageHtml(shellWithStaleUrls, null, ORIGIN)
+    const canonicals = html.match(/<link\b[^>]*\brel="canonical"[^>]*>/g) ?? []
+    const ogUrls = html.match(/<meta\b[^>]*\bproperty="og:url"[^>]*>/g) ?? []
+
+    expect(canonicals).toHaveLength(1)
+    expect(ogUrls).toHaveLength(1)
+    expect(canonicals[0]).toContain(`href="${ORIGIN}/"`)
+    expect(ogUrls[0]).toContain(`content="${ORIGIN}/"`)
+    expect(html).toContain('<title>TECH VISION DZ</title>')
+    expect(html).toContain('name="description" content="baseline"')
+  })
+
+  it('prerenders a discoverable eager LCP hero and preload', () => {
+    const meta = {
+      canonical: `${ORIGIN}/article/slug-1/`,
+      image: `${SUPABASE_ORIGIN}/storage/v1/object/public/media/covers/a.jpg`,
+      h1: 'Homepage lead',
+      excerpt: 'Homepage editorial excerpt',
+      authorName: 'Author',
+      authorSlug: 'author',
+      categoryName: 'Category',
+      categorySlug: 'category',
+      readingTimeMinutes: 0,
+    }
+    const html = renderHomepageHtml(SHELL, meta)
+    expect(html).toContain('rel="preload" as="image"')
+    expect(html).toContain('fetchpriority="high"')
+    expect(html).toContain('class="article-card__image"')
+    expect(html).toContain('loading="eager" fetchpriority="high"')
+    expect(html).toContain('Homepage lead')
+    expect(html).toContain('Homepage editorial excerpt')
+    expect(html).toContain('id="home-hero-data"')
+    expect(html).toContain('0 دقائق قراءة')
+    expect(html).not.toContain('<button')
+  })
+  it('replaces its own hero, payload, and preload when rerun', () => {
+    const meta = {
+      canonical: `${ORIGIN}/article/slug-1/`,
+      image: `${SUPABASE_ORIGIN}/storage/v1/object/public/media/covers/a.jpg`,
+      h1: 'Homepage lead',
+      excerpt: 'Homepage editorial excerpt',
+    }
+    const generated = renderHomepageHtml(SHELL, meta)
+
+    expect(renderHomepageHtml(generated, meta)).toBe(generated)
+  })
+
+  it('keeps homepage canonical and og:url idempotent when rerun', () => {
+    const generated = renderHomepageHtml(SHELL, null, ORIGIN)
+
+    expect(renderHomepageHtml(generated, null, ORIGIN)).toBe(generated)
+  })
+
   it('injects exactly one <h1> inside the existing #root', () => {
     const html = renderStaticH1(SHELL, SITE_NAME, HOMEPAGE_H1_CLASS)
     const h1s = h1Tags(html)
@@ -236,7 +366,7 @@ describe('static <h1> — article pages', () => {
     const meta = buildMetadata(makeRow(translations, coverMedia()), 'en', ORIGIN, fakeSupabase())
     const html = renderArticleHtml(SHELL, meta)
     expect(html).toContain('<title>English headline | TECH VISION DZ</title>')
-    expect(html).toContain(`rel="canonical" data-seo="1" href="${ORIGIN}/article/slug-1/"`)
+    expect(html).toContain(`rel="canonical" data-seo="1" href="${ORIGIN}/en/article/slug-1-en/"`)
     expect(html).toContain('property="og:type" content="article"')
     expect(html).toContain('property="og:title" content="English headline"')
     expect(html).toContain('property="og:url"')

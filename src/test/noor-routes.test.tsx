@@ -61,14 +61,16 @@ describe('App exact NOOR routing', () => {
     ).toMatch(/\/Noor$/)
     expect(
       screen
-        .getByRole('link', { name: 'تنزيل من APKPure' })
+        .getByRole('link', { name: /تحميل تطبيق NOOR .* مباشرة/ })
         .getAttribute('href'),
-    ).toBe('https://apkpure.com/p/dz.techvision.noor')
+    ).toBe(
+      'https://github.com/nnou64396/Noor/releases/latest/download/app-release.apk',
+    )
     expect(
-      Array.from(document.querySelectorAll('a')).some((link) =>
+      Array.from(document.querySelectorAll('a')).filter((link) =>
         link.getAttribute('href')?.endsWith('.apk'),
       ),
-    ).toBe(false)
+    ).toHaveLength(1)
   })
 
   it('serves the NOOR privacy policy at the exact /Noor/Privacy route', async () => {

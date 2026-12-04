@@ -127,6 +127,52 @@
   gap: var(--space-5);
 }
 
+.home-hero-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-2);
+}
+
+.home-hero-skeleton__shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 65%
+  );
+  transform: translateX(-100%);
+  animation: home-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.home-hero-skeleton__body {
+  min-block-size: 15.5rem;
+}
+
+.home-hero-skeleton__line {
+  display: block;
+  inline-size: 92%;
+  block-size: 1.15rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.home-hero-skeleton__line--short {
+  inline-size: 32%;
+  block-size: 0.75rem;
+}
+
+.home-hero-skeleton__line--medium {
+  inline-size: 68%;
+}
+
+@keyframes home-skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @media (min-width: 64rem) {
   .hero-editorial {
     grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
@@ -2993,6 +3039,140 @@ a.article__tag:hover {
   color: var(--color-text-muted);
   font-size: 0.9063rem;
   line-height: 1.8;
+}
+
+.noor-download {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-inline-size: 40rem;
+}
+
+.noor-download__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.noor-download__status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.noor-download__fallback {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.noor-download__fallback a {
+  color: var(--color-link);
+}
+
+.noor-notes__link {
+  margin-block: var(--space-4) 0;
+}
+
+.noor-notes__link a {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.noor-promo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.noor-promo__icon {
+  inline-size: 7rem;
+  block-size: 7rem;
+  border-radius: var(--radius-xl);
+  box-shadow:
+    var(--glass-shadow-md),
+    0 0 0 1px var(--color-border);
+}
+
+.noor-promo__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.noor-promo__eyebrow {
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.noor-promo__title {
+  font-size: clamp(1.25rem, 2.6vw, 1.6rem);
+  line-height: 1.4;
+}
+
+.noor-promo__description {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.85;
+}
+
+.noor-promo__features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.noor-promo__features li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.noor-promo__features li::before {
+  content: '';
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.noor-promo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-1);
+}
+
+.noor-promo__meta {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 40rem) {
+  .noor-promo {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-5);
+  }
+
+  .noor-promo__icon {
+    inline-size: 5.5rem;
+    block-size: 5.5rem;
+  }
 }
 
 .noor-policy,

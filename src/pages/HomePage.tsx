@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
 import { SectionHeading } from '../components/SectionHeading'
 import { Container } from '../components/Container'
-import { Button } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
 import { Pagination } from '../components/Pagination'
 import { usePagedList } from '../hooks/usePagedList'
 import { PAGE_SIZE } from '../lib/pagination'
@@ -17,24 +17,101 @@ import {
   newsletterCooldownRemaining,
   subscribeNewsletter,
 } from '../lib/supabase/queries'
-import { mapPublicArticle, mapPublicCategory } from '../lib/supabase/mappers'
+import {
+  mapPublicArticle,
+  mapPublicCategory,
+  normalizeReadingTimeMinutes,
+} from '../lib/supabase/mappers'
 import { usePageMeta } from '../lib/usePageMeta'
 import { resolveLanguage } from '../lib/locale'
 import { useSite } from '../lib/site'
 import { webSiteSchema, organizationSchema } from '../lib/seo'
+import { noorRelease } from '../lib/noor-release'
+import { NOOR_HOME_PATH } from '../lib/noor-routes'
 import { absoluteUrl } from '../lib/origin'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function readPrerenderedHero(): Article | null {
+  const element = document.getElementById('home-hero-data')
+  if (!element?.textContent) return null
+
+  let value: unknown
+  try {
+    value = JSON.parse(element.textContent)
+  } catch (error) {
+    console.error('Unable to parse the prerendered homepage hero.', error)
+    return null
+  }
+
+  if (!isRecord(value) || !isRecord(value.author) || !isRecord(value.category)) {
+    return null
+  }
+  const { author, category } = value
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.slug !== 'string' ||
+    typeof value.title !== 'string' ||
+    typeof value.excerpt !== 'string' ||
+    typeof value.coverImage !== 'string' ||
+    typeof author.slug !== 'string' ||
+    typeof author.name !== 'string' ||
+    typeof category.slug !== 'string' ||
+    typeof category.name !== 'string'
+  ) {
+    return null
+  }
+
+  return {
+    id: value.id,
+    slug: value.slug,
+    title: value.title,
+    excerpt: value.excerpt,
+    coverImage: value.coverImage,
+    category: {
+      slug: category.slug,
+      name: category.name,
+      description: '',
+    },
+    author: {
+      slug: author.slug,
+      name: author.name,
+      role: '',
+      bio: '',
+    },
+    publishedAt: '',
+    tags: [],
+    readingTimeMinutes: normalizeReadingTimeMinutes(value.readingTimeMinutes),
+    featured: true,
+    content: [],
+  }
+}
 
 export function HomePage() {
   const { settings } = useSite()
   const siteName = settings.site_name || 'TECH VISION DZ'
   const [searchParams] = useSearchParams()
   const lang = resolveLanguage(searchParams.get('lang'))
+  const prerenderedHero = useMemo(
+    () => (lang === 'arq' ? readPrerenderedHero() : null),
+    [lang],
+  )
   const [articles, setArticles] = useState<Article[]>([])
   const [featuredArticles, setFeaturedArticles] = useState<Article[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [totalPages, setTotalPages] = useState(1)
-  const [ready, setReady] = useState(false)
   const { page, setPage } = usePagedList()
+  const feedRequestKey = `${lang}:${page}`
+  const [loadedFeedRequestKey, setLoadedFeedRequestKey] = useState<string | null>(
+    null,
+  )
+  const [loadedFeaturedLanguage, setLoadedFeaturedLanguage] = useState<
+    string | null
+  >(null)
+  const ready =
+    loadedFeedRequestKey === feedRequestKey && loadedFeaturedLanguage === lang
   const [newsletterEmail, setNewsletterEmail] = useState('')
   const [newsletterBusy, setNewsletterBusy] = useState(false)
   const [newsletterMessage, setNewsletterMessage] = useState<{
@@ -105,6 +182,8 @@ export function HomePage() {
         if (!active) return
         setCategories([])
         setFeaturedArticles([])
+      } finally {
+        if (active) setLoadedFeaturedLanguage(lang)
       }
     }
     load()
@@ -137,14 +216,14 @@ export function HomePage() {
         if (!active) return
         setArticles([])
       } finally {
-        if (active) setReady(true)
+        if (active) setLoadedFeedRequestKey(feedRequestKey)
       }
     }
     load()
     return () => {
       active = false
     }
-  }, [lang, page, setPage])
+  }, [feedRequestKey, lang, page, setPage])
 
   usePageMeta({
     title: 'الرئيسية',
@@ -161,10 +240,53 @@ export function HomePage() {
   })
 
   if (!ready) {
+    if (prerenderedHero) {
+      return (
+        <section className="hero-section" aria-label="أهم الأخبار">
+          <Container>
+            <div className="masthead">
+              <div className="masthead__identity">
+                <p className="masthead__eyebrow">منصة تقنية جزائرية</p>
+                <h1 className="masthead__title">{siteName}</h1>
+              </div>
+              {settings.tagline && (
+                <p className="masthead__tagline">{settings.tagline}</p>
+              )}
+            </div>
+            <div className="hero-editorial">
+              <ArticleCard
+                article={prerenderedHero}
+                variant="featured"
+                priority
+                headingLevel={2}
+              />
+            </div>
+          </Container>
+        </section>
+      )
+    }
+
     return (
-      <section className="page-section">
+      <section className="hero-section" aria-label="أهم الأخبار">
         <Container>
-          <p className="empty-state">جاري التحميل...</p>
+          <div className="masthead">
+            <div className="masthead__identity">
+              <p className="masthead__eyebrow">منصة تقنية جزائرية</p>
+              <h1 className="masthead__title">{siteName}</h1>
+            </div>
+          </div>
+          <div className="hero-editorial">
+            <article className="article-card" data-variant="featured" aria-hidden="true">
+              <div className="article-card__media home-hero-skeleton">
+                <span className="home-hero-skeleton__shimmer" />
+              </div>
+              <div className="article-card__body home-hero-skeleton__body">
+                <span className="home-hero-skeleton__line home-hero-skeleton__line--short" />
+                <span className="home-hero-skeleton__line" />
+                <span className="home-hero-skeleton__line home-hero-skeleton__line--medium" />
+              </div>
+            </article>
+          </div>
         </Container>
       </section>
     )
@@ -312,6 +434,53 @@ export function HomePage() {
           ) : (
             <p className="empty-state">لا توجد تصنيفات بعد.</p>
           )}
+        </Container>
+      </section>
+
+      <section className="page-section page-section--alt">
+        <Container>
+          <div className="noor-promo card">
+            <img
+              className="noor-promo__icon"
+              src="/images/noor-app-icon-512.png"
+              width={112}
+              height={112}
+              loading="lazy"
+              alt="أيقونة تطبيق NOOR"
+            />
+            <div className="noor-promo__body">
+              <span className="noor-promo__eyebrow">تطبيقنا لأندرويد</span>
+              <h2 className="noor-promo__title">
+                NOOR — رفيقك اليومي للقرآن والأذكار
+              </h2>
+              <p className="noor-promo__description">
+                قرآن كريم وأذكار تعمل دون اتصال، ومواقيت صلاة واتجاه قبلة
+                وعدّاد تسبيح، بتصميم محدّث في الإصدار {noorRelease.version}.
+              </p>
+              <ul className="noor-promo__features">
+                <li>قرآن وأذكار دون اتصال</li>
+                <li>مواقيت صلاة وقبلة</li>
+                <li>واجهة عربية وإنجليزية وفرنسية وروسية</li>
+              </ul>
+              <div className="noor-promo__actions">
+                <ButtonLink to={NOOR_HOME_PATH} variant="primary">
+                  صفحة تطبيق NOOR
+                </ButtonLink>
+                <ButtonLink
+                  to={noorRelease.downloadUrl}
+                  variant="secondary"
+                  download={`noor-${noorRelease.version}.apk`}
+                  rel="noopener noreferrer"
+                >
+                  تحميل APK مباشرة
+                </ButtonLink>
+              </div>
+              <p className="noor-promo__meta" dir="ltr">
+                v{noorRelease.version} • {noorRelease.minAndroid}+ •{' '}
+                {noorRelease.apkSizeLabel}
+              </p>
+            </div>
+          </div>
         </Container>
       </section>
 

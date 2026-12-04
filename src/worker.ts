@@ -138,6 +138,19 @@ function isHtmlResponse(response: Response): boolean {
   return contentType.toLowerCase().includes('text/html')
 }
 
+function isPrivateAppPath(pathname: string): boolean {
+  const path = normalizePath(pathname)
+  return (
+    path === '/search' ||
+    path.startsWith('/auth/') ||
+    path === '/account' ||
+    path.startsWith('/account/') ||
+    path === '/admin' ||
+    path.startsWith('/admin/') ||
+    path === '/newsletter/unsubscribe'
+  )
+}
+
 // Serves the asset response unchanged, except for a page navigation the router
 // cannot resolve: the same SPA shell is returned with a 404 status so the URL is
 // not indexed as a valid page while React still renders the not-found view.
@@ -148,19 +161,29 @@ async function assetResponse(
 ): Promise<Response> {
   const response = await env.ASSETS.fetch(request)
   const isNavigation = request.method === 'GET' || request.method === 'HEAD'
-  if (!isNavigation || !isHtmlResponse(response) || isKnownAppPath(url.pathname)) {
+  if (!isNavigation || !isHtmlResponse(response)) {
     return response
   }
-
-  const headers = new Headers(response.headers)
-  // The shell is normally revalidated; a 404 must never be cached as a page.
-  headers.set('cache-control', 'no-store')
-  headers.set('x-robots-tag', 'noindex')
-  return new Response(request.method === 'HEAD' ? null : response.body, {
-    status: 404,
-    statusText: 'Not Found',
-    headers,
-  })
+  if (!isKnownAppPath(url.pathname)) {
+    const headers = new Headers(response.headers)
+    headers.set('cache-control', 'no-store')
+    headers.set('x-robots-tag', 'noindex')
+    return new Response(request.method === 'HEAD' ? null : response.body, {
+      status: 404,
+      statusText: 'Not Found',
+      headers,
+    })
+  }
+  if (isPrivateAppPath(url.pathname)) {
+    const headers = new Headers(response.headers)
+    headers.set('x-robots-tag', 'noindex,follow')
+    return new Response(request.method === 'HEAD' ? null : response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    })
+  }
+  return response
 }
 
 export function handleRequest(

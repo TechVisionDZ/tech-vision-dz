@@ -239,6 +239,20 @@ describe('not-found routing', () => {
     expect(response.headers.get('x-robots-tag')).toBeNull()
   })
 
+  it.each(['/search', '/auth/login', '/account', '/account/saved', '/admin', '/newsletter/unsubscribe'])(
+    'marks private or utility route %s with x-robots-tag noindex',
+    async (pathname) => {
+      const { env } = makeEnv()
+      const response = await handleRequest(
+        cfRequest(`https://techvisiondz.com${pathname}`, undefined),
+        env,
+      )
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('x-robots-tag')).toBe('noindex,follow')
+    },
+  )
+
   it('does not downgrade a prerendered article page', async () => {
     const { env } = makeEnv()
     const response = await handleRequest(

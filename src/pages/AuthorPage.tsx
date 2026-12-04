@@ -140,6 +140,16 @@ export function AuthorPage() {
           title: author.name,
           description: author.bio || undefined,
           canonicalPath: `/author/${author.slug}`,
+          prevPath:
+            safePage > 1
+              ? safePage === 2
+                ? `/author/${author.slug}`
+                : `/author/${author.slug}?page=${safePage - 1}`
+              : undefined,
+          nextPath:
+            safePage < totalPages
+              ? `/author/${author.slug}?page=${safePage + 1}`
+              : undefined,
           jsonLd: [
             personSchema(author),
             breadcrumbSchema([

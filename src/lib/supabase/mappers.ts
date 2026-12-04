@@ -21,6 +21,12 @@ export function mapPublicAuthor(author: PublicAuthor): Author {
   }
 }
 
+export function normalizeReadingTimeMinutes(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : 0
+}
+
 export function mapPublicArticle(article: PublicArticle): Article {
   const content = (article.body?.split(/\n+/).map((s) => s.trim()) ?? []).filter(
     (line) => line.length > 0,
@@ -47,7 +53,7 @@ export function mapPublicArticle(article: PublicArticle): Article {
     publishedAt: article.publishedAt,
     tags: article.tags.map((tag) => tag.label),
     tagLinks: article.tags.map((tag) => ({ slug: tag.slug, label: tag.label })),
-    readingTimeMinutes: article.readingTimeMinutes ?? 0,
+    readingTimeMinutes: normalizeReadingTimeMinutes(article.readingTimeMinutes),
     featured: article.featured,
     content,
     video: article.video

@@ -118,6 +118,16 @@ export function TagPage() {
           title: tag.label,
           description: `أخبار ومقالات حول ${tag.label} على TECH VISION DZ`,
           canonicalPath: `/tag/${tag.slug}`,
+          prevPath:
+            safePage > 1
+              ? safePage === 2
+                ? `/tag/${tag.slug}`
+                : `/tag/${tag.slug}?page=${safePage - 1}`
+              : undefined,
+          nextPath:
+            safePage < totalPages
+              ? `/tag/${tag.slug}?page=${safePage + 1}`
+              : undefined,
           jsonLd: breadcrumbSchema([
             { name: 'الرئيسية', path: '/' },
             { name: tag.label, path: `/tag/${tag.slug}` },

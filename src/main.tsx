@@ -5,6 +5,7 @@ import './index.css'
 import './components/design-system.css'
 import './components/components.css'
 import './pages/pages.css'
+import './tailwind.css'
 import App from './App.tsx'
 import { cleanupRemovedVendorIntegrations } from './lib/vendor-integration-cleanup'
 

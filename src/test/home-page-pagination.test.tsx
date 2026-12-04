@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, useSearchParams } from 'react-router-dom'
 import { HomePage } from '../pages/HomePage'
 import { AuthContext, type AuthState } from '../lib/auth-context'
 
@@ -78,8 +78,45 @@ function renderHome(initialEntry = '/') {
   )
 }
 
+function addPrerenderedHero() {
+  const payload = {
+    id: 'hero-seed',
+    slug: 'hero-seed',
+    title: 'مقال مبدئي',
+    excerpt: 'مقتطف المقال المبدئي',
+    coverImage: '/hero.jpg',
+    author: { slug: 'amin', name: 'أمين' },
+    category: { slug: 'tech', name: 'تقنية' },
+    readingTimeMinutes: 0,
+  }
+  const script = document.createElement('script')
+  script.id = 'home-hero-data'
+  script.type = 'application/json'
+  script.textContent = JSON.stringify(payload)
+  document.head.appendChild(script)
+}
+
+function PageSwitcher() {
+  const [, setSearchParams] = useSearchParams()
+  return (
+    <button type="button" onClick={() => setSearchParams({ page: '2' })}>
+      Switch to page 2
+    </button>
+  )
+}
+
+function LanguageSwitcher() {
+  const [, setSearchParams] = useSearchParams()
+  return (
+    <button type="button" onClick={() => setSearchParams({ lang: 'fr' })}>
+      Switch to French
+    </button>
+  )
+}
+
 describe('HomePage pagination', () => {
   beforeEach(() => {
+    document.getElementById('home-hero-data')?.remove()
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     getPageMock.mockReset()
     getFeaturedMock.mockReset()
@@ -103,6 +140,138 @@ describe('HomePage pagination', () => {
     expect(screen.queryByText('عنوان art-13')).not.toBeInTheDocument()
   })
 
+  it('keeps the prerendered lead until the featured request settles', async () => {
+    let resolvePage!: (result: {
+      items: ReturnType<typeof article>[]
+      total: number
+    }) => void
+    let resolveFeatured!: (result: ReturnType<typeof article>[]) => void
+    getPageMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePage = resolve
+      }),
+    )
+    getFeaturedMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveFeatured = resolve
+      }),
+    )
+    addPrerenderedHero()
+
+    renderHome()
+
+    expect(screen.getByRole('heading', { name: 'مقال مبدئي' })).toBeInTheDocument()
+    expect(screen.getByText('0 دقائق قراءة')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'حفظ المقال' }),
+    ).toBeInTheDocument()
+
+    await act(async () => {
+      resolvePage({ items: [article('feed', 'feed-article')], total: 1 })
+    })
+
+    expect(screen.getByRole('heading', { name: 'مقال مبدئي' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'عنوان feed' })).toBeNull()
+
+    await act(async () => {
+      resolveFeatured([
+        {
+          ...article('featured', 'featured-article'),
+          featured: true,
+          readingTimeMinutes: 0,
+        },
+      ])
+    })
+
+    expect(
+      await screen.findByRole('heading', { name: 'عنوان featured' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('0 دقائق قراءة')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'مقال مبدئي' })).toBeNull()
+  })
+
+  it('ignores a page response after navigation has started a newer request', async () => {
+    let resolveFirstPage!: (result: {
+      items: ReturnType<typeof article>[]
+      total: number
+    }) => void
+    getPageMock.mockImplementation((_language: string, page: number) => {
+      if (page === 1) {
+        return new Promise((resolve) => {
+          resolveFirstPage = resolve
+        })
+      }
+      return Promise.resolve({
+        items: [article('new-page', 'new-page-article')],
+        total: 13,
+      })
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AuthContext.Provider value={NO_AUTH}>
+          <PageSwitcher />
+          <HomePage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to page 2' }))
+    expect(
+      await screen.findByRole('heading', { name: 'عنوان new-page' }),
+    ).toBeInTheDocument()
+
+    await act(async () => {
+      resolveFirstPage({ items: [article('stale-page', 'stale-article')], total: 30 })
+    })
+
+    expect(screen.getByRole('heading', { name: 'عنوان new-page' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'عنوان stale-page' })).toBeNull()
+  })
+
+  it('ignores a featured response from a language that is no longer active', async () => {
+    let resolveArabicFeatured!: (result: ReturnType<typeof article>[]) => void
+    getFeaturedMock.mockImplementation((language: string) => {
+      if (language === 'arq') {
+        return new Promise((resolve) => {
+          resolveArabicFeatured = resolve
+        })
+      }
+      return Promise.resolve([
+        { ...article('fr-featured', 'fr-featured-article'), featured: true },
+      ])
+    })
+    getPageMock.mockImplementation((language: string) =>
+      Promise.resolve({
+        items: [article(`${language}-feed`, `${language}-feed-article`)],
+        total: 1,
+      }),
+    )
+
+    render(
+      <MemoryRouter initialEntries={['/?lang=arq']}>
+        <AuthContext.Provider value={NO_AUTH}>
+          <LanguageSwitcher />
+          <HomePage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to French' }))
+    expect(
+      await screen.findByRole('heading', { name: 'عنوان fr-featured' }),
+    ).toBeInTheDocument()
+
+    await act(async () => {
+      resolveArabicFeatured([
+        { ...article('stale-arq', 'stale-arq-article'), featured: true },
+      ])
+    })
+
+    expect(screen.getByRole('heading', { name: 'عنوان fr-featured' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'عنوان stale-arq' })).toBeNull()
+  })
+
   it('shows a pagination control under the latest-news grid', async () => {
     renderHome()
     expect(
@@ -116,6 +285,23 @@ describe('HomePage pagination', () => {
     expect(screen.queryByText('عنوان art-12')).not.toBeInTheDocument()
     expect(getPageMock).toHaveBeenCalledWith('arq', 2, 12)
   })
+
+  it.each(['/?lang=en', '/?lang=fr'])(
+    'keeps homepage canonical and og:url at the root for %s',
+    async (initialEntry) => {
+      renderHome(initialEntry)
+      expect(await screen.findByText('عنوان art-1')).toBeInTheDocument()
+
+      const canonicals = document.head.querySelectorAll('link[rel="canonical"]')
+      const ogUrls = document.head.querySelectorAll('meta[property="og:url"]')
+      const canonical = canonicals.item(0)?.getAttribute('href')
+
+      expect(canonicals).toHaveLength(1)
+      expect(ogUrls).toHaveLength(1)
+      expect(canonical).toMatch(/^https?:\/\/[^/]+\/$/)
+      expect(ogUrls.item(0)?.getAttribute('content')).toBe(canonical)
+    },
+  )
 
   it('does not re-request categories or featured picks when paging', async () => {
     renderHome()

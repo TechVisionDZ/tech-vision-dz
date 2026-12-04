@@ -131,4 +131,43 @@ describe('usePageMeta (multilingual)', () => {
       document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toContain('/article/hello-world/')
   })
+
+  it('emits one absolute homepage canonical matching og:url', () => {
+    render(
+      <MetaTester
+        meta={{
+          title: 'الرئيسية',
+          description: 'أحدث الأخبار',
+          canonicalPath: '/',
+        }}
+      />,
+    )
+
+    const canonicals = document.head.querySelectorAll('link[rel="canonical"]')
+    const ogUrls = document.head.querySelectorAll('meta[property="og:url"]')
+    const canonical = canonicals.item(0)?.getAttribute('href')
+
+    expect(canonicals).toHaveLength(1)
+    expect(ogUrls).toHaveLength(1)
+    expect(canonical).toMatch(/^https?:\/\/[^/]+\/$/)
+    expect(ogUrls.item(0)?.getAttribute('content')).toBe(canonical)
+  })
+
+  it('emits reciprocal prev/next pagination links for listing pages', () => {
+    render(
+      <MetaTester
+        meta={{
+          canonicalPath: '/category/tech',
+          prevPath: '/category/tech',
+          nextPath: '/category/tech?page=3',
+        }}
+      />,
+    )
+    expect(
+      document.head.querySelector('link[rel="prev"]')?.getAttribute('href'),
+    ).toContain('/category/tech')
+    expect(
+      document.head.querySelector('link[rel="next"]')?.getAttribute('href'),
+    ).toContain('/category/tech?page=3')
+  })
 })

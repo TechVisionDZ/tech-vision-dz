@@ -182,14 +182,17 @@ export function ArticleCard({
   if (textOnly) {
     return (
       <article className="article-card article-card--text">
-        <Link to={articleHref} className="article-card__text-link">
-          <span className="article-card__category">
+        <div className="article-card__text-link">
+          <Link
+            className="article-card__category"
+            to={`/category/${article.category.slug}`}
+          >
             {article.category.name}
-          </span>
+          </Link>
           <Heading className="article-card__title">
-            {article.title}
+            <Link to={articleHref}>{article.title}</Link>
           </Heading>
-        </Link>
+        </div>
         <ArticleMeta article={article} compact />
       </article>
     )
@@ -211,9 +214,12 @@ export function ArticleCard({
             {media}
           </Link>
           <div className="article-card__body">
-            <span className="article-card__category">
+            <Link
+              className="article-card__category"
+              to={`/category/${article.category.slug}`}
+            >
               {article.category.name}
-            </span>
+            </Link>
             <Heading className="article-card__title">
               <Link to={articleHref}>{article.title}</Link>
             </Heading>
@@ -231,9 +237,12 @@ export function ArticleCard({
             {media}
           </Link>
           <div className="article-card__body">
-            <span className="article-card__category">
+            <Link
+              className="article-card__category"
+              to={`/category/${article.category.slug}`}
+            >
               {article.category.name}
-            </span>
+            </Link>
             <Heading className="article-card__title">
               <Link to={articleHref}>{article.title}</Link>
             </Heading>
