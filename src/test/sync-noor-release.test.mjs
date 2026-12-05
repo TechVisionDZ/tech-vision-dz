@@ -48,7 +48,7 @@ const goodApiRelease = {
 
 describe('sync-noor-release isolation and security rules', () => {
   it('is pinned to the official NOOR repository, package and signing identity', () => {
-    expect(NOOR_OFFICIAL_OWNER).toBe('nnou64396')
+    expect(NOOR_OFFICIAL_OWNER).toBe('TechVisionDZ')
     expect(NOOR_OFFICIAL_REPO).toBe('Noor')
     expect(NOOR_PACKAGE_NAME).toBe('dz.techvision.noor')
     expect(NOOR_SIGNING_CERT_SHA256).toBe(
@@ -59,10 +59,10 @@ describe('sync-noor-release isolation and security rules', () => {
   describe('URL allowlist', () => {
     it('rejects non-HTTPS and userinfo URLs', () => {
       expect(() =>
-        requireHttpsUrl('http://github.com/nnou64396/Noor', 'url'),
+        requireHttpsUrl('http://github.com/TechVisionDZ/Noor', 'url'),
       ).toThrow(/must use HTTPS/)
       expect(() =>
-        requireHttpsUrl('https://user:pass@github.com/nnou64396/Noor', 'url'),
+        requireHttpsUrl('https://user:pass@github.com/TechVisionDZ/Noor', 'url'),
       ).toThrow(/must not contain userinfo/)
     })
 

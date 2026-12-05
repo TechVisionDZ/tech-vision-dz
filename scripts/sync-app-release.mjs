@@ -29,13 +29,13 @@ const ROOT = resolve(SCRIPT_DIR, '..')
 const GENERATED_REL = 'src/lib/app-release.generated.json'
 const GENERATED_PATH = resolve(ROOT, GENERATED_REL)
 
-export const OFFICIAL_OWNER = 'nnou64396'
+export const OFFICIAL_OWNER = 'TechVisionDZ'
 export const OFFICIAL_REPO = 'tech-vision-dz-android'
 export const APK_ASSET = 'app-release.apk'
 export const MANIFEST_URL =
-  'https://github.com/nnou64396/tech-vision-dz-android/releases/latest/download/update-manifest.json'
+  'https://github.com/TechVisionDZ/tech-vision-dz-android/releases/latest/download/update-manifest.json'
 export const RELEASES_API_URL =
-  'https://api.github.com/repos/nnou64396/tech-vision-dz-android/releases/latest'
+  'https://api.github.com/repos/TechVisionDZ/tech-vision-dz-android/releases/latest'
 const ASSET_HOSTS = new Set([
   'github.com',
   'objects.githubusercontent.com',

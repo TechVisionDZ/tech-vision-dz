@@ -5,7 +5,7 @@ import { appRelease } from '../lib/app-release'
 import generatedAppRelease from '../lib/app-release.generated.json'
 
 const STABLE_APK_URL =
-  'https://github.com/nnou64396/tech-vision-dz-android/releases/latest/download/app-release.apk'
+  'https://github.com/TechVisionDZ/tech-vision-dz-android/releases/latest/download/app-release.apk'
 const APKPURE_URL = 'https://apkpure.com/p/com.techvisiondz.app'
 
 afterEach(() => {
@@ -23,7 +23,7 @@ describe('AppPage (official /app landing page)', () => {
     })
     expect(apk.getAttribute('href')).toBe(appRelease.apkDownloadUrl)
     expect(apk.getAttribute('href')).toBe(
-      `https://github.com/nnou64396/tech-vision-dz-android/releases/download/${appRelease.releaseTag}/app-release.apk`,
+      `https://github.com/TechVisionDZ/tech-vision-dz-android/releases/download/${appRelease.releaseTag}/app-release.apk`,
     )
     expect(apk.hasAttribute('download')).toBe(true)
     expect(apk.classList.contains('button--primary')).toBe(true)
@@ -68,7 +68,7 @@ describe('AppPage (official /app landing page)', () => {
     expect(appRelease.sha256.toUpperCase()).toBe(generatedAppRelease.sha256.toUpperCase())
     expect(appRelease.downloadUrl).toBe(generatedAppRelease.downloadUrl)
     expect(appRelease.apkDownloadUrl).toBe(
-      `https://github.com/nnou64396/tech-vision-dz-android/releases/download/${generatedAppRelease.releaseTag}/app-release.apk`,
+      `https://github.com/TechVisionDZ/tech-vision-dz-android/releases/download/${generatedAppRelease.releaseTag}/app-release.apk`,
     )
     expect(appRelease.releaseUrl).toBe(generatedAppRelease.releaseUrl)
   })
@@ -78,7 +78,7 @@ describe('AppPage (official /app landing page)', () => {
     expect(appRelease.minSdk).toBe(26)
     expect(appRelease.downloadUrl).toBe(STABLE_APK_URL)
     expect(appRelease.releaseUrl).toBe(
-      `https://github.com/nnou64396/tech-vision-dz-android/releases/tag/${appRelease.releaseTag}`,
+      `https://github.com/TechVisionDZ/tech-vision-dz-android/releases/tag/${appRelease.releaseTag}`,
     )
   })
 

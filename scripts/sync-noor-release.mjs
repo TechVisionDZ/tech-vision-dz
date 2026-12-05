@@ -8,7 +8,7 @@
 // It never touches TECH VISION DZ release metadata.
 //
 // SAFETY MODEL
-// - Only nnou64396/Noor is accepted. Every GitHub URL is HTTPS, host-allowlisted
+// - Only TechVisionDZ/Noor is accepted. Every GitHub URL is HTTPS, host-allowlisted
 //   and redirect-checked.
 // - Drafts and prereleases are rejected.
 // - The APK is downloaded from the API-identified asset, size-capped, and its

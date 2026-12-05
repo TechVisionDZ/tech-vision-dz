@@ -17,9 +17,9 @@ export const appReleaseConfig: AppReleaseConfig = {
   minSdk: 26,
   signingCertificateSha256:
     '1FBF843195367E3895D1BB614481F7A3D7F0DB1DA8FFE69EBA3CE4716BE20D33',
-  repoOwner: 'nnou64396',
+  repoOwner: 'TechVisionDZ',
   repo: 'tech-vision-dz-android',
   manifestUrl:
-    'https://github.com/nnou64396/tech-vision-dz-android/releases/latest/download/update-manifest.json',
+    'https://github.com/TechVisionDZ/tech-vision-dz-android/releases/latest/download/update-manifest.json',
   apkAssetName: 'app-release.apk',
 }
