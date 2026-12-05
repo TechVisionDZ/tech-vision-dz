@@ -1,0 +1,102 @@
+/* Tailwind CSS v4 entry point.
+   Theme and utilities layers only: Preflight is deliberately NOT imported, so
+   the resets in src/index.css stay the single base stylesheet of the platform.
+   The legacy stylesheets are unlayered, and unlayered CSS always wins over
+   layered CSS, so this file can never override an existing rule; Tailwind
+   utilities only take effect where no legacy selector already sets the
+   property (i.e. in newly written components). */
+
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+
+/* Explicit sources instead of automatic detection: only application code
+   generates utilities, never migrations, scripts, docs or test fixtures. */
+@source '../src/**/*.{ts,tsx}';
+@source '../index.html';
+
+/* `reference` keeps these tokens build-time only (they are never re-emitted on
+   :root, so there is no self-referencing custom property and no competition
+   with index.css); `inline` makes each utility carry the referenced value, so
+   every utility follows the active [data-theme] block automatically and stays
+   RTL/LTR agnostic. */
+@theme inline reference {
+  /* Colors — aliases of the Crystal Blue tokens; `bg`, `text`, `text-muted`,
+     `text-faint` and `border` are renamed to avoid echoing class names
+     (bg-canvas, text-ink, border-line) while everything else keeps its
+     established name. */
+  --color-canvas: var(--color-bg);
+  --color-canvas-alt: var(--color-bg-alt);
+  --color-surface: var(--color-surface);
+  --color-surface-hover: var(--color-surface-hover);
+  --color-surface-2: var(--color-surface-2);
+  --color-line: var(--color-border);
+  --color-line-strong: var(--color-border-strong);
+  --color-ink: var(--color-text);
+  --color-muted: var(--color-text-muted);
+  --color-faint: var(--color-text-faint);
+  --color-heading: var(--color-heading);
+  --color-primary: var(--color-primary);
+  --color-primary-contrast: var(--color-primary-contrast);
+  --color-primary-strong: var(--color-primary-strong);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-primary-soft-strong: var(--color-primary-soft-strong);
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-accent-soft-strong: var(--color-accent-soft-strong);
+  --color-on-accent: var(--color-on-accent);
+  --color-link: var(--color-link);
+  --color-link-hover: var(--color-link-hover);
+  --color-focus: var(--color-focus);
+  --color-danger: var(--color-danger);
+  --color-warning: var(--color-warning);
+  --color-success: var(--color-success);
+
+  /* Typography */
+  --font-sans: var(--font-sans);
+  --font-arabic: var(--font-arabic);
+  --font-display: var(--font-display);
+  --text-2xs: var(--text-2xs);
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+
+  /* Spacing — the design-system steps replace Tailwind's numeric defaults. */
+  --spacing-0: var(--space-0);
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-7: var(--space-7);
+  --spacing-8: var(--space-8);
+  --spacing-9: var(--space-9);
+  --spacing-10: var(--space-10);
+
+  /* Radius */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-full: var(--radius-full);
+
+  /* Shadows */
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-glass-sm: var(--glass-shadow-sm);
+  --shadow-glass-md: var(--glass-shadow-md);
+  --shadow-glass-lg: var(--glass-shadow-lg);
+
+  /* Layout measures */
+  --container-page: var(--container-max);
+  --container-narrow: var(--container-max-narrow);
+}
