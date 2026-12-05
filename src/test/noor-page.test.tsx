@@ -15,8 +15,8 @@ import generatedNoorRelease from '../lib/noor-release.generated.json'
 const writeText = vi.fn()
 
 const STABLE_APK_URL =
-  'https://github.com/nnou64396/Noor/releases/latest/download/app-release.apk'
-const RELEASE_URL = 'https://github.com/nnou64396/Noor/releases/tag/v1.4.0'
+  'https://github.com/TechVisionDZ/Noor/releases/latest/download/app-release.apk'
+const RELEASE_URL = 'https://github.com/TechVisionDZ/Noor/releases/tag/v1.4.0'
 const APKPURE_URL = 'https://apkpure.com/p/dz.techvision.noor'
 
 function renderPage() {

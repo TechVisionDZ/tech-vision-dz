@@ -21,6 +21,6 @@ export const noorReleaseConfig: NoorReleaseConfig = {
   // same certificate before installing an update.
   signingCertificateSha256:
     '6c4e68e4f8a1bc982a09611886f0eda25893642e24f14fa77642ea1a6b3ef83d',
-  repoOwner: 'nnou64396',
+  repoOwner: 'TechVisionDZ',
   repo: 'Noor',
 }

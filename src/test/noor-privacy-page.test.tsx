@@ -114,7 +114,7 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     expect(hrefs[0]).toBe('mailto:noor@techvisiondz.com')
     expect(hrefs.some((href) => /github/i.test(href ?? ''))).toBe(false)
     expect(
-      hrefs.some((href) => /nnou64396|source|blob|tree|releases/i.test(href ?? '')),
+      hrefs.some((href) => /github\.com\/TechVisionDZ|source|blob|tree|releases/i.test(href ?? '')),
     ).toBe(false)
   })
 

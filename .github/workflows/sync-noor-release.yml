@@ -4,7 +4,7 @@
 # separate repository, generated metadata file and concurrency group.
 #
 # SAFETY MODEL
-# - The generator is pinned to nnou64396/Noor and accepts only non-draft,
+# - The generator is pinned to TechVisionDZ/Noor and accepts only non-draft,
 #   non-prerelease stable releases from GitHub Releases API.
 # - The decision to commit/push is the generator's machine-readable output
 #   (noop | sync), plus a strict versionCode gate.
