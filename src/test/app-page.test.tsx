@@ -6,7 +6,8 @@ import generatedAppRelease from '../lib/app-release.generated.json'
 
 const STABLE_APK_URL =
   'https://github.com/TechVisionDZ/tech-vision-dz-android/releases/latest/download/app-release.apk'
-const APKPURE_URL = 'https://apkpure.com/p/com.techvisiondz.app'
+const RELEASE_PAGE_URL =
+  'https://github.com/TechVisionDZ/tech-vision-dz-android/releases/tag/v1.2.20'
 
 afterEach(() => {
   cleanup()
@@ -29,11 +30,16 @@ describe('AppPage (official /app landing page)', () => {
     expect(apk.classList.contains('button--primary')).toBe(true)
   })
 
-  it('keeps APKPure as a secondary download option', () => {
+  it('links the official release page as a secondary download option', () => {
     render(<AppPage />)
-    const apkpure = screen.getByRole('link', { name: 'تنزيل من APKPure' })
-    expect(apkpure.getAttribute('href')).toBe(APKPURE_URL)
-    expect(apkpure.getAttribute('target')).toBe('_blank')
+    const releases = screen.getAllByRole('link', {
+      name: 'صفحة الإصدار الرسمية',
+    })
+    expect(releases.length).toBeGreaterThan(0)
+    for (const release of releases) {
+      expect(release.getAttribute('href')).toBe(RELEASE_PAGE_URL)
+      expect(release.getAttribute('target')).toBe('_blank')
+    }
   })
 
   it('shows the APK file format and size on the page', () => {
@@ -75,7 +81,8 @@ describe('AppPage (official /app landing page)', () => {
 
   it('keeps the stable, non-release-specific Android metadata', () => {
     expect(appRelease.packageName).toBe('com.techvisiondz.app')
-    expect(appRelease.minSdk).toBe(26)
+    expect(appRelease.minSdk).toBe(36)
+    expect(appRelease.minAndroid).toBe('Android 16')
     expect(appRelease.downloadUrl).toBe(STABLE_APK_URL)
     expect(appRelease.releaseUrl).toBe(
       `https://github.com/TechVisionDZ/tech-vision-dz-android/releases/tag/${appRelease.releaseTag}`,
@@ -84,10 +91,29 @@ describe('AppPage (official /app landing page)', () => {
 
   it('renders the generated release metadata on the page', () => {
     render(<AppPage />)
-    expect(screen.getByText(generatedAppRelease.version)).toBeTruthy()
-    expect(screen.getByText(String(generatedAppRelease.versionCode))).toBeTruthy()
+    expect(screen.getAllByText(generatedAppRelease.version).length).toBeGreaterThan(0)
+    expect(
+      screen.getAllByText(String(generatedAppRelease.versionCode)).length,
+    ).toBeGreaterThan(0)
     expect(screen.getByText(generatedAppRelease.sha256)).toBeTruthy()
-    expect(document.body.textContent).not.toContain('GitHub')
+  })
+
+  it('offers APKPure as a clearly labelled alternative download', () => {
+    render(<AppPage />)
+    const github = screen.getByRole('link', {
+      name: `التحميل الرسمي — GitHub (${appRelease.version})`,
+    })
+    expect(github.getAttribute('href')).toBe(appRelease.apkDownloadUrl)
+    expect(github.hasAttribute('download')).toBe(true)
+
+    const apkpure = screen.getByRole('link', {
+      name: 'التحميل البديل — APKPure',
+    })
+    expect(apkpure.getAttribute('href')).toBe(
+      'https://apkpure.com/p/com.techvisiondz.app',
+    )
+    expect(apkpure.getAttribute('target')).toBe('_blank')
+    expect(apkpure.getAttribute('rel')).toBe('noopener noreferrer')
   })
 
   it('omits direct APK download metadata while keeping app and breadcrumb structured data', () => {
@@ -107,6 +133,23 @@ describe('AppPage (official /app landing page)', () => {
       .find((parsed) => parsed['@type'] === 'SoftwareApplication')
     expect(software?.softwareVersion).toBe(generatedAppRelease.version)
     expect(software).not.toHaveProperty('downloadUrl')
+  })
+
+  it('links the GitHub repository and the app privacy policy', () => {
+    render(<AppPage />)
+    const repo = screen.getByRole('link', {
+      name: 'مستودع التطبيق على GitHub',
+    })
+    expect(repo.getAttribute('href')).toBe(
+      'https://github.com/TechVisionDZ/tech-vision-dz-android',
+    )
+    const privacyLinks = screen.getAllByRole('link', {
+      name: 'سياسة خصوصية التطبيق',
+    })
+    expect(privacyLinks.length).toBeGreaterThan(0)
+    for (const privacy of privacyLinks) {
+      expect(privacy.getAttribute('href')).toBe('/app/privacy')
+    }
   })
 
   it('does not show a download counter, loading placeholder, or upcoming stores', () => {
