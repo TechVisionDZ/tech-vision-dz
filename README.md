@@ -1,152 +1,133 @@
 # TECH VISION DZ
 
-Technology-focused platform covering the latest in technology, artificial intelligence, devices, software, innovations, leaks, and upcoming technologies — published for Algeria and the wider Arab market. Built with React + TypeScript + Vite and backed by Supabase.
+[![Website](https://img.shields.io/badge/website-techvisiondz.com-blue)](https://techvisiondz.com/)
+[![GitHub](https://img.shields.io/badge/github-TechVisionDZ%2Ftech--vision--dz-informational)](https://github.com/TechVisionDZ/tech-vision-dz)
+
+**Copyright © 2026 TECH VISION DZ. All Rights Reserved.**  
+**Owned by Younes Meliani.**
 
 ## Overview
 
-This project is a news and content platform with:
+**TECH VISION DZ** is a production-grade, Arabic-first news and content platform targeting **Algerian users** and the wider Arab market. The platform delivers up-to-date coverage on technology, artificial intelligence, devices, software, innovations, tech reviews, and digital trends.
 
-- public-facing pages for articles, categories, authors, tags, search, and static content
-- Arabic-first RTL layout and language-aware content rendering
-- a protected admin dashboard for content and settings management
-- Supabase authentication, PostgreSQL data, RLS policies, and storage
-- SEO metadata and public site configuration powered by database settings
+Built with **React 19**, **TypeScript**, and **Vite 8**, backed by **Supabase** (PostgreSQL, Row Level Security, Auth, and Storage), and hosted on **Cloudflare Workers**.
 
-## Stack
+---
 
-### Frontend
-- React 19
-- TypeScript
-- Vite
-- React Router
-- CSS and shared design-system styles
+## Key Features
 
-### Backend and data
-- Supabase
-- PostgreSQL
-- Supabase Auth
-- Supabase Storage
-- Row Level Security (RLS)
+- **Public Site**: Home, news, article reader, categories, authors, tags, live search, about, mobile app download page, contact, privacy policy, terms of service, 404 page, and newsletter unsubscribe.
+- **Protected Admin Dashboard**: Full content management across 26 admin views including dashboard analytics, article editor, categories, authors, tags, media manager, comments, messages, user management, audit logs, site analytics, newsletter campaigns, affiliate programs/links/clicks, download center, and site settings.
+- **Authentication & Security**: Supabase Auth (email/password, social login, MFA/AAL), row-level security policies, and secure storage buckets (`media`, `avatars`).
+- **Arabic & RTL Support**: Built-in support for Algerian Darija (`arq`), Arabic (`ar`), French (`fr`), and English (`en`), with proper `dir="rtl"` and logical CSS properties.
+- **SEO & Performance**: Dynamic SEO metadata, auto-generated sitemaps (`public/sitemap.xml`), and prerendered Open Graph article pages for search engine crawlers.
 
-### Tooling
-- ESLint
-- Vitest
-- GitHub
-- VS Code
+---
 
-## Project structure
+## Technology Stack
+
+- **Frontend**: React 19, TypeScript, Vite 8, React Router 7, Tailwind CSS 4 (`@tailwindcss/vite`), and custom CSS design system.
+- **Backend & Database**: Supabase (PostgreSQL, RLS, Storage, Edge Functions).
+- **Hosting & Deployment**: Cloudflare Workers (`src/worker.ts`), Wrangler, and static asset pipeline.
+- **Testing & Quality Assurance**: Vitest (jsdom environment), ESLint flat config, and automated build hooks.
+
+---
+
+## Repository Structure
 
 ```text
 tech-vision-dz/
-├── public/
-│   ├── robots.txt
-│   └── sitemap.xml
+├── public/                  # Static assets, sitemap.xml, headers
 ├── src/
-│   ├── admin/
-│   │   ├── components/
-│   │   ├── lib/
-│   │   └── pages/
-│   ├── components/
-│   ├── data/
-│   ├── hooks/
-│   ├── layouts/
-│   ├── lib/
-│   │   └── supabase/
-│   ├── pages/
-│   ├── types/
-│   ├── App.tsx
-│   ├── main.tsx
-│   ├── index.css
-│   └── ...
+│   ├── admin/               # Admin dashboard views, components, queries
+│   ├── components/          # Shared public UI components
+│   ├── data/                # Fallback mock data and site configuration
+│   ├── hooks/               # Custom React hooks (theme, pagination, etc.)
+│   ├── layouts/             # Public layout shell (header, widgets, footer)
+│   ├── lib/                 # Supabase client, queries, embeds, utilities
+│   ├── pages/               # Public pages, auth, and user account areas
+│   ├── types/               # TypeScript definitions
+│   ├── App.tsx              # Centralized lazy-loaded route table
+│   ├── main.tsx             # Application root and stylesheet imports
+│   └── worker.ts            # Cloudflare Worker entry point
 ├── supabase/
-│   └── migrations/
-├── .env.example
-├── .gitignore
-├── eslint.config.js
-├── index.html
+│   ├── functions/           # Supabase Edge Functions (newsletter, translation)
+│   └── migrations/          # Sequential SQL schema migrations
+├── scripts/                 # Build hooks (sitemap, OG generation, video thumbnails)
 ├── package.json
-├── README.md
-├── tsconfig.json
-├── tsconfig.app.json
-├── tsconfig.node.json
 ├── vite.config.ts
-└── .env.local (local-only, not committed)
+└── README.md
 ```
 
-## Local setup
+---
+
+## Getting Started
 
 ### Prerequisites
 
-- Node.js 20+
-- npm
-- Git
-- A Supabase project configured for this app
+- **Node.js** (v20 or higher)
+- **npm** (v10 or higher)
+- **Git**
 
-### Install dependencies
+### Installation
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/TechVisionDZ/tech-vision-dz.git
+   cd tech-vision-dz
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Configure environment variables:
+   Copy `.env.example` to `.env.local`:
+   ```bash
+   cp .env.example .env.local
+   ```
+   Fill in your Supabase credentials in `.env.local`:
+   ```env
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=your-anon-key
+   VITE_SITE_URL=http://localhost:5173
+   ```
+
+---
+
+## Available Scripts
+
+- `npm run dev` — Start the Vite local development server.
+- `npm run build` — Run type-checking (`tsc -b`), generate sitemap/sources/thumbnails (`prebuild`), bundle with Vite (`vite build`), and prerender Open Graph pages (`postbuild`).
+- `npm run lint` — Run ESLint across the codebase.
+- `npm test` — Run unit and integration tests with Vitest.
+- `npm run sitemap` — Generate `public/sitemap.xml`.
+- `npm run video:thumbnails` — Decode and generate video preview frames using FFmpeg.
+- `npm run deploy` — Build the project and deploy to Cloudflare Workers via Wrangler.
+
+---
+
+## Testing
+
+The project includes an extensive Vitest test suite (`src/test/`) covering database migration contracts, security headers, routing, RPC functions, and components:
 
 ```bash
-npm install
-```
-
-### Required environment variables
-
-Create a local `.env.local` file with the following variables:
-
-```bash
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-anon-key
-```
-
-These values are client-safe, but they must match your Supabase project configuration.
-
-### Run the app
-
-```bash
-npm run dev
-```
-
-## Build and validation
-
-```bash
-npm run build
-npm run lint
 npm test
 ```
 
-## Security and deployment notes
+---
 
-- Never commit `.env` files or secrets.
-- Do not use service-role credentials in the frontend.
-- Admin access is controlled by Supabase Auth + RLS + PostgreSQL security definer helpers.
-- The frontend should never be treated as the only authorization boundary.
+## License & Ownership
 
-## Supabase notes
+**Copyright © 2026 TECH VISION DZ. All Rights Reserved.**  
+**Owned by Younes Meliani.**
 
-- The project expects a configured Supabase project with the schema migrations in `supabase/migrations`.
-- Storage bucket names and RLS policies must match the application expectations.
-- Do not change production data or schema without review.
+This project is proprietary software. Unauthorized copying, modification, distribution, or commercial exploitation is strictly prohibited. See the [LICENSE](LICENSE) and [COPYRIGHT.md](COPYRIGHT.md) files for details.
 
-## Workflow
+---
 
-This project follows the repository flow:
+## Links
 
-```text
-VS Code
-   ↓
-GitHub
-   ↓
-Supabase
-```
-
-Local development is done in VS Code, source control is managed in GitHub, and Supabase provides auth, database, and storage services.
-
-## Production readiness checklist
-
-Before deployment, verify:
-
-- required env vars are present in the target environment
-- Supabase Auth is configured for admin users
-- database RLS policies allow only intended access
-- storage bucket and policies are valid
-- admin routes are protected by backend rules
-- site metadata and SEO configuration are valid
+- **Website**: [https://techvisiondz.com/](https://techvisiondz.com/)
+- **GitHub Repository**: [https://github.com/TechVisionDZ/tech-vision-dz](https://github.com/TechVisionDZ/tech-vision-dz)
