@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+﻿import { describe, expect, it } from 'vitest'
 import indexCss from '../index.css?raw'
 
 // WCAG AA: 4.5:1 for normal text, 3:1 for large text, UI components and focus
@@ -16,6 +16,11 @@ function themeBlock(selector: string): Record<string, string> {
     tokens[declaration[1]] = declaration[2].trim()
   }
   return tokens
+}
+
+function hasBlock(selector: string): boolean {
+  const escaped = selector.replace(/[[\]]/g, '\\$&')
+  return new RegExp(`${escaped}\\s*\\{`).test(indexCss)
 }
 
 function rgb(hex: string): [number, number, number] {
@@ -53,10 +58,15 @@ function blend(foreground: string, alpha: number, background: string): string {
   return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`
 }
 
-const THEMES = [
-  { name: 'dark', selector: ':root' },
-  { name: 'light', selector: "[data-theme='light']" },
-] as const
+const THEMES = hasBlock("[data-theme='light']")
+  ? ([
+      { name: 'dark', selector: ':root' },
+      { name: 'light', selector: "[data-theme='light']" },
+    ] as const)
+  : ([
+      { name: 'light', selector: ':root' },
+      { name: 'dark', selector: "[data-theme='dark']" },
+    ] as const)
 
 for (const theme of THEMES) {
   describe(`${theme.name} theme contrast`, () => {
@@ -92,7 +102,7 @@ for (const theme of THEMES) {
     })
 
     it('white text on filled brand surfaces clears 4.5:1', () => {
-      const stops = tokens['gradient-wave-1'].match(/#[0-9a-f]{6}/gi) ?? []
+      const stops = (tokens['gradient-wave-1'] ?? tokens['gradient-brand'] ?? '').match(/#[0-9a-f]{6}/gi) ?? []
       expect(stops.length).toBeGreaterThanOrEqual(2)
       for (const stop of stops) {
         expect(contrast('#ffffff', stop), `white on ${stop}`).toBeGreaterThanOrEqual(4.5)

@@ -33,23 +33,23 @@
   --color-border-strong: rgba(20, 32, 51, 0.16);
   --color-text: #1f2a37;
   --color-text-muted: #5c6b7c;
-  --color-text-faint: #7a8796;
+  --color-text-faint: #5b6f84;
   --color-heading: #111827;
 
   /* Brand accent - calm tech blue (kept compatible with logo) */
-  --color-primary: #1f6feb;
+  --color-primary: #1a67d8;
   --color-primary-contrast: #ffffff;
-  --color-primary-strong: #185ec7;
-  --color-primary-hover: #1554b3;
-  --color-accent: #0ea5a5;
-  --color-accent-hover: #0b8a8a;
+  --color-primary-strong: #1558b8;
+  --color-primary-hover: #124ea6;
+  --color-accent: #0b7a75;
+  --color-accent-hover: #096b67;
   --color-on-accent: #ffffff;
-  --color-link: #1a63d1;
-  --color-link-hover: #124b9e;
+  --color-link: #155fca;
+  --color-link-hover: #104b96;
   --color-focus: #1f6feb;
-  --color-danger: #dc2626;
-  --color-warning: #d97706;
-  --color-success: #16a34a;
+  --color-danger: #c81e1e;
+  --color-warning: #b45309;
+  --color-success: #157f3c;
 
   --color-primary-soft: rgba(31, 111, 235, 0.08);
   --color-primary-soft-strong: rgba(31, 111, 235, 0.14);
@@ -92,7 +92,7 @@
   --measure: 46rem;
 
   /* Gradients */
-  --gradient-brand: linear-gradient(135deg, #1f6feb 0%, #3b8dff 52%, #3ecfcf 100%);
+  --gradient-brand: linear-gradient(135deg, #155fca 0%, #1a73e8 52%, #0f7f8a 100%);
   --gradient-brand-soft: linear-gradient(135deg, rgba(31, 111, 235, 0.14), rgba(62, 207, 207, 0.10));
   --gradient-hero: linear-gradient(180deg, #f8fbff 0%, #eef4fb 48%, #f5f7fa 100%);
   --gradient-surface: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.72));
@@ -137,10 +137,10 @@
 
   --color-primary: #5aa2ff;
   --color-primary-contrast: #ffffff;
-  --color-primary-strong: #2f7df0;
-  --color-primary-hover: #4a96f7;
-  --color-accent: #4fd1c5;
-  --color-accent-hover: #7be3da;
+  --color-primary-strong: #1b63ce;
+  --color-primary-hover: #2a74dc;
+  --color-accent: #5fdad0;
+  --color-accent-hover: #8ee8e0;
   --color-on-accent: #052225;
   --color-link: #7bb8ff;
   --color-link-hover: #a9d2ff;
@@ -178,7 +178,7 @@
   --glass-shadow-md: 0 16px 40px -20px rgba(0, 0, 0, 0.62), inset 0 1px 0 var(--glass-highlight);
   --glass-shadow-lg: 0 30px 80px -34px rgba(0, 0, 0, 0.75), inset 0 1px 0 var(--glass-highlight);
 
-  --gradient-brand: linear-gradient(135deg, #2f7df0 0%, #5aa2ff 45%, #4fd1c5 100%);
+  --gradient-brand: linear-gradient(135deg, #155ec5 0%, #226dd8 45%, #0d7370 100%);
   --gradient-brand-soft: linear-gradient(135deg, rgba(90, 162, 255, 0.18), rgba(79, 209, 197, 0.10));
   --gradient-hero: linear-gradient(180deg, #101826 0%, #0e1622 45%, #0c1118 100%);
   --gradient-surface: linear-gradient(180deg, rgba(34, 46, 64, 0.9), rgba(21, 30, 43, 0.76));
@@ -333,3 +333,8 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
   --crystal-card-top: var(--color-surface);
   --crystal-card-bottom: var(--color-surface);
 }
+
+
+
+
+

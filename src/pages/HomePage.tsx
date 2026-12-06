@@ -313,7 +313,7 @@ export function HomePage() {
       {picks.length > 0 && (
         <section className="page-section page-section--alt">
           <Container>
-            <SectionHeading title="مختارات المحرر" description="قصص مختارة بعناية من فريق التحرير" />
+            <SectionHeading title="مختارات التحرير" description="قصص مختارة بعناية من فريق التحرير" />
             {picks.length > 1 ? (
               <div className="featured-grid">
                 <ArticleCard article={picks[0]} variant="standard-wide" />
@@ -333,7 +333,7 @@ export function HomePage() {
       <section className="page-section">
         <Container>
           <SectionHeading
-            title="استكشف المقالات"
+            title="آخر الأخبار"
             description="مزيج من أحدث المقالات وموضوعات تستحق القراءة"
             action={totalPages > 1 ? <Link to="/news" className="section-heading__action">عرض كل الأخبار</Link> : undefined}
           />
@@ -427,3 +427,5 @@ export function HomePage() {
     </>
   )
 }
+
+

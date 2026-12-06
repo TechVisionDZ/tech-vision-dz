@@ -118,13 +118,13 @@ export function CategoryPage() {
         <PageTitle title={category.name} description={category.description} />
         <CategoryNav activeSlug={category.slug} />
         {visibleArticles.length === 0 ? (
-          <p className="empty-state">لا توجد مقالات في هذا التصنيف حالياً.</p>
+          <p className="empty-state">لا توجد مقالات في هذا التصنيف بعد.</p>
         ) : (
           <>
             <div className="editorial-mix">
               {mixed.map((article, index) => {
-                const variant = index === 0 ? 'standard-wide' : index % 5 === 4 ? 'horizontal' : 'default'
-                const spanClass = index === 0 ? 'editorial-mix__item editorial-mix__item--lead' : index % 5 === 4 ? 'editorial-mix__item editorial-mix__item--wide' : 'editorial-mix__item'
+                const variant = index === 0 ? 'standard-wide' : 'default'
+                const spanClass = index === 0 ? 'editorial-mix__item editorial-mix__item--lead' : 'editorial-mix__item'
                 return (
                   <div key={article.slug} className={spanClass}>
                     <ArticleCard article={article} variant={variant} priority={index === 0} />
@@ -139,3 +139,4 @@ export function CategoryPage() {
     </div>
   )
 }
+
