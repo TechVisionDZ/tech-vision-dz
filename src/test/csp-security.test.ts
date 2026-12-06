@@ -147,9 +147,13 @@ describe('production CSP (public/_headers)', () => {
     // text content. Recomputing it here means editing the bootstrap without
     // rotating the CSP hash fails CI instead of silently reintroducing the
     // dark-to-light flash in production.
+    //
+    // Normalize CRLF to LF so the hash is stable across Windows/ Linux
+    // checkouts (core.autocrlf). The CSP header carries both forms.
     const inline = htmlText.match(/<script>([\s\S]*?)<\/script>/)
     expect(inline, 'index.html must contain the inline theme bootstrap').not.toBeNull()
-    const hash = createHash('sha256').update(inline![1], 'utf8').digest('base64')
+    const script = inline![1].replace(/\r\n/g, '\n')
+    const hash = createHash('sha256').update(script, 'utf8').digest('base64')
     expect(parseDirective('script-src')).toContain(`'sha256-${hash}'`)
   })
 
