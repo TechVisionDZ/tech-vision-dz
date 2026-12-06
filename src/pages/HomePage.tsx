@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
 import { SectionHeading } from '../components/SectionHeading'
 import { Container } from '../components/Container'
-import { Button, ButtonLink } from '../components/Button'
+import { Button } from '../components/Button'
 import { Pagination } from '../components/Pagination'
 import { usePagedList } from '../hooks/usePagedList'
 import { PAGE_SIZE } from '../lib/pagination'
@@ -26,8 +26,6 @@ import { usePageMeta } from '../lib/usePageMeta'
 import { resolveLanguage } from '../lib/locale'
 import { useSite } from '../lib/site'
 import { webSiteSchema, organizationSchema } from '../lib/seo'
-import { noorRelease } from '../lib/noor-release'
-import { NOOR_HOME_PATH } from '../lib/noor-routes'
 import { absoluteUrl } from '../lib/origin'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -70,23 +68,34 @@ function readPrerenderedHero(): Article | null {
     title: value.title,
     excerpt: value.excerpt,
     coverImage: value.coverImage,
-    category: {
-      slug: category.slug,
-      name: category.name,
-      description: '',
-    },
-    author: {
-      slug: author.slug,
-      name: author.name,
-      role: '',
-      bio: '',
-    },
+    category: { slug: category.slug, name: category.name, description: '' },
+    author: { slug: author.slug, name: author.name, role: '', bio: '' },
     publishedAt: '',
     tags: [],
     readingTimeMinutes: normalizeReadingTimeMinutes(value.readingTimeMinutes),
     featured: true,
     content: [],
   }
+}
+
+// Deterministic, stable "editorial mix" that interleaves newer and older items
+// without dropping or duplicating anything. It walks the list from both ends so
+// each page shows a fresh blend while pagination stays stable for a given page.
+function mixEditorial<T>(items: T[]): T[] {
+  if (items.length < 4) return items
+  const result: T[] = []
+  let left = 0
+  let right = items.length - 1
+  let takeLeft = 2
+  let takeRight = 1
+  while (left <= right) {
+    for (let i = 0; i < takeLeft && left <= right; i += 1) result.push(items[left++])
+    for (let i = 0; i < takeRight && left <= right; i += 1) result.push(items[right--])
+    // gentle rhythm shift, deterministic
+    takeLeft = takeLeft === 2 ? 1 : 2
+    takeRight = takeRight === 1 ? 2 : 1
+  }
+  return result
 }
 
 export function HomePage() {
@@ -120,22 +129,14 @@ export function HomePage() {
   } | null>(null)
 
   const handleNewsletterSubmit = async () => {
-    if (newsletterBusy) {
-      return
-    }
+    if (newsletterBusy) return
     if (!isValidEmail(newsletterEmail)) {
-      setNewsletterMessage({
-        type: 'error',
-        text: 'يرجى إدخال بريد إلكتروني صحيح.',
-      })
+      setNewsletterMessage({ type: 'error', text: 'يرجى إدخال بريد إلكتروني صحيح.' })
       return
     }
     const waitMs = newsletterCooldownRemaining(newsletterEmail)
     if (waitMs > 0) {
-      setNewsletterMessage({
-        type: 'info',
-        text: 'لقد جرّبت الاشتراك بهذا البريد مؤخراً. يرجى المحاولة بعد قليل.',
-      })
+      setNewsletterMessage({ type: 'info', text: 'لقد أرسلت طلب اشتراك مؤخراً. يرجى المحاولة بعد قليل.' })
       return
     }
     setNewsletterBusy(true)
@@ -144,30 +145,19 @@ export function HomePage() {
       markNewsletterAttempt(newsletterEmail)
       const result = await subscribeNewsletter(newsletterEmail)
       if (result === 'already') {
-        setNewsletterMessage({
-          type: 'info',
-          text: 'هذا البريد الإلكتروني مشترك في نشرتنا بالفعل.',
-        })
+        setNewsletterMessage({ type: 'info', text: 'هذا البريد الإلكتروني مشترك بالفعل في نشرتنا.' })
       } else {
-        setNewsletterMessage({
-          type: 'success',
-          text: 'تم تسجيل اشتراكك بنجاح! شكراً لانضمامك إلى نشرتنا.',
-        })
+        setNewsletterMessage({ type: 'success', text: 'تم تسجيل اشتراكك بنجاح. شكراً لانضمامك إلينا.' })
         setNewsletterEmail('')
       }
     } catch {
-      setNewsletterMessage({
-        type: 'error',
-        text: 'تعذر تسجيل الاشتراك حالياً. يرجى المحاولة لاحقاً.',
-      })
+      setNewsletterMessage({ type: 'error', text: 'تعذر تسجيل الاشتراك حالياً. يرجى المحاولة لاحقاً.' })
     } finally {
       setNewsletterBusy(false)
     }
   }
 
   useEffect(() => {
-    // Categories and the editor picks do not depend on ?page=, so they are
-    // fetched on their own to avoid re-requesting them on every page change.
     let active = true
     async function load() {
       try {
@@ -187,23 +177,14 @@ export function HomePage() {
       }
     }
     load()
-    return () => {
-      active = false
-    }
+    return () => { active = false }
   }, [lang])
 
   useEffect(() => {
-    // "أحدث الأخبار" is now a bounded page of the same newest-first ordering
-    // instead of the whole corpus, so a homepage visit no longer renders one
-    // cover image per published article. Same query shape as NewsPage.
     let active = true
     async function load() {
       try {
-        const { items, total } = await getPublishedArticlesPage(
-          lang,
-          page,
-          PAGE_SIZE,
-        )
+        const { items, total } = await getPublishedArticlesPage(lang, page, PAGE_SIZE)
         if (!active) return
         const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
         if (page > pages) {
@@ -220,58 +201,44 @@ export function HomePage() {
       }
     }
     load()
-    return () => {
-      active = false
-    }
+    return () => { active = false }
   }, [feedRequestKey, lang, page, setPage])
 
   usePageMeta({
     title: 'الرئيسية',
-    description: 'أحدث أخبار التكنولوجيا والرقمية في الجزائر والعالم العربي',
+    description: 'آخر أخبار التكنولوجيا والتحليل في الجزائر والعالم العربي',
     canonicalPath: '/',
     jsonLd: [
       webSiteSchema({ name: siteName, url: absoluteUrl('/') }),
-      organizationSchema(
-        siteName,
-        absoluteUrl('/'),
-        absoluteUrl('/favicon.png'),
-      ),
+      organizationSchema(siteName, absoluteUrl('/'), absoluteUrl('/favicon.png')),
     ],
   })
 
   if (!ready) {
     if (prerenderedHero) {
       return (
-        <section className="hero-section" aria-label="أهم الأخبار">
+        <section className="hero-section" aria-label="أحدث المقالات">
           <Container>
             <div className="masthead">
               <div className="masthead__identity">
-                <p className="masthead__eyebrow">منصة تقنية جزائرية</p>
+                <p className="section-eyebrow">منصة تقنية جزائرية</p>
                 <h1 className="masthead__title">{siteName}</h1>
               </div>
-              {settings.tagline && (
-                <p className="masthead__tagline">{settings.tagline}</p>
-              )}
+              {settings.tagline && <p className="masthead__tagline">{settings.tagline}</p>}
             </div>
             <div className="hero-editorial">
-              <ArticleCard
-                article={prerenderedHero}
-                variant="featured"
-                priority
-                headingLevel={2}
-              />
+              <ArticleCard article={prerenderedHero} variant="featured" priority headingLevel={2} />
             </div>
           </Container>
         </section>
       )
     }
-
     return (
-      <section className="hero-section" aria-label="أهم الأخبار">
+      <section className="hero-section" aria-label="أحدث المقالات">
         <Container>
           <div className="masthead">
             <div className="masthead__identity">
-              <p className="masthead__eyebrow">منصة تقنية جزائرية</p>
+              <p className="section-eyebrow">منصة تقنية جزائرية</p>
               <h1 className="masthead__title">{siteName}</h1>
             </div>
           </div>
@@ -292,57 +259,46 @@ export function HomePage() {
     )
   }
 
-  // The lead is the editor's newest pick. `featured` is the only real editorial
-  // signal the public data exposes (articles.featured), so it now drives the
-  // hero instead of the always-false client-side `hero` flag that made the
-  // section silently fall back to the newest article. If nothing is featured we
-  // still lead with the newest published article.
   const hero = featuredArticles[0] ?? articles[0]
-  // Each story is shown once: the lead, then editor picks, then the rail, and
-  // only what is left feeds "آخر الأخبار". Previously the rail reused
-  // `latest.slice(0, 4)` and those same four cards reappeared in the grid below.
   const picks = featuredArticles.filter((article) => article.slug !== hero?.slug)
   const pickSlugs = new Set(picks.map((article) => article.slug))
   const latestPool = articles.filter(
     (article) => article.slug !== hero?.slug && !pickSlugs.has(article.slug),
   )
-  // The rail takes at most half the pool (max four), so a short feed cannot
-  // drain the grid and leave one lonely card under a full rail.
   const railCount = Math.min(4, Math.floor(latestPool.length / 2))
   const railItems = latestPool.slice(0, railCount)
-  const latest = latestPool.slice(railCount)
+  const remaining = latestPool.slice(railCount)
+  const mixed = mixEditorial(remaining)
 
   return (
     <>
-      <section className="hero-section" aria-label="أهم الأخبار">
+      <section className="hero-section" aria-label="أحدث المقالات">
         <Container>
           <div className="masthead">
             <div className="masthead__identity">
-              <p className="masthead__eyebrow">منصة تقنية جزائرية</p>
+              <p className="section-eyebrow">منصة تقنية جزائرية</p>
               <h1 className="masthead__title">{siteName}</h1>
+              {settings.tagline && <p className="masthead__lede">{settings.tagline}</p>}
             </div>
-            {settings.tagline && (
-              <p className="masthead__tagline">{settings.tagline}</p>
-            )}
+            <div className="masthead__aside">
+              <span className="masthead__meta">{new Date().toLocaleDateString('ar-DZ', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+            </div>
           </div>
           {hero ? (
             <div className="hero-editorial">
-              <ArticleCard
-                article={hero}
-                variant="featured"
-                priority
-                headingLevel={2}
-              />
+              <ArticleCard article={hero} variant="featured" priority headingLevel={2} />
               {railItems.length > 0 && (
                 <aside className="hero-rail">
-                  <h2 className="hero-rail__title">آخر المستجدات</h2>
+                  <div className="hero-rail__head">
+                    <h2 className="hero-rail__title">أحدث المختارات</h2>
+                    <span className="hero-rail__count">{railItems.length}</span>
+                  </div>
                   <div className="hero-rail__list">
-                    {railItems.map((article) => (
-                      <ArticleCard
-                        key={article.slug}
-                        article={article}
-                        variant="text"
-                      />
+                    {railItems.map((article, index) => (
+                      <div key={article.slug} className="hero-rail__item">
+                        <span className="hero-rail__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                        <ArticleCard article={article} variant="text" />
+                      </div>
                     ))}
                   </div>
                 </aside>
@@ -357,10 +313,7 @@ export function HomePage() {
       {picks.length > 0 && (
         <section className="page-section page-section--alt">
           <Container>
-            <SectionHeading
-              title="مختارات التحرير"
-              description="قصص مختارة بعناية من فريق التحرير"
-            />
+            <SectionHeading title="مختارات المحرر" description="قصص مختارة بعناية من فريق التحرير" />
             {picks.length > 1 ? (
               <div className="featured-grid">
                 <ArticleCard article={picks[0]} variant="standard-wide" />
@@ -379,54 +332,48 @@ export function HomePage() {
 
       <section className="page-section">
         <Container>
-          <SectionHeading title="آخر الأخبار" description="أحدث التقارير والمقالات" />
-          {latest.length > 0 ? (
-            <div className="grid grid--3">
-              {latest.map((article) => (
-                <ArticleCard key={article.slug} article={article} />
-              ))}
+          <SectionHeading
+            title="استكشف المقالات"
+            description="مزيج من أحدث المقالات وموضوعات تستحق القراءة"
+            action={totalPages > 1 ? <Link to="/news" className="section-heading__action">عرض كل الأخبار</Link> : undefined}
+          />
+          {mixed.length > 0 ? (
+            <div className="editorial-mix">
+              {mixed.map((article, index) => {
+                const variant = index === 0 ? 'standard-wide' : index % 5 === 4 ? 'horizontal' : 'default'
+                const spanClass = index === 0 ? 'editorial-mix__item editorial-mix__item--lead' : index % 5 === 4 ? 'editorial-mix__item editorial-mix__item--wide' : 'editorial-mix__item'
+                return (
+                  <div key={article.slug} className={spanClass}>
+                    <ArticleCard article={article} variant={variant} />
+                  </div>
+                )
+              })}
             </div>
           ) : (
             <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
           )}
           {totalPages > 1 && (
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
+            <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
           )}
         </Container>
       </section>
 
-      <section className="page-section">
+      <section className="page-section page-section--alt">
         <Container>
-          <SectionHeading title="التصنيفات" description="تصفح المحتوى حسب الاهتمام" />
+          <SectionHeading title="التصنيفات" description="تصفح المحتوى حسب الموضوع الذي يهمك" />
           {categories.length > 0 ? (
-            <div className="grid grid--4">
+            <div className="categories-grid">
               {categories.map((category) => (
-                <Link
-                  key={category.slug}
-                  to={`/category/${category.slug}`}
-                  className="category-card card"
-                >
+                <Link key={category.slug} to={`/category/${category.slug}`} className="category-card">
+                  <div className="category-card__top">
+                    <span className="category-card__icon" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+                    </span>
+                  </div>
                   <h3 className="category-card__name">{category.name}</h3>
-                  <p className="category-card__description">
-                    {category.description}
-                  </p>
+                  <p className="category-card__description">{category.description || 'اكتشف أحدث المقالات في هذا القسم.'}</p>
                   <span className="category-card__arrow" aria-hidden="true">
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
                   </span>
                 </Link>
               ))}
@@ -437,91 +384,43 @@ export function HomePage() {
         </Container>
       </section>
 
-      <section className="page-section page-section--alt">
-        <Container>
-          <div className="noor-promo card">
-            <img
-              className="noor-promo__icon"
-              src="/images/noor-app-icon-512.png"
-              width={112}
-              height={112}
-              loading="lazy"
-              alt="أيقونة تطبيق NOOR"
-            />
-            <div className="noor-promo__body">
-              <span className="noor-promo__eyebrow">تطبيقنا لأندرويد</span>
-              <h2 className="noor-promo__title">
-                NOOR — رفيقك اليومي للقرآن والأذكار
-              </h2>
-              <p className="noor-promo__description">
-                قرآن كريم وأذكار تعمل دون اتصال، ومواقيت صلاة واتجاه قبلة
-                وعدّاد تسبيح، بتصميم محدّث في الإصدار {noorRelease.version}.
-              </p>
-              <ul className="noor-promo__features">
-                <li>قرآن وأذكار دون اتصال</li>
-                <li>مواقيت صلاة وقبلة</li>
-                <li>واجهة عربية وإنجليزية وفرنسية وروسية</li>
-              </ul>
-              <div className="noor-promo__actions">
-                <ButtonLink to={NOOR_HOME_PATH} variant="primary">
-                  صفحة تطبيق NOOR
-                </ButtonLink>
-                <ButtonLink
-                  to={noorRelease.downloadUrl}
-                  variant="secondary"
-                  download={`noor-${noorRelease.version}.apk`}
-                  rel="noopener noreferrer"
-                >
-                  تحميل APK مباشرة
-                </ButtonLink>
-              </div>
-              <p className="noor-promo__meta" dir="ltr">
-                v{noorRelease.version} • {noorRelease.minAndroid}+ •{' '}
-                {noorRelease.apkSizeLabel}
-              </p>
-            </div>
-          </div>
-        </Container>
-      </section>
-
       <section className="newsletter">
         <Container>
-          <div className="newsletter__card card">
+          <div className="newsletter__card">
             <div className="newsletter__text">
-              <span className="newsletter__label">نشرة تقنية</span>
-              <h2 className="newsletter__title">اشترك في نشرتنا البريدية</h2>
+              <span className="section-eyebrow">كن على اطلاع</span>
+              <h2 className="newsletter__title">اشترك في نشرة TECH VISION</h2>
               <p className="newsletter__description">
-                احصل على آخر أخبار التكنولوجيا مباشرة إلى بريدك الإلكتروني.
+                يصلك الجديد من أخبار التكنولوجيا والتحليل مباشرة إلى بريدك الإلكتروني.
               </p>
             </div>
-            <form
-              className="newsletter__form"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void handleNewsletterSubmit()
-              }}
-            >
-              <input
-                type="email"
-                value={newsletterEmail}
-                onChange={(e) => setNewsletterEmail(e.target.value)}
-                aria-label="البريد الإلكتروني"
-                placeholder="بريدك الإلكتروني"
-                className="newsletter__input"
-                dir="ltr"
-              />
-              <Button type="submit" disabled={newsletterBusy}>
-                {newsletterBusy ? 'جاري الاشتراك...' : 'اشتراك'}
-              </Button>
-            </form>
-            {newsletterMessage && (
-              <p
-                className={`newsletter__message newsletter__message--${newsletterMessage.type}`}
-                role={newsletterMessage.type === 'error' ? 'alert' : 'status'}
+            <div className="newsletter__form-wrap">
+              <form
+                className="newsletter__form"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void handleNewsletterSubmit()
+                }}
               >
-                {newsletterMessage.text}
-              </p>
-            )}
+                <input
+                  type="email"
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                  aria-label="البريد الإلكتروني"
+                  placeholder="بريدك الإلكتروني"
+                  className="newsletter__input"
+                  dir="ltr"
+                />
+                <Button type="submit" disabled={newsletterBusy}>
+                  {newsletterBusy ? 'جارٍ الاشتراك...' : 'اشترك الآن'}
+                </Button>
+              </form>
+              {newsletterMessage && (
+                <p className={`newsletter__message newsletter__message--${newsletterMessage.type}`} role={newsletterMessage.type === 'error' ? 'alert' : 'status'}>
+                  {newsletterMessage.text}
+                </p>
+              )}
+            </div>
           </div>
         </Container>
       </section>

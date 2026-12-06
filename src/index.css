@@ -1,9 +1,5 @@
-:root {
-  /* Emoji fallbacks are explicit and ordered: 'Twemoji Country Flags' (self-
-     hosted) supplies flag sequences the OS lacks, then the platform colour
-     emoji fonts cover skin tones, ZWJ sequences, families and symbols. They sit
-     before the text fallbacks so an emoji never degrades to a monochrome glyph
-     or, for flags on Windows, to its two regional-indicator letters. */
+﻿:root {
+  /* Emoji fallbacks (keep explicit order for flags/ZWJ). */
   --font-emoji: 'Twemoji Country Flags', 'Apple Color Emoji', 'Segoe UI Emoji',
     'Noto Color Emoji', 'Android Emoji', 'EmojiSymbols';
   --font-sans: 'IBM Plex Sans', var(--font-emoji), 'Segoe UI', system-ui,
@@ -12,131 +8,94 @@
     system-ui, sans-serif;
   --font-display: var(--font-arabic);
 
-  /* Type scale — editorial, restrained, RTL-safe (no tracking on Arabic). */
+  /* Type scale */
   --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
-  --text-lg: 1.0625rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: clamp(1.75rem, 3.4vw, 2.35rem);
+  --text-lg: 1.125rem;
+  --text-xl: 1.35rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: clamp(2rem, 4.2vw, 3.25rem);
+  --text-4xl: clamp(2.4rem, 5.5vw, 4.25rem);
 
-  /* Direction sign: -1 moves a hover nudge "inline-start", +1 "inline-end".
-     RTL reads right-to-left (forward = left, negative translateX); LTR is the
-     opposite. Used by the category-card arrow hover nudge. */
+  /* Direction sign: -1 nudges "inline-start" on hover in the reading direction. */
   --dir-sign: 1;
 
-  /* Crystal Blue — deep navy crystal (dark theme) */
-  --color-bg: #050a16;
-  --color-bg-alt: #071026;
-  --color-surface: #0a1428;
-  --color-surface-hover: #0e1c36;
-  --color-surface-2: #0c1830;
-  --color-border: #17304f;
-  --color-border-strong: #20456f;
-  --color-text: #d6e4f5;
-  --color-text-muted: #93aac6;
-  --color-text-faint: #7f99b8;
-  --color-heading: #f2f8ff;
+  /* Harmony-inspired light theme (airy, refined, layered) */
+  --color-bg: #f5f7fa;
+  --color-bg-alt: #eef2f7;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f7f9fc;
+  --color-surface-2: #f2f5f9;
+  --color-surface-3: #e9eef5;
+  --color-border: rgba(20, 32, 51, 0.08);
+  --color-border-strong: rgba(20, 32, 51, 0.16);
+  --color-text: #1f2a37;
+  --color-text-muted: #5c6b7c;
+  --color-text-faint: #7a8796;
+  --color-heading: #111827;
 
-  /* Brand — electric blue crystal / ice cyan */
-  --color-primary: #4cb2ff;
+  /* Brand accent - calm tech blue (kept compatible with logo) */
+  --color-primary: #1f6feb;
   --color-primary-contrast: #ffffff;
-  /* Solid brand fills that carry white text (7.1:1); --color-primary itself is
-     reserved for text, borders and focus rings on dark surfaces. */
-  --color-primary-strong: #0a53b8;
-  /* Filled hover state: white text stays above 4.5:1. */
-  --color-primary-hover: #0b62d6;
-  --color-accent: #35d6e8;
-  --color-accent-hover: #63e2ef;
-  /* Accent fills stay bright, so their label is deep ink, not white. */
-  --color-on-accent: #04202c;
-  --color-link: #6cc4ff;
-  --color-link-hover: #a5dcff;
-  --color-focus: #4cb2ff;
-  --color-danger: #f43f5e;
-  --color-warning: #f59e0b;
-  --color-success: #22c55e;
+  --color-primary-strong: #185ec7;
+  --color-primary-hover: #1554b3;
+  --color-accent: #0ea5a5;
+  --color-accent-hover: #0b8a8a;
+  --color-on-accent: #ffffff;
+  --color-link: #1a63d1;
+  --color-link-hover: #124b9e;
+  --color-focus: #1f6feb;
+  --color-danger: #dc2626;
+  --color-warning: #d97706;
+  --color-success: #16a34a;
 
-  /* Crystal Blue — accents and glows */
-  --color-primary-soft: rgba(76, 178, 255, 0.12);
-  --color-primary-soft-strong: rgba(76, 178, 255, 0.2);
-  --color-accent-soft: rgba(53, 214, 232, 0.12);
-  --color-accent-soft-strong: rgba(53, 214, 232, 0.2);
-  --color-primary-glow: rgba(34, 140, 255, 0.3);
-  --color-accent-glow: rgba(53, 214, 232, 0.26);
+  --color-primary-soft: rgba(31, 111, 235, 0.08);
+  --color-primary-soft-strong: rgba(31, 111, 235, 0.14);
+  --color-accent-soft: rgba(14, 165, 165, 0.08);
+  --color-accent-soft-strong: rgba(14, 165, 165, 0.14);
+  --color-primary-glow: rgba(31, 111, 235, 0.28);
+  --color-accent-glow: rgba(14, 165, 165, 0.22);
 
-  /* Crystal Blue — glass surfaces */
-  --glass-bg: rgba(10, 20, 40, 0.62);
-  --glass-bg-strong: rgba(7, 15, 32, 0.88);
-  --glass-bg-soft: rgba(10, 20, 40, 0.45);
-  --glass-border: rgba(120, 190, 255, 0.14);
-  --glass-border-strong: rgba(120, 190, 255, 0.26);
-  --glass-highlight: rgba(255, 255, 255, 0.07);
-  --glass-ring: rgba(76, 178, 255, 0.2);
-  --glass-blur: 18px;
+  /* Glass / liquid surfaces */
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg-strong: rgba(255, 255, 255, 0.82);
+  --glass-bg-soft: rgba(255, 255, 255, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.55);
+  --glass-border-strong: rgba(31, 111, 235, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --glass-ring: rgba(31, 111, 235, 0.16);
+  --glass-blur: 20px;
 
-  /* Crystal Blue — reflections, edges and depth */
-  --crystal-sheen: rgba(255, 255, 255, 0.12);
-  --crystal-edge: rgba(150, 210, 255, 0.4);
-  --crystal-glow: rgba(34, 140, 255, 0.32);
-  --crystal-glow-2: rgba(53, 214, 232, 0.18);
-  --crystal-shadow: rgba(0, 8, 24, 0.6);
-  --crystal-card-top: rgba(19, 36, 62, 0.92);
-  --crystal-card-bottom: rgba(9, 19, 36, 0.94);
-  --ambient-1: rgba(24, 106, 220, 0.28);
-  --ambient-2: rgba(24, 160, 210, 0.16);
-  --ambient-3: rgba(30, 90, 200, 0.2);
+  /* Ambient depth */
+  --ambient-1: rgba(31, 111, 235, 0.10);
+  --ambient-2: rgba(14, 165, 165, 0.08);
+  --ambient-3: rgba(120, 160, 255, 0.10);
+  --ambient-4: rgba(255, 255, 255, 0.7);
 
-  --aurora-1: rgba(34, 140, 255, 0.1);
-  --aurora-2: rgba(53, 214, 232, 0.07);
-  --aurora-3: rgba(139, 160, 255, 0.06);
+  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-sm: 0 2px 6px rgba(17, 24, 39, 0.05), 0 8px 20px -14px rgba(17, 24, 39, 0.12);
+  --shadow-md: 0 8px 24px -12px rgba(17, 24, 39, 0.16), 0 2px 6px rgba(17, 24, 39, 0.04);
+  --shadow-lg: 0 24px 60px -24px rgba(17, 24, 39, 0.22), 0 8px 20px -12px rgba(17, 24, 39, 0.08);
+  --glass-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04), 0 10px 28px -18px rgba(31, 111, 235, 0.18);
+  --glass-shadow-md: 0 8px 28px -16px rgba(17, 24, 39, 0.14), 0 2px 8px rgba(17, 24, 39, 0.04), inset 0 1px 0 var(--glass-highlight);
+  --glass-shadow-lg: 0 24px 64px -28px rgba(17, 24, 39, 0.2), 0 8px 20px -12px rgba(31, 111, 235, 0.1), inset 0 1px 0 var(--glass-highlight);
 
-  /* Crystal Blue — shadows */
-  --glass-shadow-sm:
-    0 1px 2px rgba(0, 6, 20, 0.35), 0 6px 18px -8px rgba(0, 6, 20, 0.4);
-  --glass-shadow-md:
-    0 2px 6px rgba(0, 6, 20, 0.4), 0 20px 42px -22px rgba(0, 6, 20, 0.7);
-  --glass-shadow-lg:
-    0 6px 16px rgba(0, 6, 20, 0.45), 0 40px 80px -34px rgba(0, 6, 20, 0.8);
-  --shadow-sm: 0 1px 2px rgba(0, 6, 20, 0.35);
-  --shadow-md: 0 6px 20px -10px rgba(0, 6, 20, 0.55);
-  --shadow-lg: 0 18px 46px -22px rgba(0, 6, 20, 0.7);
-
-  /* Radii — polished crystal edges */
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  /* Radii - Harmony-like rounded geometry */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
   --radius-full: 9999px;
 
-  /* Article reading measure — keeps Arabic lines scannable. */
-  --measure: 44rem;
+  --measure: 46rem;
 
-  /* Crystal Blue — gradients
-     gradient-wave-1 carries white labels, so both stops stay above 4.5:1. */
-  --gradient-wave-1: linear-gradient(135deg, #0b4fc0, #0a6a9e);
-  --gradient-wave-2: linear-gradient(135deg, #2f8dff, #35d6e8);
-  --gradient-wave-3: linear-gradient(135deg, #7cc8ff, #35d6e8);
-  --gradient-wave-subtle: linear-gradient(
-    135deg,
-    rgba(76, 178, 255, 0.18),
-    rgba(53, 214, 232, 0.1)
-  );
-  --gradient-hero: linear-gradient(
-    165deg,
-    #071026 0%,
-    #0a1c3a 38%,
-    #0c2952 64%,
-    #061020 100%
-  );
-  --gradient-crystal: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.24),
-    rgba(255, 255, 255, 0) 42%,
-    rgba(120, 195, 255, 0.18) 100%
-  );
+  /* Gradients */
+  --gradient-brand: linear-gradient(135deg, #1f6feb 0%, #3b8dff 52%, #3ecfcf 100%);
+  --gradient-brand-soft: linear-gradient(135deg, rgba(31, 111, 235, 0.14), rgba(62, 207, 207, 0.10));
+  --gradient-hero: linear-gradient(180deg, #f8fbff 0%, #eef4fb 48%, #f5f7fa 100%);
+  --gradient-surface: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.72));
 
   --space-0: 0;
   --space-1: 0.25rem;
@@ -145,111 +104,86 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
-  --space-7: 2.75rem;
-  --space-8: 3.5rem;
-  --space-9: 5rem;
-  --space-10: 7rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
 
-  --container-max: 74rem;
-  --container-max-narrow: 44rem;
+  --container-max: 84rem;
+  --container-max-narrow: 48rem;
   --container-pad: 1.25rem;
-  --header-height: 3.5rem;
+  --header-height: 4.25rem;
 
-  color-scheme: dark;
-}
-
-[data-theme='light'] {
-  /* Crystal Blue — ice white and light blue (the primary brand expression) */
-  --color-bg: #eef5fd;
-  --color-bg-alt: #e3eefb;
-  --color-surface: #ffffff;
-  --color-surface-hover: #f1f8ff;
-  --color-surface-2: #f5faff;
-  --color-border: #cfe0f4;
-  --color-border-strong: #a9c6e6;
-  --color-text: #12263f;
-  --color-text-muted: #45627f;
-  --color-text-faint: #4c6a88;
-  --color-heading: #061a33;
-
-  --color-primary: #0b5fc7;
-  --color-primary-contrast: #ffffff;
-  --color-primary-strong: #0b53b0;
-  --color-primary-hover: #0a4a9e;
-  --color-accent: #0a6c84;
-  --color-accent-hover: #085a6e;
-  --color-on-accent: #ffffff;
-  --color-link: #0a5cbe;
-  --color-link-hover: #073f8c;
-  --color-focus: #0a5cbe;
-  --color-danger: #b91c1c;
-  --color-warning: #b45309;
-  --color-success: #15803d;
-
-  --color-primary-soft: rgba(11, 95, 199, 0.09);
-  --color-primary-soft-strong: rgba(11, 95, 199, 0.16);
-  --color-accent-soft: rgba(10, 108, 132, 0.09);
-  --color-accent-soft-strong: rgba(10, 108, 132, 0.16);
-  --color-primary-glow: rgba(56, 142, 255, 0.34);
-  --color-accent-glow: rgba(60, 200, 225, 0.3);
-
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-bg-strong: rgba(255, 255, 255, 0.9);
-  --glass-bg-soft: rgba(255, 255, 255, 0.55);
-  --glass-border: rgba(20, 110, 200, 0.14);
-  --glass-border-strong: rgba(20, 110, 200, 0.24);
-  --glass-highlight: rgba(255, 255, 255, 0.9);
-  --glass-ring: rgba(11, 95, 199, 0.18);
-  --glass-blur: 16px;
-
-  --crystal-sheen: rgba(255, 255, 255, 0.9);
-  --crystal-edge: rgba(86, 158, 235, 0.5);
-  --crystal-glow: rgba(64, 150, 255, 0.32);
-  --crystal-glow-2: rgba(150, 220, 255, 0.55);
-  --crystal-shadow: rgba(23, 68, 128, 0.16);
-  --crystal-card-top: rgba(255, 255, 255, 0.97);
-  --crystal-card-bottom: rgba(240, 247, 255, 0.94);
-  --ambient-1: rgba(115, 185, 255, 0.36);
-  --ambient-2: rgba(190, 232, 255, 0.55);
-  --ambient-3: rgba(86, 160, 255, 0.18);
-
-  --aurora-1: rgba(56, 142, 255, 0.08);
-  --aurora-2: rgba(60, 200, 225, 0.06);
-  --aurora-3: rgba(139, 160, 255, 0.05);
-
-  --glass-shadow-sm:
-    0 1px 2px rgba(23, 68, 128, 0.06), 0 6px 18px -10px rgba(23, 68, 128, 0.18);
-  --glass-shadow-md:
-    0 2px 6px rgba(23, 68, 128, 0.07), 0 20px 40px -24px rgba(23, 68, 128, 0.28);
-  --glass-shadow-lg:
-    0 6px 16px rgba(23, 68, 128, 0.08), 0 40px 80px -36px rgba(23, 68, 128, 0.3);
-  --shadow-sm: 0 1px 2px rgba(23, 68, 128, 0.07);
-  --shadow-md: 0 6px 20px -12px rgba(23, 68, 128, 0.22);
-  --shadow-lg: 0 18px 44px -24px rgba(23, 68, 128, 0.28);
-
-  --gradient-wave-1: linear-gradient(135deg, #0b4fb4, #0a6c8a);
-  --gradient-wave-2: linear-gradient(135deg, #0b5fc7, #0a6c84);
-  --gradient-wave-3: linear-gradient(135deg, #1e84d8, #0a6c84);
-  --gradient-wave-subtle: linear-gradient(
-    135deg,
-    rgba(11, 95, 199, 0.1),
-    rgba(10, 108, 132, 0.06)
-  );
-  --gradient-hero: linear-gradient(
-    165deg,
-    #f4f9ff 0%,
-    #e6f1fd 38%,
-    #d9eafb 66%,
-    #f0f7ff 100%
-  );
-  --gradient-crystal: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.9),
-    rgba(255, 255, 255, 0) 46%,
-    rgba(120, 195, 255, 0.16) 100%
-  );
+  --transition-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-base: 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-slow: 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
   color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --color-bg: #0c1118;
+  --color-bg-alt: #111925;
+  --color-surface: #151e2b;
+  --color-surface-hover: #1a2636;
+  --color-surface-2: #121a26;
+  --color-surface-3: #1b2738;
+  --color-border: rgba(180, 205, 235, 0.10);
+  --color-border-strong: rgba(180, 205, 235, 0.20);
+  --color-text: #dbe5f2;
+  --color-text-muted: #9aacbf;
+  --color-text-faint: #7f92a8;
+  --color-heading: #f3f7fb;
+
+  --color-primary: #5aa2ff;
+  --color-primary-contrast: #ffffff;
+  --color-primary-strong: #2f7df0;
+  --color-primary-hover: #4a96f7;
+  --color-accent: #4fd1c5;
+  --color-accent-hover: #7be3da;
+  --color-on-accent: #052225;
+  --color-link: #7bb8ff;
+  --color-link-hover: #a9d2ff;
+  --color-focus: #5aa2ff;
+  --color-danger: #f87171;
+  --color-warning: #fbbf24;
+  --color-success: #4ade80;
+
+  --color-primary-soft: rgba(90, 162, 255, 0.12);
+  --color-primary-soft-strong: rgba(90, 162, 255, 0.20);
+  --color-accent-soft: rgba(79, 209, 197, 0.10);
+  --color-accent-soft-strong: rgba(79, 209, 197, 0.18);
+  --color-primary-glow: rgba(90, 162, 255, 0.28);
+  --color-accent-glow: rgba(79, 209, 197, 0.20);
+
+  --glass-bg: rgba(21, 30, 43, 0.58);
+  --glass-bg-strong: rgba(18, 26, 38, 0.82);
+  --glass-bg-soft: rgba(21, 30, 43, 0.40);
+  --glass-border: rgba(170, 205, 245, 0.12);
+  --glass-border-strong: rgba(130, 185, 255, 0.24);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --glass-ring: rgba(90, 162, 255, 0.22);
+  --glass-blur: 22px;
+
+  --ambient-1: rgba(47, 125, 240, 0.22);
+  --ambient-2: rgba(79, 209, 197, 0.10);
+  --ambient-3: rgba(90, 120, 200, 0.16);
+  --ambient-4: rgba(255, 255, 255, 0.03);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 4px 14px -8px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 14px 34px -18px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 30px 70px -30px rgba(0, 0, 0, 0.72);
+  --glass-shadow-sm: 0 4px 16px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--glass-highlight);
+  --glass-shadow-md: 0 16px 40px -20px rgba(0, 0, 0, 0.62), inset 0 1px 0 var(--glass-highlight);
+  --glass-shadow-lg: 0 30px 80px -34px rgba(0, 0, 0, 0.75), inset 0 1px 0 var(--glass-highlight);
+
+  --gradient-brand: linear-gradient(135deg, #2f7df0 0%, #5aa2ff 45%, #4fd1c5 100%);
+  --gradient-brand-soft: linear-gradient(135deg, rgba(90, 162, 255, 0.18), rgba(79, 209, 197, 0.10));
+  --gradient-hero: linear-gradient(180deg, #101826 0%, #0e1622 45%, #0c1118 100%);
+  --gradient-surface: linear-gradient(180deg, rgba(34, 46, 64, 0.9), rgba(21, 30, 43, 0.76));
+
+  color-scheme: dark;
 }
 
 *,
@@ -260,6 +194,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -270,12 +205,10 @@ body {
   line-height: 1.75;
   color: var(--color-text);
   background-color: var(--color-bg);
-  /* The crystal ambience is painted in CSS only: three soft light sources that
-     read as depth behind the glass surfaces without a single image request. */
   background-image:
-    radial-gradient(58rem 30rem at 82% -8%, var(--ambient-1), transparent 66%),
-    radial-gradient(44rem 26rem at 6% 2%, var(--ambient-2), transparent 64%),
-    radial-gradient(40rem 26rem at 50% 106%, var(--ambient-3), transparent 72%);
+    radial-gradient(70rem 36rem at 85% -10%, var(--ambient-1), transparent 68%),
+    radial-gradient(50rem 28rem at 8% 0%, var(--ambient-2), transparent 66%),
+    radial-gradient(46rem 30rem at 50% 110%, var(--ambient-3), transparent 72%);
   background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -283,57 +216,31 @@ body {
   letter-spacing: 0;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+h1, h2, h3, h4, h5, h6 {
   margin: 0;
   color: var(--color-heading);
-  /* IBM Plex Sans Arabic is the only display face the platform loads; using the
-     Latin stack here made Arabic headings fall back to a mismatched system font. */
   font-family: var(--font-display);
-  line-height: 1.3;
-  letter-spacing: 0;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   font-weight: 700;
   text-wrap: balance;
 }
-
-h1 {
-  font-weight: 700;
-}
-
-p {
-  margin: 0;
-  text-wrap: pretty;
-}
+h1 { font-weight: 750; line-height: 1.15; letter-spacing: -0.02em; }
+p { margin: 0; text-wrap: pretty; }
 
 a {
   color: var(--color-link);
   text-decoration: none;
-  transition: color 0.15s ease;
+  transition: color var(--transition-fast);
 }
+a:hover { color: var(--color-link-hover); }
 
-a:hover {
-  color: var(--color-link-hover);
-  text-decoration: none;
-}
-
-img {
-  max-width: 100%;
-  display: block;
-}
-
-button {
-  font-family: inherit;
-  font-size: inherit;
-  cursor: pointer;
-}
+img { max-width: 100%; display: block; }
+button { font-family: inherit; font-size: inherit; cursor: pointer; }
 
 :focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 ::selection {
@@ -341,7 +248,6 @@ button {
   color: var(--color-primary-contrast);
 }
 
-/* Visually hidden but announced by screen readers (route announcements). */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -376,43 +282,31 @@ button {
   text-align: center;
   color: var(--color-text);
 }
-
-.route-error h1 {
-  font-size: 1.5rem;
-  margin: 0;
-}
-
-.route-error p {
-  color: var(--color-text-muted);
-  margin: 0;
-}
-
+.route-error h1 { font-size: 1.5rem; margin: 0; }
+.route-error p { color: var(--color-text-muted); margin: 0; }
 .route-error button {
-  padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-md);
+  padding: 0.8rem 1.6rem;
+  border-radius: var(--radius-full);
   border: none;
-  background: var(--gradient-wave-1);
+  background: var(--gradient-brand);
   color: var(--color-primary-contrast);
   font-size: 0.95rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  box-shadow: 0 10px 24px -10px var(--color-primary-glow);
 }
-
-.route-error button:hover {
-  opacity: 0.9;
-}
+.route-error button:hover { transform: translateY(-1px); }
 
 @media (min-width: 40rem) {
-  :root {
-    --container-pad: 2rem;
-  }
+  :root { --container-pad: 2rem; }
+}
+@media (min-width: 72rem) {
+  :root { --container-pad: 2.5rem; }
 }
 
-[dir='ltr'] {
-  --dir-sign: -1;
-}
+[dir='ltr'] { --dir-sign: -1; }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -423,15 +317,19 @@ button {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-
-  .article-card:hover,
-  .article-card:hover .article-card__media img,
-  .category-card:hover,
-  .button:hover,
-  .button:active,
-  .footer__social-link:hover,
-  .footer__trustpilot:hover,
-  .article__tag:hover {
-    transform: none !important;
-  }
+}
+/* Compatibility aliases for legacy selectors still present in pages/components */
+:root, [data-theme='dark'] {
+  --gradient-wave-1: var(--gradient-brand);
+  --gradient-wave-2: var(--gradient-brand);
+  --gradient-wave-3: var(--gradient-brand);
+  --gradient-wave-subtle: var(--gradient-brand-soft);
+  --gradient-crystal: var(--gradient-surface);
+  --crystal-sheen: var(--glass-highlight);
+  --crystal-edge: var(--glass-border-strong);
+  --crystal-glow: var(--color-primary-glow);
+  --crystal-glow-2: var(--color-accent-glow);
+  --crystal-shadow: rgba(17, 24, 39, 0.12);
+  --crystal-card-top: var(--color-surface);
+  --crystal-card-bottom: var(--color-surface);
 }

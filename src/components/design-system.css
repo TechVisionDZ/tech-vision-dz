@@ -1,143 +1,165 @@
+﻿/* ==== Layout ==== */
 .container {
   width: 100%;
   max-width: var(--container-max);
   margin-inline: auto;
   padding-inline: var(--container-pad);
 }
+.container--narrow { max-width: var(--container-max-narrow); }
 
-.container--narrow {
-  max-width: var(--container-max-narrow);
-}
-
-/* ==== Crystal Blue surfaces ==== */
-/* A reusable frosted pane. Kept for small areas (menus, rails, toolbars): a
-   backdrop filter over a full page is expensive on low-end phones, so cards use
-   the opaque crystal gradient instead. */
+/* ==== Glass surfaces (used for nav, overlays, small panels) ==== */
 .glass {
   background-color: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--glass-shadow-md);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+  box-shadow: var(--glass-shadow-sm);
 }
-
 .glass-strong {
   background-color: var(--glass-bg-strong);
   border: 1px solid var(--glass-border-strong);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(1.6);
-  backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(1.6);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--glass-shadow-lg);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(1.45);
+  backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(1.45);
+  box-shadow: var(--glass-shadow-md);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background-color: var(--color-surface); }
+  .glass-strong { background-color: var(--color-surface); }
 }
 
-/* ==== Buttons — Crystal Blue ==== */
+/* ==== Buttons ==== */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   position: relative;
-  isolation: isolate;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-full);
+  padding: 0.72rem 1.4rem;
   font-weight: 650;
   font-size: 0.9375rem;
   line-height: 1.4;
   text-decoration: none;
+  white-space: nowrap;
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
+    transform var(--transition-fast),
+    box-shadow var(--transition-base),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
-
-.button:hover {
-  text-decoration: none;
-}
-
-.button:active {
-  transform: translateY(1px);
-}
-
-.button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  box-shadow: none;
-}
+.button:hover { text-decoration: none; transform: translateY(-1px); }
+.button:active { transform: translateY(0); }
+.button:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; transform: none; }
 
 .button--primary {
-  background-image: var(--gradient-wave-1);
+  background: var(--gradient-brand);
   color: var(--color-primary-contrast);
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 12px 26px -14px var(--crystal-glow);
+  box-shadow: 0 10px 24px -10px var(--color-primary-glow), inset 0 1px 0 rgba(255,255,255,0.25);
 }
-
-/* The glossy top reflection of a crystal button, painted in CSS. */
-.button--primary::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.28),
-    rgba(255, 255, 255, 0) 52%
-  );
-  pointer-events: none;
-}
-
 .button--primary:hover:not(:disabled) {
   color: var(--color-primary-contrast);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 18px 34px -16px var(--crystal-glow);
+  box-shadow: 0 16px 34px -12px var(--color-primary-glow), inset 0 1px 0 rgba(255,255,255,0.3);
 }
 
 .button--secondary {
-  background-color: var(--glass-bg);
+  background-color: var(--glass-bg-strong);
   color: var(--color-text);
-  border-color: var(--glass-border-strong);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--glass-shadow-sm);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-xs);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
-
 .button--secondary:hover:not(:disabled) {
-  background-color: var(--color-primary-soft);
-  border-color: var(--color-primary);
+  background-color: var(--color-surface);
+  border-color: rgba(31, 111, 235, 0.28);
   color: var(--color-primary);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--glass-shadow-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .button--ghost {
   background-color: transparent;
   color: var(--color-text);
 }
-
 .button--ghost:hover:not(:disabled) {
   background-color: var(--color-primary-soft);
   color: var(--color-primary);
-  transform: translateY(-1px);
 }
 
-.button--sm {
-  padding: var(--space-1) var(--space-4);
+.button--sm { padding: 0.5rem 1rem; font-size: 0.875rem; }
+.button--lg { padding: 0.9rem 1.75rem; font-size: 1rem; }
+
+/* ==== Prose ==== */
+.prose {
+  max-width: var(--measure);
+  font-size: 1.0625rem;
+  line-height: 1.9;
+  color: var(--color-text);
+}
+.prose p + p { margin-block-start: var(--space-5); }
+.prose h2 {
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  margin-block: var(--space-7) var(--space-4);
+}
+.prose h3 {
+  font-size: 1.2rem;
+  margin-block: var(--space-6) var(--space-3);
+}
+.prose ul, .prose ol { padding-inline-start: var(--space-6); margin-block: var(--space-4); }
+.prose li + li { margin-block-start: var(--space-2); }
+.prose a { text-decoration: underline; text-underline-offset: 3px; }
+.prose figure { margin: var(--space-6) 0; }
+.prose figcaption {
+  margin-block-start: var(--space-2);
   font-size: 0.875rem;
+  color: var(--color-text-muted);
+  line-height: 1.6;
 }
 
-.button--lg {
-  padding: var(--space-3) var(--space-6);
-  font-size: 1rem;
+/* ==== Utility / shared ==== */
+.section-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  margin-block-end: var(--space-3);
+}
+.section-eyebrow::before {
+  content: '';
+  width: 1.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gradient-brand);
+  flex-shrink: 0;
+}
+
+.surface-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  transition: all var(--transition-fast);
+}
+.chip:hover {
+  color: var(--color-primary);
+  border-color: rgba(31,111,235,0.2);
+  background: var(--color-primary-soft);
 }
