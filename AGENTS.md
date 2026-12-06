@@ -33,8 +33,8 @@ The platform is fully implemented and deployed. It includes:
 
 - **React 19** + **TypeScript** + **Vite 8**
 - **React Router 7** — all routing is centralised in `src/App.tsx`. Every page is loaded with `lazy()` + `Suspense`; there is no router config file to keep in sync.
-- **Plain CSS** — no CSS framework or CSS-in-JS. Four stylesheets are imported once in `src/main.tsx`:
-  - `src/index.css` — design tokens (`--color-*`, `--space-*`, `--radius-*`, `--font-*`) and global resets
+- **Tailwind CSS 4 & CSS Design Tokens** — Tailwind CSS 4 is integrated via `@tailwindcss/vite`, alongside custom design tokens and stylesheets imported in `src/main.tsx`:
+  - `src/index.css` — Tailwind directives, design tokens (`--color-*`, `--space-*`, `--radius-*`, `--font-*`), and global resets
   - `src/components/design-system.css` — primitives (`.container`, `.button`, …)
   - `src/components/components.css` — shared components
   - `src/pages/pages.css` — page-level styles
