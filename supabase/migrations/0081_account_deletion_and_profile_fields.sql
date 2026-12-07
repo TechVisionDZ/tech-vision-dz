@@ -1,4 +1,4 @@
-﻿-- ============================================================================
+-- ============================================================================
 -- 0081_account_deletion_and_profile_fields.sql
 --
 -- Account deletion (regular users only, 15-day grace) + extended profile
@@ -16,6 +16,8 @@
 --   * Registration is blocked server-side (BEFORE INSERT on auth.users) when
 --     the normalized email is denylisted.
 --   * Processing is idempotent and safe against repeated execution.
+--   * Permanent deletion runs inside PostgreSQL via pg_cron (hourly). No
+--     webhook, no Edge Function secret, and no secret value is stored here.
 -- ============================================================================
 
 create extension if not exists pgcrypto;
@@ -188,7 +190,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if new.email is not null and public.is_email_registration_blocked(new.email) then
     raise exception 'This email address cannot be used to create a new account.'
@@ -196,7 +198,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.prevent_deleted_email_registration() from public;
 
@@ -270,7 +272,7 @@ begin
     raise exception 'Profile picture is required.';
   end if;
   -- Avatar must be an object path inside the caller's own avatars folder.
-  if position('..' in v_avatar) > 0 or position('\' in v_avatar) > 0
+  if position('..' in v_avatar) > 0 or position(chr(92) in v_avatar) > 0
      or not (v_avatar like v_uid::text || '/%') then
     raise exception 'Invalid profile picture.';
   end if;
@@ -434,13 +436,15 @@ declare
   v_count integer := 0;
 begin
   for r in
-    select p.id, p.email
+    select p.id,
+           coalesce(u.email, p.email) as email
     from public.profiles p
+    left join auth.users u on u.id = p.id
     where p.account_status = 'pending_deletion'
       and p.deletion_scheduled_for is not null
       and p.deletion_scheduled_for <= now()
     order by p.deletion_scheduled_for asc
-    for update skip locked
+    for update of p skip locked
   loop
     -- Never delete admins, even if somehow marked.
     if exists (
@@ -482,4 +486,27 @@ $$;
 
 revoke all on function public.process_expired_account_deletions() from public;
 -- No client grant. Intended for scheduler/service-role invocation.
+
+-- ---------------------------------------------------------------------------
+-- Schedule hourly permanent-deletion processing inside PostgreSQL (pg_cron).
+-- No secrets/URLs/webhook tokens are stored. Idempotent.
+-- ---------------------------------------------------------------------------
+create extension if not exists pg_cron;
+
+do $$
+declare
+  v_job_name constant text := 'process-expired-account-deletions';
+  v_jobid bigint;
+begin
+  for v_jobid in select jobid from cron.job where jobname = v_job_name loop
+    perform cron.unschedule(v_jobid);
+  end loop;
+
+  perform cron.schedule(
+    v_job_name,
+    '0 * * * *',
+    $job$select public.process_expired_account_deletions();$job$
+  );
+end;
+$$;
 
