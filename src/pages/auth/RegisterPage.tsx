@@ -1,11 +1,20 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../lib/auth-context'
 import { resolveRedirectDestination } from '../../lib/auth-aal'
-import { registerUser, resendConfirmationEmail } from '../../lib/user-auth'
+import {
+  completeRegistrationProfile,
+  registerUser,
+  resendConfirmationEmail,
+} from '../../lib/user-auth'
 import { validateSignUp } from '../../lib/user-auth-utils'
+import { validateRegistrationProfile } from '../../lib/registration-profile'
+import { getCountryOptions, type CountryOption } from '../../lib/countries'
+import { GENDER_OPTIONS, type GenderValue } from '../../lib/countries'
 import { usePageMeta } from '../../lib/usePageMeta'
 import { toArabicAuthError } from '../../lib/auth-error-messages'
+import { uploadUserAvatar, validateAvatarFile, ALLOWED_AVATAR_MIME_TYPES } from '../../lib/avatar'
+import { stashPendingRegistration } from '../../lib/registration-pending'
 
 export function RegisterPage() {
   usePageMeta({ title: 'إنشاء حساب', robots: 'noindex,follow' })
@@ -22,14 +31,47 @@ export function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [gender, setGender] = useState<GenderValue | ''>('')
+  const [countryCode, setCountryCode] = useState('')
+  const [countryQuery, setCountryQuery] = useState('')
+  const [dateOfBirth, setDateOfBirth] = useState('')
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [requiresConfirmation, setRequiresConfirmation] = useState(false)
   const [resending, setResending] = useState(false)
   const [resent, setResent] = useState(false)
 
+  const countries = useMemo(() => getCountryOptions('ar'), [])
+  const filteredCountries = useMemo(() => {
+    const q = countryQuery.trim().toLowerCase()
+    if (!q) return countries
+    return countries.filter((c) =>
+      c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q),
+    )
+  }, [countries, countryQuery])
+
+  const maxDob = new Date().toISOString().slice(0, 10)
+
   if (!loading && session) {
     return <Navigate to={from} replace />
+  }
+
+  function handleAvatarChange(file: File | undefined) {
+    if (!file) return
+    const validationError = validateAvatarFile(file)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+    setError(null)
+    setAvatarFile(file)
+    const url = URL.createObjectURL(file)
+    setAvatarPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return url
+    })
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -37,32 +79,73 @@ export function RegisterPage() {
     if (submitting) {
       return
     }
-    const validation = validateSignUp({
+    const accountValidation = validateSignUp({
       displayName,
       email,
       password,
       confirm,
     })
-    if (!validation.ok) {
-      setError(validation.error)
+    if (!accountValidation.ok) {
+      setError(accountValidation.error)
       return
     }
+    const profileValidation = validateRegistrationProfile({
+      displayName: accountValidation.displayName ?? displayName,
+      gender,
+      countryCode,
+      dateOfBirth,
+      hasAvatar: Boolean(avatarFile),
+    })
+    if (!profileValidation.ok) {
+      setError(profileValidation.error)
+      return
+    }
+    if (!avatarFile) {
+      setError('صورة الملف الشخصي مطلوبة.')
+      return
+    }
+
     setError(null)
     setSubmitting(true)
     try {
       const result = await registerUser({
-        email: validation.email,
-        password: validation.password,
-        displayName: validation.displayName,
+        email: accountValidation.email,
+        password: accountValidation.password,
+        displayName: profileValidation.displayName,
       })
       if (!result.ok) {
-        setError(toArabicAuthError(result.error) ?? 'تعذر إنشاء الحساب.')
+        setError(toArabicAuthError(result.error) ?? 'تعذر إنشاء الحساب الآن.')
         return
       }
-      // Whether or not email confirmation is required, show the confirmation
-      // guidance. If the project is configured without confirmation this is
-      // still accurate and harmless.
+
+      // If we have an authenticated session, complete the profile now (server validates).
+      if (result.sessionCreated && result.userId) {
+        const { path } = await uploadUserAvatar(result.userId, avatarFile)
+        const completion = await completeRegistrationProfile({
+          displayName: profileValidation.displayName,
+          gender: profileValidation.gender as 'male' | 'female' | 'prefer_not_to_say',
+          countryCode: profileValidation.countryCode,
+          dateOfBirth: profileValidation.dateOfBirth,
+          avatarUrl: path,
+        })
+        if (!completion.ok) {
+          setError(toArabicAuthError(completion.error) ?? 'تم إنشاء الحساب لكن تعذر حفظ بيانات الملف الشخصي. سجّل الدخول لإكمال التسجيل.')
+          return
+        }
+      } else {
+        // Email confirmation required: try same-browser handoff; if it fails
+        // (storage limits / blocked), the account page enforces completion.
+        await stashPendingRegistration(avatarFile, {
+          displayName: profileValidation.displayName,
+          gender: profileValidation.gender as 'male' | 'female' | 'prefer_not_to_say',
+          countryCode: profileValidation.countryCode,
+          dateOfBirth: profileValidation.dateOfBirth,
+        })
+      }
+
       setRequiresConfirmation(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'تعذر إنشاء الحساب الآن.')
     } finally {
       setSubmitting(false)
     }
@@ -94,15 +177,11 @@ export function RegisterPage() {
           <div className="auth-card">
             <h1 className="auth-card__title">تحقق من بريدك الإلكتروني</h1>
             <p className="auth-card__subtitle">
-              أرسلنا رسالة تأكيد إلى {email}. يرجى فتح الرابط الموجود في
-              الرسالة لتفعيل حسابك، ثم سجّل الدخول.
+              أرسلنا رسالة تأكيد إلى {email}. افتح الرابط الموجود في الرسالة لتفعيل حسابك. إذا لم تجد الرسالة، تحقق من البريد غير المرغوب.
             </p>
             {resent && (
-              <p
-                className="auth-form__message auth-form__message--success"
-                role="status"
-              >
-                تم إرسال رسالة التأكيد مرة أخرى.
+              <p className="auth-form__message auth-form__message--success" role="status">
+                تم إعادة إرسال رسالة التأكيد.
               </p>
             )}
             {error && (
@@ -118,10 +197,10 @@ export function RegisterPage() {
                 disabled={resending}
                 aria-busy={resending}
               >
-                {resending ? 'جاري الإرسال...' : 'إعادة إرسال رسالة التأكيد'}
+                {resending ? 'جارٍ الإرسال...' : 'إعادة إرسال رسالة التأكيد'}
               </button>
               <Link className="button button--primary" to="/auth/login">
-                تسجيل الدخول
+                الذهاب إلى تسجيل الدخول
               </Link>
             </div>
           </div>
@@ -136,18 +215,20 @@ export function RegisterPage() {
         <div className="auth-card">
           <h1 className="auth-card__title">إنشاء حساب</h1>
           <p className="auth-card__subtitle">
-            يمكنك التعليق على المقالات وحفظها بعد إنشاء حسابك.
+            أنشئ حسابًا للانضمام إلى النقاش وحفظ المقالات.
           </p>
 
           <form className="auth-form" onSubmit={handleSubmit} aria-busy={submitting}>
             <label className="auth-field">
-              <span className="auth-field__label">الاسم الظاهر (اختياري)</span>
+              <span className="auth-field__label">الاسم المعروض</span>
               <input
                 type="text"
+                required
                 autoComplete="name"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 className="auth-field__input"
+                maxLength={80}
               />
             </label>
 
@@ -174,6 +255,7 @@ export function RegisterPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="auth-field__input"
                 dir="ltr"
+                minLength={8}
               />
               <span className="auth-field__hint">8 أحرف على الأقل.</span>
             </label>
@@ -191,6 +273,77 @@ export function RegisterPage() {
               />
             </label>
 
+            <label className="auth-field">
+              <span className="auth-field__label">الجنس</span>
+              <select
+                required
+                className="auth-field__input"
+                value={gender}
+                onChange={(e) => setGender(e.target.value as GenderValue | '')}
+              >
+                <option value="">اختر الجنس</option>
+                {GENDER_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="auth-field">
+              <span className="auth-field__label">الدولة</span>
+              <input
+                type="text"
+                className="auth-field__input"
+                placeholder="ابحث عن دولة..."
+                value={countryQuery}
+                onChange={(e) => setCountryQuery(e.target.value)}
+                autoComplete="off"
+              />
+              <select
+                required
+                className="auth-field__input"
+                value={countryCode}
+                onChange={(e) => setCountryCode(e.target.value)}
+                aria-label="اختر الدولة"
+              >
+                <option value="">اختر الدولة</option>
+                {filteredCountries.map((c: CountryOption) => (
+                  <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="auth-field">
+              <span className="auth-field__label">تاريخ الميلاد</span>
+              <input
+                type="date"
+                required
+                className="auth-field__input"
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+                max={maxDob}
+              />
+              <span className="auth-field__hint">يجب أن يكون عمرك 13 سنة على الأقل.</span>
+            </label>
+
+            <div className="auth-field">
+              <span className="auth-field__label">صورة الملف الشخصي</span>
+              <div className="auth-avatar-upload">
+                {avatarPreview ? (
+                  <img src={avatarPreview} alt="معاينة الصورة" className="auth-avatar-upload__preview" />
+                ) : (
+                  <div className="auth-avatar-upload__placeholder" aria-hidden="true">?</div>
+                )}
+                <input
+                  type="file"
+                  required={!avatarFile}
+                  accept={ALLOWED_AVATAR_MIME_TYPES.join(',')}
+                  className="auth-field__input"
+                  onChange={(e) => handleAvatarChange(e.target.files?.[0])}
+                />
+              </div>
+              <span className="auth-field__hint">مطلوبة. JPEG أو PNG أو WebP، بحد أقصى 2 ميغابايت.</span>
+            </div>
+
             {error && (
               <p className="auth-form__error" role="alert">
                 {error}
@@ -203,7 +356,7 @@ export function RegisterPage() {
               disabled={submitting}
               aria-busy={submitting}
             >
-              {submitting ? 'جاري إنشاء الحساب...' : 'إنشاء الحساب'}
+              {submitting ? 'جارٍ إنشاء الحساب...' : 'إنشاء الحساب'}
             </button>
           </form>
 

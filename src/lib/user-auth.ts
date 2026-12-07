@@ -10,6 +10,8 @@ function originPath(path: string): string {
 export interface RegisterResult {
   ok: boolean
   requiresConfirmation: boolean
+  userId: string | null
+  sessionCreated: boolean
   error: string | null
 }
 
@@ -28,13 +30,13 @@ export async function registerUser(input: {
   })
 
   if (error) {
-    return { ok: false, requiresConfirmation: false, error: error.message }
+    return { ok: false, requiresConfirmation: false, userId: null, sessionCreated: false, error: error.message }
   }
 
   // If a display name was provided, write it to the user's own profile row. The
   // profile is auto-created by the auth trigger; this is allowed by the
   // profiles_update_own RLS policy + the column-limited UPDATE grant.
-  if (input.displayName && data.user) {
+  if (input.displayName && data.user && data.session) {
     await updateOwnDisplayName(input.displayName).catch(() => {
       // Best-effort: a display-name write failure must not fail registration.
     })
@@ -44,7 +46,13 @@ export async function registerUser(input: {
   const requiresConfirmation =
     user != null && !user.email_confirmed_at && data.session == null
 
-  return { ok: true, requiresConfirmation, error: null }
+  return {
+    ok: true,
+    requiresConfirmation,
+    userId: user?.id ?? null,
+    sessionCreated: data.session != null,
+    error: null,
+  }
 }
 
 export async function resendConfirmationEmail(email: string): Promise<{
@@ -143,6 +151,80 @@ export async function updateOwnAvatarUrl(avatarUrl: string | null): Promise<void
   }
 }
 
+export async function completeRegistrationProfile(input: {
+  displayName: string
+  gender: 'male' | 'female' | 'prefer_not_to_say'
+  countryCode: string
+  dateOfBirth: string
+  avatarUrl: string
+}): Promise<{ ok: boolean; error: string | null }> {
+  const { error } = await supabase.rpc('complete_user_registration', {
+    p_display_name: input.displayName,
+    p_gender: input.gender,
+    p_country_code: input.countryCode,
+    p_date_of_birth: input.dateOfBirth,
+    p_avatar_url: input.avatarUrl,
+  })
+  return error ? { ok: false, error: error.message } : { ok: true, error: null }
+}
+
+export interface AccountDeletionStatus {
+  accountStatus: 'active' | 'pending_deletion'
+  deletionRequestedAt: string | null
+  deletionScheduledFor: string | null
+}
+
+export async function getAccountDeletionStatus(): Promise<AccountDeletionStatus | null> {
+  const user = await supabase.auth.getUser()
+  const userId = user.data.user?.id
+  if (!userId) return null
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('account_status, deletion_requested_at, deletion_scheduled_for')
+    .eq('id', userId)
+    .maybeSingle()
+  if (error || !data) return null
+  const row = data as {
+    account_status?: string | null
+    deletion_requested_at?: string | null
+    deletion_scheduled_for?: string | null
+  }
+  return {
+    accountStatus: row.account_status === 'pending_deletion' ? 'pending_deletion' : 'active',
+    deletionRequestedAt: row.deletion_requested_at ?? null,
+    deletionScheduledFor: row.deletion_scheduled_for ?? null,
+  }
+}
+
+export async function requestAccountDeletion(): Promise<{
+  ok: boolean
+  error: string | null
+  status: AccountDeletionStatus | null
+}> {
+  const { data, error } = await supabase.rpc('request_account_deletion')
+  if (error) return { ok: false, error: error.message, status: null }
+  const row = Array.isArray(data) ? data[0] : data
+  return {
+    ok: true,
+    error: null,
+    status: row
+      ? {
+          accountStatus: row.account_status === 'pending_deletion' ? 'pending_deletion' : 'active',
+          deletionRequestedAt: row.deletion_requested_at ?? null,
+          deletionScheduledFor: row.deletion_scheduled_for ?? null,
+        }
+      : null,
+  }
+}
+
+export async function cancelAccountDeletion(): Promise<{
+  ok: boolean
+  error: string | null
+}> {
+  const { error } = await supabase.rpc('cancel_account_deletion')
+  return error ? { ok: false, error: error.message } : { ok: true, error: null }
+}
+
 export interface UserPasskey {
   id: string
   friendlyName: string | null
@@ -187,24 +269,24 @@ function getPasskeyErrorMessage(error: unknown, fallback: string): string {
     name === 'AbortError' ||
     code === 'ERROR_CEREMONY_ABORTED'
   ) {
-    return 'تم إلغاء إعداد مفتاح المرور. يمكنك المحاولة مجدداً.'
+    return 'Ã˜ÂªÃ™â€¦ Ã˜Â¥Ã™â€žÃ˜ÂºÃ˜Â§Ã˜Â¡ Ã˜Â¥Ã˜Â¹Ã˜Â¯Ã˜Â§Ã˜Â¯ Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±. Ã™Å Ã™â€¦Ã™Æ’Ã™â€ Ã™Æ’ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€žÃ˜Â© Ã™â€¦Ã˜Â¬Ã˜Â¯Ã˜Â¯Ã˜Â§Ã™â€¹.'
   }
   if (
     name === 'SecurityError' ||
     code === 'ERROR_INVALID_RP_ID' ||
     code === 'ERROR_INVALID_DOMAIN'
   ) {
-    return 'تعذر استخدام مفاتيح المرور من هذا النطاق. افتح الموقع على techvisiondz.com.'
+    return 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â§Ã˜Â³Ã˜ÂªÃ˜Â®Ã˜Â¯Ã˜Â§Ã™â€¦ Ã™â€¦Ã™ÂÃ˜Â§Ã˜ÂªÃ™Å Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â± Ã™â€¦Ã™â€  Ã™â€¡Ã˜Â°Ã˜Â§ Ã˜Â§Ã™â€žÃ™â€ Ã˜Â·Ã˜Â§Ã™â€š. Ã˜Â§Ã™ÂÃ˜ÂªÃ˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã™Ë†Ã™â€šÃ˜Â¹ Ã˜Â¹Ã™â€žÃ™â€° techvisiondz.com.'
   }
   if (
     name === 'InvalidStateError' ||
     code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED' ||
     /already (exists|registered)|duplicate|previously registered/.test(details)
   ) {
-    return 'هذا المفتاح مسجل بالفعل في حسابك.'
+    return 'Ã™â€¡Ã˜Â°Ã˜Â§ Ã˜Â§Ã™â€žÃ™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã™â€¦Ã˜Â³Ã˜Â¬Ã™â€ž Ã˜Â¨Ã˜Â§Ã™â€žÃ™ÂÃ˜Â¹Ã™â€ž Ã™ÂÃ™Å  Ã˜Â­Ã˜Â³Ã˜Â§Ã˜Â¨Ã™Æ’.'
   }
   if (/browser does not support webauthn|not supported|unsupported/.test(details)) {
-    return 'هذا المتصفح أو الجهاز لا يدعم مفاتيح المرور.'
+    return 'Ã™â€¡Ã˜Â°Ã˜Â§ Ã˜Â§Ã™â€žÃ™â€¦Ã˜ÂªÃ˜ÂµÃ™ÂÃ˜Â­ Ã˜Â£Ã™Ë† Ã˜Â§Ã™â€žÃ˜Â¬Ã™â€¡Ã˜Â§Ã˜Â² Ã™â€žÃ˜Â§ Ã™Å Ã˜Â¯Ã˜Â¹Ã™â€¦ Ã™â€¦Ã™ÂÃ˜Â§Ã˜ÂªÃ™Å Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±.'
   }
   return fallback
 }
@@ -213,26 +295,26 @@ function getPasskeySignInErrorMessage(error: unknown): string {
   const { name, message, code } = getPasskeyErrorDetails(error)
   const details = `${name} ${message} ${code}`.toLowerCase()
   if (name === 'NotAllowedError' || name === 'AbortError') {
-    return 'لم يتم العثور على مفتاح مرور مطابق أو تم إلغاء الطلب. حاول مجدداً أو استخدم طريقة أخرى.'
+    return 'Ã™â€žÃ™â€¦ Ã™Å Ã˜ÂªÃ™â€¦ Ã˜Â§Ã™â€žÃ˜Â¹Ã˜Â«Ã™Ë†Ã˜Â± Ã˜Â¹Ã™â€žÃ™â€° Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã™â€¦Ã˜Â±Ã™Ë†Ã˜Â± Ã™â€¦Ã˜Â·Ã˜Â§Ã˜Â¨Ã™â€š Ã˜Â£Ã™Ë† Ã˜ÂªÃ™â€¦ Ã˜Â¥Ã™â€žÃ˜ÂºÃ˜Â§Ã˜Â¡ Ã˜Â§Ã™â€žÃ˜Â·Ã™â€žÃ˜Â¨. Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€ž Ã™â€¦Ã˜Â¬Ã˜Â¯Ã˜Â¯Ã˜Â§Ã™â€¹ Ã˜Â£Ã™Ë† Ã˜Â§Ã˜Â³Ã˜ÂªÃ˜Â®Ã˜Â¯Ã™â€¦ Ã˜Â·Ã˜Â±Ã™Å Ã™â€šÃ˜Â© Ã˜Â£Ã˜Â®Ã˜Â±Ã™â€°.'
   }
   if (
     name === 'SecurityError' ||
     code === 'ERROR_INVALID_RP_ID' ||
     code === 'ERROR_INVALID_DOMAIN'
   ) {
-    return 'تعذر استخدام مفاتيح المرور من هذا النطاق. افتح الموقع على techvisiondz.com.'
+    return 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â§Ã˜Â³Ã˜ÂªÃ˜Â®Ã˜Â¯Ã˜Â§Ã™â€¦ Ã™â€¦Ã™ÂÃ˜Â§Ã˜ÂªÃ™Å Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â± Ã™â€¦Ã™â€  Ã™â€¡Ã˜Â°Ã˜Â§ Ã˜Â§Ã™â€žÃ™â€ Ã˜Â·Ã˜Â§Ã™â€š. Ã˜Â§Ã™ÂÃ˜ÂªÃ˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã™Ë†Ã™â€šÃ˜Â¹ Ã˜Â¹Ã™â€žÃ™â€° techvisiondz.com.'
   }
   if (/browser does not support webauthn|not supported|unsupported/.test(details)) {
-    return 'هذا المتصفح أو الجهاز لا يدعم مفاتيح المرور.'
+    return 'Ã™â€¡Ã˜Â°Ã˜Â§ Ã˜Â§Ã™â€žÃ™â€¦Ã˜ÂªÃ˜ÂµÃ™ÂÃ˜Â­ Ã˜Â£Ã™Ë† Ã˜Â§Ã™â€žÃ˜Â¬Ã™â€¡Ã˜Â§Ã˜Â² Ã™â€žÃ˜Â§ Ã™Å Ã˜Â¯Ã˜Â¹Ã™â€¦ Ã™â€¦Ã™ÂÃ˜Â§Ã˜ÂªÃ™Å Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±.'
   }
   if (
     /passkey_not_found|no matching passkey|no passkey|no credentials|credential.*not found|passkey.*not found/.test(
       details,
     )
   ) {
-    return 'لا يوجد مفتاح مرور مطابق لهذا الحساب. استخدم طريقة تسجيل دخول أخرى.'
+    return 'Ã™â€žÃ˜Â§ Ã™Å Ã™Ë†Ã˜Â¬Ã˜Â¯ Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã™â€¦Ã˜Â±Ã™Ë†Ã˜Â± Ã™â€¦Ã˜Â·Ã˜Â§Ã˜Â¨Ã™â€š Ã™â€žÃ™â€¡Ã˜Â°Ã˜Â§ Ã˜Â§Ã™â€žÃ˜Â­Ã˜Â³Ã˜Â§Ã˜Â¨. Ã˜Â§Ã˜Â³Ã˜ÂªÃ˜Â®Ã˜Â¯Ã™â€¦ Ã˜Â·Ã˜Â±Ã™Å Ã™â€šÃ˜Â© Ã˜ÂªÃ˜Â³Ã˜Â¬Ã™Å Ã™â€ž Ã˜Â¯Ã˜Â®Ã™Ë†Ã™â€ž Ã˜Â£Ã˜Â®Ã˜Â±Ã™â€°.'
   }
-  return 'تعذر تسجيل الدخول بمفتاح المرور. حاول مجدداً أو استخدم طريقة أخرى.'
+  return 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜ÂªÃ˜Â³Ã˜Â¬Ã™Å Ã™â€ž Ã˜Â§Ã™â€žÃ˜Â¯Ã˜Â®Ã™Ë†Ã™â€ž Ã˜Â¨Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±. Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€ž Ã™â€¦Ã˜Â¬Ã˜Â¯Ã˜Â¯Ã˜Â§Ã™â€¹ Ã˜Â£Ã™Ë† Ã˜Â§Ã˜Â³Ã˜ÂªÃ˜Â®Ã˜Â¯Ã™â€¦ Ã˜Â·Ã˜Â±Ã™Å Ã™â€šÃ˜Â© Ã˜Â£Ã˜Â®Ã˜Â±Ã™â€°.'
 }
 
 export async function signInWithPasskey(): Promise<{
@@ -247,7 +329,7 @@ export async function signInWithPasskey(): Promise<{
     if (!data?.session) {
       return {
         ok: false,
-        error: 'تعذر تسجيل الدخول بمفتاح المرور. حاول مجدداً أو استخدم طريقة أخرى.',
+        error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜ÂªÃ˜Â³Ã˜Â¬Ã™Å Ã™â€ž Ã˜Â§Ã™â€žÃ˜Â¯Ã˜Â®Ã™Ë†Ã™â€ž Ã˜Â¨Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±. Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€ž Ã™â€¦Ã˜Â¬Ã˜Â¯Ã˜Â¯Ã˜Â§Ã™â€¹ Ã˜Â£Ã™Ë† Ã˜Â§Ã˜Â³Ã˜ÂªÃ˜Â®Ã˜Â¯Ã™â€¦ Ã˜Â·Ã˜Â±Ã™Å Ã™â€šÃ˜Â© Ã˜Â£Ã˜Â®Ã˜Â±Ã™â€°.',
       }
     }
     return { ok: true, error: null }
@@ -263,7 +345,7 @@ export async function getUserPasskeys(): Promise<{
   try {
     const { data, error } = await supabase.auth.passkey.list()
     if (error || !data) {
-      return { passkeys: [], error: 'تعذر تحميل مفاتيح المرور.' }
+      return { passkeys: [], error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜ÂªÃ˜Â­Ã™â€¦Ã™Å Ã™â€ž Ã™â€¦Ã™ÂÃ˜Â§Ã˜ÂªÃ™Å Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±.' }
     }
     return {
       passkeys: data.map((passkey) => ({
@@ -275,7 +357,7 @@ export async function getUserPasskeys(): Promise<{
       error: null,
     }
   } catch {
-    return { passkeys: [], error: 'تعذر تحميل مفاتيح المرور.' }
+    return { passkeys: [], error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜ÂªÃ˜Â­Ã™â€¦Ã™Å Ã™â€ž Ã™â€¦Ã™ÂÃ˜Â§Ã˜ÂªÃ™Å Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±.' }
   }
 }
 
@@ -293,7 +375,7 @@ export async function registerUserPasskey(friendlyName: string): Promise<{
       message: null,
       error: getPasskeyErrorMessage(
         registrationError,
-        'تعذر إضافة مفتاح المرور. تحقق من اتصالك وحاول مجدداً.',
+        'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â¥Ã˜Â¶Ã˜Â§Ã™ÂÃ˜Â© Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±. Ã˜ÂªÃ˜Â­Ã™â€šÃ™â€š Ã™â€¦Ã™â€  Ã˜Â§Ã˜ÂªÃ˜ÂµÃ˜Â§Ã™â€žÃ™Æ’ Ã™Ë†Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€ž Ã™â€¦Ã˜Â¬Ã˜Â¯Ã˜Â¯Ã˜Â§Ã™â€¹.',
       ),
     }
   }
@@ -304,7 +386,7 @@ export async function registerUserPasskey(friendlyName: string): Promise<{
       message: null,
       error: getPasskeyErrorMessage(
         error,
-        'تعذر إضافة مفتاح المرور. تحقق من اتصالك وحاول مجدداً.',
+        'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â¥Ã˜Â¶Ã˜Â§Ã™ÂÃ˜Â© Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±. Ã˜ÂªÃ˜Â­Ã™â€šÃ™â€š Ã™â€¦Ã™â€  Ã˜Â§Ã˜ÂªÃ˜ÂµÃ˜Â§Ã™â€žÃ™Æ’ Ã™Ë†Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€ž Ã™â€¦Ã˜Â¬Ã˜Â¯Ã˜Â¯Ã˜Â§Ã™â€¹.',
       ),
     }
   }
@@ -319,20 +401,20 @@ export async function registerUserPasskey(friendlyName: string): Promise<{
       if (updateError) {
         return {
           ok: true,
-          message: 'تمت إضافة مفتاح المرور، لكن تعذر حفظ اسمه. يمكنك تعديله لاحقاً.',
+          message: 'Ã˜ÂªÃ™â€¦Ã˜Âª Ã˜Â¥Ã˜Â¶Ã˜Â§Ã™ÂÃ˜Â© Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±Ã˜Å’ Ã™â€žÃ™Æ’Ã™â€  Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â­Ã™ÂÃ˜Â¸ Ã˜Â§Ã˜Â³Ã™â€¦Ã™â€¡. Ã™Å Ã™â€¦Ã™Æ’Ã™â€ Ã™Æ’ Ã˜ÂªÃ˜Â¹Ã˜Â¯Ã™Å Ã™â€žÃ™â€¡ Ã™â€žÃ˜Â§Ã˜Â­Ã™â€šÃ˜Â§Ã™â€¹.',
           error: null,
         }
       }
     } catch {
       return {
         ok: true,
-        message: 'تمت إضافة مفتاح المرور، لكن تعذر حفظ اسمه. يمكنك تعديله لاحقاً.',
+        message: 'Ã˜ÂªÃ™â€¦Ã˜Âª Ã˜Â¥Ã˜Â¶Ã˜Â§Ã™ÂÃ˜Â© Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±Ã˜Å’ Ã™â€žÃ™Æ’Ã™â€  Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â­Ã™ÂÃ˜Â¸ Ã˜Â§Ã˜Â³Ã™â€¦Ã™â€¡. Ã™Å Ã™â€¦Ã™Æ’Ã™â€ Ã™Æ’ Ã˜ÂªÃ˜Â¹Ã˜Â¯Ã™Å Ã™â€žÃ™â€¡ Ã™â€žÃ˜Â§Ã˜Â­Ã™â€šÃ˜Â§Ã™â€¹.',
         error: null,
       }
     }
   }
 
-  return { ok: true, message: 'تمت إضافة مفتاح المرور.', error: null }
+  return { ok: true, message: 'Ã˜ÂªÃ™â€¦Ã˜Âª Ã˜Â¥Ã˜Â¶Ã˜Â§Ã™ÂÃ˜Â© Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±.', error: null }
 }
 
 export async function renameUserPasskey(
@@ -341,7 +423,7 @@ export async function renameUserPasskey(
 ): Promise<{ ok: boolean; error: string | null }> {
   const name = friendlyName.trim()
   if (!name || name.length > 120) {
-    return { ok: false, error: 'أدخل اسماً لا يتجاوز 120 حرفاً.' }
+    return { ok: false, error: 'Ã˜Â£Ã˜Â¯Ã˜Â®Ã™â€ž Ã˜Â§Ã˜Â³Ã™â€¦Ã˜Â§Ã™â€¹ Ã™â€žÃ˜Â§ Ã™Å Ã˜ÂªÃ˜Â¬Ã˜Â§Ã™Ë†Ã˜Â² 120 Ã˜Â­Ã˜Â±Ã™ÂÃ˜Â§Ã™â€¹.' }
   }
   try {
     const { error } = await supabase.auth.passkey.update({
@@ -349,10 +431,10 @@ export async function renameUserPasskey(
       friendlyName: name,
     })
     return error
-      ? { ok: false, error: 'تعذر تحديث اسم مفتاح المرور.' }
+      ? { ok: false, error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜ÂªÃ˜Â­Ã˜Â¯Ã™Å Ã˜Â« Ã˜Â§Ã˜Â³Ã™â€¦ Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±.' }
       : { ok: true, error: null }
   } catch {
-    return { ok: false, error: 'تعذر تحديث اسم مفتاح المرور.' }
+    return { ok: false, error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜ÂªÃ˜Â­Ã˜Â¯Ã™Å Ã˜Â« Ã˜Â§Ã˜Â³Ã™â€¦ Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±.' }
   }
 }
 
@@ -362,10 +444,10 @@ export async function deleteUserPasskey(
   try {
     const { error } = await supabase.auth.passkey.delete({ passkeyId })
     return error
-      ? { ok: false, error: 'تعذر إزالة مفتاح المرور. حاول مرة أخرى.' }
+      ? { ok: false, error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â¥Ã˜Â²Ã˜Â§Ã™â€žÃ˜Â© Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±. Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€ž Ã™â€¦Ã˜Â±Ã˜Â© Ã˜Â£Ã˜Â®Ã˜Â±Ã™â€°.' }
       : { ok: true, error: null }
   } catch {
-    return { ok: false, error: 'تعذر إزالة مفتاح المرور. حاول مرة أخرى.' }
+    return { ok: false, error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â¥Ã˜Â²Ã˜Â§Ã™â€žÃ˜Â© Ã™â€¦Ã™ÂÃ˜ÂªÃ˜Â§Ã˜Â­ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â±Ã™Ë†Ã˜Â±. Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€ž Ã™â€¦Ã˜Â±Ã˜Â© Ã˜Â£Ã˜Â®Ã˜Â±Ã™â€°.' }
   }
 }
 
@@ -408,7 +490,7 @@ export async function enrollMfaTotp(): Promise<{
     factorType: 'totp',
   })
   if (error || !data) {
-    return { qrCode: null, secret: null, factorId: null, error: error?.message ?? 'خطأ' }
+    return { qrCode: null, secret: null, factorId: null, error: error?.message ?? 'Ã˜Â®Ã˜Â·Ã˜Â£' }
   }
   return {
     qrCode: data.totp.qr_code ?? null,
@@ -425,12 +507,12 @@ export async function verifyMfaChallenge(
   const user = await supabase.auth.getUser()
   const userId = user.data.user?.id
   if (!userId) {
-    return { ok: false, error: 'لم يتم التعرف على المستخدم.' }
+    return { ok: false, error: 'Ã™â€žÃ™â€¦ Ã™Å Ã˜ÂªÃ™â€¦ Ã˜Â§Ã™â€žÃ˜ÂªÃ˜Â¹Ã˜Â±Ã™Â Ã˜Â¹Ã™â€žÃ™â€° Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â³Ã˜ÂªÃ˜Â®Ã˜Â¯Ã™â€¦.' }
   }
   const { data: challenge, error: cError } =
     await supabase.auth.mfa.challenge({ factorId })
   if (cError || !challenge) {
-    return { ok: false, error: cError?.message ?? 'تعذر بدء التحقق.' }
+    return { ok: false, error: cError?.message ?? 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â¨Ã˜Â¯Ã˜Â¡ Ã˜Â§Ã™â€žÃ˜ÂªÃ˜Â­Ã™â€šÃ™â€š.' }
   }
   const { error: vError } = await supabase.auth.mfa.verify({
     factorId,
@@ -467,7 +549,7 @@ export async function verifyLoginMfaCode(code: string): Promise<{
   const user = await supabase.auth.getUser()
   const userId = user.data.user?.id
   if (!userId) {
-    return { ok: false, error: 'لم يتم التعرف على المستخدم.' }
+    return { ok: false, error: 'Ã™â€žÃ™â€¦ Ã™Å Ã˜ÂªÃ™â€¦ Ã˜Â§Ã™â€žÃ˜ÂªÃ˜Â¹Ã˜Â±Ã™Â Ã˜Â¹Ã™â€žÃ™â€° Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â³Ã˜ÂªÃ˜Â®Ã˜Â¯Ã™â€¦.' }
   }
 
   // Pick a verified TOTP factor to challenge. We never surface the secret or
@@ -475,20 +557,20 @@ export async function verifyLoginMfaCode(code: string): Promise<{
   const { data: factors, error: factorsError } =
     await supabase.auth.mfa.listFactors()
   if (factorsError || !factors) {
-    return { ok: false, error: 'تعذر تحميل عوامل المصادقة.' }
+    return { ok: false, error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜ÂªÃ˜Â­Ã™â€¦Ã™Å Ã™â€ž Ã˜Â¹Ã™Ë†Ã˜Â§Ã™â€¦Ã™â€ž Ã˜Â§Ã™â€žÃ™â€¦Ã˜ÂµÃ˜Â§Ã˜Â¯Ã™â€šÃ˜Â©.' }
   }
   const factor = (factors.all ?? []).find(
     (f) => f.factor_type === 'totp' && f.status === 'verified',
   )
   if (!factor) {
-    return { ok: false, error: 'لا يوجد عامل مصادقة مُفعّل للتحقق.' }
+    return { ok: false, error: 'Ã™â€žÃ˜Â§ Ã™Å Ã™Ë†Ã˜Â¬Ã˜Â¯ Ã˜Â¹Ã˜Â§Ã™â€¦Ã™â€ž Ã™â€¦Ã˜ÂµÃ˜Â§Ã˜Â¯Ã™â€šÃ˜Â© Ã™â€¦Ã™ÂÃ™ÂÃ˜Â¹Ã™â€˜Ã™â€ž Ã™â€žÃ™â€žÃ˜ÂªÃ˜Â­Ã™â€šÃ™â€š.' }
   }
 
   // A challenge may expire; surface the error so the user can retry.
   const { data: challenge, error: challengeError } =
     await supabase.auth.mfa.challenge({ factorId: factor.id })
   if (challengeError || !challenge) {
-    return { ok: false, error: challengeError?.message ?? 'تعذر بدء التحقق.' }
+    return { ok: false, error: challengeError?.message ?? 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â¨Ã˜Â¯Ã˜Â¡ Ã˜Â§Ã™â€žÃ˜ÂªÃ˜Â­Ã™â€šÃ™â€š.' }
   }
 
   const { error: verifyError } = await supabase.auth.mfa.verify({
@@ -508,10 +590,10 @@ export async function verifyLoginMfaCode(code: string): Promise<{
     const { data: aal } =
       await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
     if (aal?.currentLevel !== 'aal2') {
-      return { ok: false, error: 'تعذر رفع مستوى الأمان. حاول مرة أخرى.' }
+      return { ok: false, error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜Â±Ã™ÂÃ˜Â¹ Ã™â€¦Ã˜Â³Ã˜ÂªÃ™Ë†Ã™â€° Ã˜Â§Ã™â€žÃ˜Â£Ã™â€¦Ã˜Â§Ã™â€ . Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€ž Ã™â€¦Ã˜Â±Ã˜Â© Ã˜Â£Ã˜Â®Ã˜Â±Ã™â€°.' }
     }
   } catch {
-    return { ok: false, error: 'تعذر تأكيد مستوى الأمان. حاول مرة أخرى.' }
+    return { ok: false, error: 'Ã˜ÂªÃ˜Â¹Ã˜Â°Ã˜Â± Ã˜ÂªÃ˜Â£Ã™Æ’Ã™Å Ã˜Â¯ Ã™â€¦Ã˜Â³Ã˜ÂªÃ™Ë†Ã™â€° Ã˜Â§Ã™â€žÃ˜Â£Ã™â€¦Ã˜Â§Ã™â€ . Ã˜Â­Ã˜Â§Ã™Ë†Ã™â€ž Ã™â€¦Ã˜Â±Ã˜Â© Ã˜Â£Ã˜Â®Ã˜Â±Ã™â€°.' }
   }
   return { ok: true, error: null }
 }

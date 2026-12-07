@@ -21,3 +21,7 @@ verify_jwt = false
 
 [functions.send-push-notification]
 verify_jwt = false
+[functions.process-account-deletions]
+# Invoked by a trusted scheduler with x-webhook-secret; the function verifies
+# the secret itself, so no platform JWT verification is needed.
+verify_jwt = false

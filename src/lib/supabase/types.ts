@@ -1,5 +1,5 @@
 // Hand-authored database row types matching the actual migrations (0001-0019).
-// These mirror the real columns exactly — nothing invented. If/when the
+// These mirror the real columns exactly â€” nothing invented. If/when the
 // `supabase gen types` output becomes available, this file can be replaced by
 // the generated `Database` type without changing the query layer contracts.
 
@@ -329,6 +329,13 @@ export interface ProfileRow {
   email: string | null
   avatar_url: string | null
   preferred_language: string | null
+  gender: 'male' | 'female' | 'prefer_not_to_say' | null
+  country_code: string | null
+  date_of_birth: string | null
+  account_status: 'active' | 'pending_deletion'
+  deletion_requested_at: string | null
+  deletion_scheduled_for: string | null
+  registration_completed_at: string | null
   created_at: string
   updated_at: string
 }

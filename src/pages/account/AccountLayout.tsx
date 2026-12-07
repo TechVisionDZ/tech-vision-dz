@@ -1,6 +1,7 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+﻿import { useEffect, useState } from 'react'
+import { Navigate, Outlet, useLocation, NavLink } from 'react-router-dom'
 import { useAuth } from '../../lib/auth-context'
-import { NavLink } from 'react-router-dom'
+import { supabase } from '../../lib/supabase/client'
 
 // Guard for the public /account area. Any signed-in user (admin or normal) may
 // manage their own account. Normal users are never routed to /admin here; that
@@ -9,14 +10,41 @@ import { NavLink } from 'react-router-dom'
 // sent to the MFA challenge before this area is shown. This prevents bypassing
 // MFA by navigating directly to /account, /account/saved, or /account/security.
 export function AccountLayout() {
-  const { loading, session, mfaNeeded, aal, nextAal } = useAuth()
+  const { loading, session, mfaNeeded, aal, nextAal, isAdmin } = useAuth()
   const location = useLocation()
+  const [registrationComplete, setRegistrationComplete] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      if (!session?.user?.id) {
+        if (active) setRegistrationComplete(null)
+        return
+      }
+      if (isAdmin) {
+        if (active) setRegistrationComplete(true)
+        return
+      }
+      const { data } = await supabase
+        .from('profiles')
+        .select('registration_completed_at')
+        .eq('id', session.user.id)
+        .maybeSingle()
+      if (!active) return
+      const row = data as { registration_completed_at?: string | null } | null
+      setRegistrationComplete(Boolean(row?.registration_completed_at))
+    }
+    void load()
+    return () => {
+      active = false
+    }
+  }, [session?.user?.id, isAdmin, location.pathname])
 
   if (loading) {
     return (
       <div className="page-section">
         <div className="container">
-          <p className="empty-state">جاري تحميل الحساب...</p>
+          <p className="empty-state">جارٍ تحميل الحساب...</p>
         </div>
       </div>
     )
@@ -34,7 +62,7 @@ export function AccountLayout() {
     return (
       <div className="page-section">
         <div className="container">
-          <p className="empty-state">جاري التحقق من الأمان...</p>
+          <p className="empty-state">جارٍ التحقق من الأمان...</p>
         </div>
       </div>
     )
@@ -50,6 +78,22 @@ export function AccountLayout() {
         state={{ from: location.pathname + location.search }}
       />
     )
+  }
+
+  if (registrationComplete === null) {
+    return (
+      <div className="page-section">
+        <div className="container">
+          <p className="empty-state">جارٍ تحميل الحساب...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Incomplete registration: only allow the overview page so the user can
+  // complete required profile data (server-validated). Admins are exempt.
+  if (!registrationComplete && location.pathname !== '/account') {
+    return <Navigate to="/account" replace />
   }
 
   return (
