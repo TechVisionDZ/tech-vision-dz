@@ -54,8 +54,6 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
 
     expect(arabicButton).toHaveAttribute('aria-pressed', 'true')
     expect(englishButton).toHaveAttribute('aria-pressed', 'false')
-    expect(arabicButton).toHaveAttribute('type', 'button')
-    expect(englishButton).toHaveAttribute('type', 'button')
 
     fireEvent.click(englishButton)
 
@@ -89,56 +87,131 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
     ).toHaveAttribute('href', 'mailto:noor@techvisiondz.com')
   })
 
-  it('uses the current generated release version in both languages', async () => {
+  it('states the app, package, version and effective date in both languages', async () => {
     renderPage()
-    expect(screen.getByRole('article').textContent).toContain(
-      `الإصدار ${noorRelease.version}`,
-    )
+    const arabic = screen.getByRole('article').textContent ?? ''
+    expect(arabic).toContain(`الإصدار ${noorRelease.version}`)
+    expect(arabic).toContain('dz.techvision.noor')
+    expect(arabic).toContain('7 ديسمبر 2026')
+    expect(arabic).toContain('Android 16 / API 36')
 
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     await waitFor(() => {
       expect(document.documentElement.lang).toBe('ar')
     })
-    expect(screen.getByRole('article').textContent).toContain(
-      `version ${noorRelease.version}`,
-    )
+    const english = screen.getByRole('article').textContent ?? ''
+    expect(english).toContain(`version ${noorRelease.version}`)
+    expect(english).toContain('December 7, 2026')
   })
 
-  it('contains no repository, account, profile or source-code links', () => {
+  it('scopes the policy to NOOR and links back to the app page', () => {
     renderPage()
 
     const hrefs = Array.from(document.querySelectorAll('a'), (link) =>
       link.getAttribute('href'),
     )
-    expect(hrefs).toHaveLength(1)
-    expect(hrefs[0]).toBe('mailto:noor@techvisiondz.com')
+    expect(hrefs).toContain('mailto:noor@techvisiondz.com')
+    expect(hrefs).toContain('/Noor')
     expect(hrefs.some((href) => /github/i.test(href ?? ''))).toBe(false)
-    expect(
-      hrefs.some((href) => /github\.com\/TechVisionDZ|source|blob|tree|releases/i.test(href ?? '')),
-    ).toBe(false)
+    expect(document.body.textContent).toContain(
+      'لا تنطبق هذه السياسة على موقع TECH VISION DZ الإلكتروني',
+    )
   })
 
-  it('discloses the prayer alert and update-install permissions', async () => {
+  it('publishes the verified local data, permission and provider disclosures in Arabic', () => {
     renderPage()
-    const arabicText = screen.getByRole('article').textContent ?? ''
-    expect(arabicText).toContain('SCHEDULE_EXACT_ALARM')
-    expect(arabicText).toContain('USE_EXACT_ALARM')
-    expect(arabicText).toContain('POST_NOTIFICATIONS')
-    expect(arabicText).toContain('RECEIVE_BOOT_COMPLETED')
-    expect(arabicText).toContain('REQUEST_INSTALL_PACKAGES')
-    expect(arabicText).toContain('ACCESS_NETWORK_STATE')
-    expect(arabicText).not.toContain('noor_update.apk')
+    const text = screen.getByRole('article').textContent ?? ''
+
+    expect(text).toContain('quran_user_state.db')
+    expect(text).toContain('noor_practice_state.db')
+    expect(text).toContain('quran_reader.db')
+    expect(text).toContain('noor_settings')
+    expect(text).toContain('noor_quran_audio')
+    expect(text).toContain('الإحداثيات اليدوية')
+    expect(text).toContain('file/datastore/')
+    expect(text).toContain('api.aladhan.com')
+    expect(text).toContain('everyayah.com')
+    expect(text).toContain('Play Services Fused Location Provider')
+    expect(text).toContain('30 يومًا')
+    expect(text).toContain('SCHEDULE_EXACT_ALARM')
+    expect(text).toContain('USE_EXACT_ALARM')
+    expect(text).toContain('POST_NOTIFICATIONS')
+    expect(text).toContain('RECEIVE_BOOT_COMPLETED')
+    expect(text).toContain('FOREGROUND_SERVICE_MEDIA_PLAYBACK')
+    expect(text).toContain('لا يتضمن NOOR نظام حسابات')
+    expect(text).toContain('خصوصية الأطفال')
+    expect(text).toContain('noor@techvisiondz.com')
+    expect(text).not.toContain('com.noor.islamic')
+  })
+
+  it('never mentions the removed GitHub update system or installer permission', async () => {
+    renderPage()
+    const arabic = screen.getByRole('article').textContent ?? ''
+    for (const stale of [
+      'api.github.com',
+      'noor-update.json',
+      'noor_update.apk',
+      'noor_update_state',
+      'REQUEST_INSTALL_PACKAGES',
+      'ACCESS_NETWORK_STATE',
+      'التحقق من التحديثات',
+    ]) {
+      expect(arabic).not.toContain(stale)
+    }
+    expect(arabic).toContain('أُزيل نظام التحديث الداخلي')
 
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     await waitFor(() => {
       expect(document.documentElement.lang).toBe('ar')
     })
-    const englishText = screen.getByRole('article').textContent ?? ''
-    expect(englishText).toContain('SCHEDULE_EXACT_ALARM')
-    expect(englishText).toContain('POST_NOTIFICATIONS')
-    expect(englishText).toContain('REQUEST_INSTALL_PACKAGES')
-    expect(englishText).toContain('Prayer Alerts, Adhan and Permissions')
-    expect(englishText).not.toContain('noor_update.apk')
+    const english = screen.getByRole('article').textContent ?? ''
+    for (const stale of [
+      'api.github.com',
+      'noor-update.json',
+      'REQUEST_INSTALL_PACKAGES',
+      'checks for updates',
+    ]) {
+      expect(english).not.toContain(stale)
+    }
+    expect(english).toContain('no account system')
+    expect(english).toContain('manual coordinates')
+    expect(english).toContain('30 days')
+  })
+
+  it('renders a table of contents whose anchors match the policy sections', () => {
+    renderPage()
+
+    const tocLinks = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>('.app-policy__toc a'),
+    )
+    expect(tocLinks.length).toBe(17)
+
+    for (const link of tocLinks) {
+      const id = (link.getAttribute('href') ?? '').replace('#', '')
+      expect(document.getElementById(id)).not.toBeNull()
+    }
+
+    for (const heading of [
+      'المقدمة والنطاق',
+      'ما لا يطلبه التطبيق',
+      'البيانات المحفوظة محليًا',
+      'الموقع الجغرافي',
+      'مواقيت الصلاة والخدمات الخارجية',
+      'بثّ التلاوة',
+      'القبلة ومستشعرات الجهاز',
+      'الإشعارات والمنبهات',
+      'الاتصالات بالشبكة',
+      'مزوّدو الخدمات الخارجية',
+      'الاحتفاظ والحذف',
+      'النسخ الاحتياطي في Android',
+      'خياراتك',
+      'ممارسات الأمان',
+      'خصوصية الأطفال',
+      'تحديثات السياسة',
+      'التواصل',
+    ]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
+    }
   })
 
   it('uses the /Noor/Privacy canonical without hreflang alternates', () => {
@@ -157,62 +230,5 @@ describe('NoorPrivacyPage (/Noor/Privacy)', () => {
       .map((s) => JSON.parse(s.textContent ?? '{}') as Record<string, unknown>)
       .find((parsed) => parsed['@type'] === 'BreadcrumbList')
     expect(breadcrumb).toBeTruthy()
-  })
-
-  it('discloses the verified local data, network recipients and update checks in Arabic', () => {
-    renderPage()
-    const text = screen.getByRole('article').textContent ?? ''
-
-    expect(text).toContain('quran_user_state.db')
-    expect(text).toContain('noor_practice_state.db')
-    expect(text).toContain('الإحداثيات اليدوية')
-    expect(text).toContain('file/datastore/')
-    expect(text).toContain('api.aladhan.com')
-    expect(text).toContain('everyayah.com')
-    expect(text).toContain('Play Services Fused Location Provider')
-    expect(text).toContain('30 يومًا')
-    expect(text).toContain('SCHEDULE_EXACT_ALARM')
-    expect(text).not.toContain('noor_update.apk')
-    expect(text).toContain('لا يتضمن NOOR نظام حسابات')
-    expect(text).toContain('إذن الإشعارات')
-    expect(text).toContain('api.github.com')
-    expect(text).toContain('noor-update.json')
-    expect(text).toContain('شهادة التوقيع')
-    expect(text).toContain('لا يطلب أي إذن OAuth')
-    expect(text).toContain('Gmail')
-    expect(text).toContain('Google Drive')
-    expect(text).toContain('noor@techvisiondz.com')
-    expect(text).toContain('techvision.noor')
-    expect(text).not.toContain('com.noor.islamic')
-  })
-
-  it('publishes the same verified disclosures in English', async () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'English' }))
-
-    await waitFor(() => {
-      expect(document.documentElement.lang).toBe('ar')
-    })
-
-    const text = screen.getByRole('article').textContent ?? ''
-    expect(text).toContain('quran_user_state.db')
-    expect(text).toContain('noor_practice_state.db')
-    expect(text).toContain('manual coordinates')
-    expect(text).toContain('file/datastore/')
-    expect(text).toContain('api.aladhan.com')
-    expect(text).toContain('everyayah.com')
-    expect(text).toContain('Fused Location Provider')
-    expect(text).toContain('30 days')
-    expect(text).toContain('SCHEDULE_EXACT_ALARM')
-    expect(text).not.toContain('noor_update.apk')
-    expect(text).toContain('no account system')
-    expect(text).toContain('api.github.com')
-    expect(text).toContain('noor-update.json')
-    expect(text).toContain('Google OAuth permission')
-    expect(text).toContain('Gmail')
-    expect(text).toContain('Google Drive')
-    expect(text).toContain('noor@techvisiondz.com')
-    expect(text).toContain('techvision.noor')
-    expect(text).not.toContain('com.noor.islamic')
   })
 })

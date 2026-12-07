@@ -64,13 +64,13 @@ describe('App exact NOOR routing', () => {
         .getByRole('link', { name: /تحميل تطبيق NOOR .* مباشرة/ })
         .getAttribute('href'),
     ).toBe(
-      'https://github.com/TechVisionDZ/Noor/releases/latest/download/app-release.apk',
+      'https://github.com/TechVisionDZ/Noor/releases/download/v1.5.0/app-release.apk',
     )
     expect(
       Array.from(document.querySelectorAll('a')).filter((link) =>
         link.getAttribute('href')?.endsWith('.apk'),
       ),
-    ).toHaveLength(1)
+    ).toHaveLength(2)
   })
 
   it('serves the NOOR privacy policy at the exact /Noor/Privacy route', async () => {

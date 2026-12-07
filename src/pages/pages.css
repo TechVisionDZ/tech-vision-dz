@@ -4210,3 +4210,100 @@ a.article__tag:hover {
   .grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .grid > * { min-inline-size: 0; }
+
+/* ==== NOOR landing page (/Noor) — emerald glass identity ==== */
+.noor-page {
+  --noor-deep: #0f766e;
+  --noor-emerald: #10b981;
+  --noor-mint: #34d399;
+  --noor-line: rgba(16, 185, 129, 0.28);
+  --noor-wash: rgba(16, 185, 129, 0.08);
+}
+
+.noor-page .noor-hero::before {
+  background:
+    radial-gradient(32rem 20rem at 88% -12%, rgba(16, 185, 129, 0.22), transparent 62%),
+    radial-gradient(26rem 18rem at 0% 108%, rgba(52, 211, 153, 0.16), transparent 60%);
+}
+
+.noor-page .app-hero__badge {
+  color: var(--noor-deep);
+}
+
+[data-theme='dark'] .noor-page .app-hero__badge {
+  color: var(--noor-mint);
+}
+
+.noor-page .app-hero__actions .button--primary,
+.noor-page .app-download__actions .button--primary {
+  background: linear-gradient(135deg, #065f46 0%, #0f766e 55%, #10b981 100%);
+  color: #fff;
+}
+
+.noor-page .app-hero__icon {
+  border-radius: 1.6rem;
+  box-shadow:
+    var(--glass-shadow-md),
+    0 0 0 1px var(--noor-line),
+    0 18px 45px -24px rgba(16, 185, 129, 0.6);
+}
+
+.noor-page .app-feature {
+  border-color: var(--noor-line);
+  background-image: linear-gradient(180deg, var(--noor-wash), transparent);
+}
+
+.noor-page .app-feature__icon,
+.noor-page .app-check-list__icon,
+.noor-page .app-steps__item::before {
+  background: linear-gradient(135deg, #065f46, #0f766e);
+  color: #fff;
+}
+
+.noor-page .app-card--auth {
+  border-inline-start-color: var(--noor-emerald);
+}
+
+.noor-page .app-sha {
+  border-color: var(--noor-line);
+}
+
+.noor-page .noor-signing {
+  margin-block-start: var(--space-4);
+  border-style: dashed;
+  background-color: var(--color-surface);
+}
+
+.noor-signing .app-sha__title {
+  font-size: 0.9375rem;
+}
+
+.noor-screen-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.noor-screen-list__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--noor-line);
+  border-radius: var(--radius-full);
+  background-color: var(--noor-wash);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.noor-screen-list__item::before {
+  content: '';
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: var(--radius-full);
+  background-color: var(--noor-emerald);
+}
