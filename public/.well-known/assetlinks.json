@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.techvisiondz.app",
+      "sha256_cert_fingerprints": [
+        "1F:BF:84:31:95:36:7E:38:95:D1:BB:61:44:81:F7:A3:D7:F0:DB:1D:A8:FF:E6:9E:BA:3C:E4:71:6B:E2:0D:33"
+      ]
+    }
+  }
+]
