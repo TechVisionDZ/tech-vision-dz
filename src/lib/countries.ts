@@ -38,15 +38,16 @@ function flagEmoji(code: string): string {
 }
 
 function buildCountries(locale: string): CountryOption[] {
+  const effectiveLocale = locale === 'arq' ? 'ar' : locale;
   const dn = typeof Intl.DisplayNames === 'function'
-    ? new Intl.DisplayNames([locale, 'en'], { type: 'region' })
+    ? new Intl.DisplayNames([effectiveLocale, 'en'], { type: 'region' })
     : null;
   const items = ISO_COUNTRY_CODES.map((code) => ({
     code,
     name: dn ? (dn.of(code) ?? code) : code,
     flag: flagEmoji(code),
   }));
-  items.sort((a, b) => a.name.localeCompare(b.name, locale));
+  items.sort((a, b) => a.name.localeCompare(b.name, effectiveLocale));
   return items;
 }
 
@@ -62,4 +63,43 @@ export function getCountryOptions(locale = 'ar'): CountryOption[] {
 
 export function isValidCountryCode(code: string): boolean {
   return ISO_COUNTRY_CODES.includes(code.toUpperCase());
+}
+
+export const EXCLUDED_REGISTRATION_COUNTRIES = ['IL', 'AE', 'MA', 'EH'];
+
+function getPalestineName(locale: string): string {
+  const norm = locale.toLowerCase().split('-')[0];
+  switch (norm) {
+    case 'ar':
+    case 'arq':
+      return 'فلسطين';
+    case 'en':
+    case 'fr':
+      return 'Palestine';
+    case 'ru':
+      return 'Палестина';
+    default:
+      return 'Palestine';
+  }
+}
+
+export function getRegistrationCountryOptions(locale = 'ar'): CountryOption[] {
+  const effectiveLocale = locale === 'arq' ? 'ar' : locale;
+  const options = getCountryOptions(effectiveLocale);
+  const filtered = options.filter(
+    (c) => !EXCLUDED_REGISTRATION_COUNTRIES.includes(c.code.toUpperCase())
+  );
+
+  const psName = getPalestineName(effectiveLocale);
+  const psFlag = flagEmoji('PS');
+
+  const psOpt = filtered.find((c) => c.code === 'PS');
+  if (psOpt) {
+    psOpt.name = psName;
+  } else {
+    filtered.push({ code: 'PS', name: psName, flag: psFlag });
+  }
+
+  filtered.sort((a, b) => a.name.localeCompare(b.name, effectiveLocale));
+  return filtered;
 }

@@ -1,6 +1,6 @@
 ﻿import { describe, expect, it } from 'vitest'
 import { calculateAge, isAtLeastAge, validateRegistrationProfile } from '../lib/registration-profile'
-import { getCountryOptions, isValidCountryCode, ISO_COUNTRY_CODES } from '../lib/countries'
+import { getCountryOptions, getRegistrationCountryOptions, isValidCountryCode, ISO_COUNTRY_CODES } from '../lib/countries'
 
 describe('registration profile validation', () => {
   const now = new Date('2026-05-13T12:00:00Z')
@@ -74,6 +74,28 @@ describe('countries', () => {
     const dz = options.find((o) => o.code === 'DZ')
     expect(dz?.name.toLowerCase()).toContain('algeria')
     expect(dz?.flag).toBeTruthy()
+  })
+
+  it('registration country list excludes IL, AE, MA, EH and includes Palestine PS in all languages', () => {
+    for (const lang of ['arq', 'ar', 'en', 'fr', 'ru'] as const) {
+      const regCountries = getRegistrationCountryOptions(lang)
+      const codes = regCountries.map((c) => c.code)
+      expect(codes).not.toContain('IL')
+      expect(codes).not.toContain('AE')
+      expect(codes).not.toContain('MA')
+      expect(codes).not.toContain('EH')
+      expect(codes).toContain('PS')
+
+      const ps = regCountries.find((c) => c.code === 'PS')
+      expect(ps).toBeDefined()
+      if (lang === 'ar' || lang === 'arq') {
+        expect(ps?.name).toBe('فلسطين')
+      } else if (lang === 'en' || lang === 'fr') {
+        expect(ps?.name).toBe('Palestine')
+      } else if (lang === 'ru') {
+        expect(ps?.name).toBe('Палестина')
+      }
+    }
   })
 })
 

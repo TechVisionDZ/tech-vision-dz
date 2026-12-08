@@ -9,9 +9,10 @@ import {
 } from '../../lib/user-auth'
 import { validateSignUp } from '../../lib/user-auth-utils'
 import { validateRegistrationProfile } from '../../lib/registration-profile'
-import { getCountryOptions, type CountryOption } from '../../lib/countries'
+import { getRegistrationCountryOptions, type CountryOption } from '../../lib/countries'
 import { GENDER_OPTIONS, type GenderValue } from '../../lib/countries'
 import { usePageMeta } from '../../lib/usePageMeta'
+import { resolveLanguage } from '../../lib/locale'
 import { toArabicAuthError } from '../../lib/auth-error-messages'
 import { uploadUserAvatar, validateAvatarFile, ALLOWED_AVATAR_MIME_TYPES } from '../../lib/avatar'
 import { stashPendingRegistration } from '../../lib/registration-pending'
@@ -43,7 +44,9 @@ export function RegisterPage() {
   const [resending, setResending] = useState(false)
   const [resent, setResent] = useState(false)
 
-  const countries = useMemo(() => getCountryOptions('ar'), [])
+  const searchParams = new URLSearchParams(location.search)
+  const lang = resolveLanguage(searchParams.get('lang'))
+  const countries = useMemo(() => getRegistrationCountryOptions(lang), [lang])
   const filteredCountries = useMemo(() => {
     const q = countryQuery.trim().toLowerCase()
     if (!q) return countries
