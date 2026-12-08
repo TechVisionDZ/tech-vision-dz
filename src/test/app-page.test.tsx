@@ -17,17 +17,11 @@ afterEach(() => {
 })
 
 describe('AppPage (official /app landing page)', () => {
-  it('restores the direct official APK download as the primary action', () => {
+  it('shows the public download action and a protected release link', () => {
     render(<AppPage />)
-    const apk = screen.getByRole('link', {
-      name: `تحميل APK الرسمي (${appRelease.version})`,
-    })
-    expect(apk.getAttribute('href')).toBe(appRelease.apkDownloadUrl)
-    expect(apk.getAttribute('href')).toBe(
-      `https://github.com/TechVisionDZ/tech-vision-dz-android/releases/download/${appRelease.releaseTag}/app-release.apk`,
-    )
-    expect(apk.hasAttribute('download')).toBe(true)
-    expect(apk.classList.contains('button--primary')).toBe(true)
+    expect(screen.getByRole('button', { name: /APK/i })).toBeTruthy()
+    const releases = screen.getAllByRole('link', { name: /GitHub/i })
+    expect(releases.some((a) => a.getAttribute('href') === '/go/release/tech-vision-dz-android')).toBe(true)
   })
 
   it('links the official release page as a secondary download option', () => {

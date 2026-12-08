@@ -1,14 +1,10 @@
-import { supabase } from '../client'
+﻿import { supabase } from '../client'
 
 export interface DownloadLinkResolution {
   linkId: string
   destinationUrl: string
 }
 
-// Resolves an active download link by slug via the controlled SECURITY
-// DEFINER function. Returns null when the link does not exist or is not
-// active. The destination_url is only ever exposed through this function —
-// there is no public SELECT policy on download_links.
 export async function resolveDownloadLinkBySlug(
   slug: string,
 ): Promise<DownloadLinkResolution | null> {
@@ -26,9 +22,6 @@ export async function resolveDownloadLinkBySlug(
   return { linkId: first.link_id, destinationUrl: first.destination_url }
 }
 
-// Records a click for a download link. Returns true only if the link was
-// found, active, and the click was inserted. Safe to call for any link id —
-// invalid values simply return false with no side effects.
 export async function recordDownloadClick(
   linkId: string,
   articleId: string | null = null,
@@ -41,4 +34,23 @@ export async function recordDownloadClick(
     return false
   }
   return data === true
+}
+
+// Public product-download analytics event (no auth, no IP). Fail-open.
+export async function recordProductDownloadEvent(input: {
+  linkId: string
+  sourcePath?: string | null
+  countryCode?: string | null
+  articleId?: string | null
+}): Promise<void> {
+  try {
+    await supabase.rpc('record_product_download_event', {
+      p_link_id: input.linkId,
+      p_source_path: input.sourcePath ?? null,
+      p_country_code: input.countryCode ?? null,
+      p_article_id: input.articleId ?? null,
+    })
+  } catch {
+    // fail-open
+  }
 }

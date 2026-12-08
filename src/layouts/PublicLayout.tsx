@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react'
+﻿import { useCallback, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
 import { BottomNavigation } from '../components/BottomNavigation'
 import { SiteMenu } from '../components/SiteMenu'
+import { SiteVisitTracker } from '../components/SiteVisitTracker'
 import { SiteProvider } from '../lib/useSiteSettings'
 
 export function PublicLayout() {
@@ -15,8 +16,9 @@ export function PublicLayout() {
 
   return (
     <SiteProvider>
+      <SiteVisitTracker />
       <a href="#main" className="skip-link">
-        تخطَّ إلى المحتوى الرئيسي
+        تجاوز إلى المحتوى الرئيسي
       </a>
       <Header
         menuOpen={menuOpen}

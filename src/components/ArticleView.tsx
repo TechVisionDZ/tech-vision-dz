@@ -17,6 +17,7 @@ import { EmbedBlock } from './EmbedBlock'
 import { ArticleShare } from './ArticleShare'
 import { SocialFollow } from './SocialFollow'
 import { ImageLightbox } from './ImageLightbox'
+import { ArticleComments } from './ArticleComments'
 import { getUiStrings } from '../lib/uiStrings'
 import { useSite } from '../lib/site'
 import { parseArticleLines, youtubeVideoId } from '../lib/embeds/parse'
@@ -503,6 +504,8 @@ export function ArticleView({
       <div className="article__actions">
         <SaveButton articleId={article.id} />
       </div>
+
+      <ArticleComments articleId={article.id} language={language} />
 
       {/* The article's own follow call-to-action. The footer only keeps the
           social icons; this dedicated section is the one follow entry point

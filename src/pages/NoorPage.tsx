@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ButtonLink } from '../components/Button'
 import { Container } from '../components/Container'
 import { noorRelease } from '../lib/noor-release'
@@ -6,6 +6,8 @@ import { NOOR_PRIVACY_PATH } from '../lib/noor-routes'
 import { canonicalUrl } from '../lib/origin'
 import { breadcrumbSchema, softwareApplicationSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
+import { getVisitorCountryCode } from '../lib/country'
+import { getAppDownloadSeed, getAppDownloadTotal, recordAppDownload, NOOR_APP_KEY } from '../lib/supabase/queries/appDownloadStats'
 
 const APP_ICON = '/images/noor-app-icon-512.png'
 
@@ -203,6 +205,28 @@ function CopyValueButton({ value, ariaLabel, label }: CopyValueButtonProps) {
 }
 
 export function NoorPage() {
+  const [noorCount, setNoorCount] = useState<number>(getAppDownloadSeed(NOOR_APP_KEY))
+  const [noorBusy, setNoorBusy] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const total = await getAppDownloadTotal(NOOR_APP_KEY)
+      if (active && typeof total === 'number') setNoorCount(total)
+    })()
+    return () => { active = false }
+  }, [])
+
+  async function handleNoorDownload() {
+    if (noorBusy) return
+    setNoorBusy(true)
+    const country = await getVisitorCountryCode()
+    const next = await recordAppDownload(NOOR_APP_KEY, { sourcePath: '/Noor', countryCode: country })
+    if (typeof next === 'number') setNoorCount(next)
+    else setNoorCount((c) => c + 1)
+    window.location.assign(noorRelease.releaseAssetUrl)
+  }
+
   usePageMeta({
     title: 'NOOR — تطبيق القرآن والأذكار',
     description: `حمّل تطبيق NOOR الرسمي لأندرويد، الإصدار ${noorRelease.version} (رقم النسخة ${noorRelease.versionCode}) بتصميم زجاجي زمردي جديد: القرآن والأذكار ومواقيت الصلاة والقبلة والتسبيح والتلاوة، مع التحقق من بصمة SHA-256. يتطلب ${noorRelease.minAndroid} (API ${noorRelease.minSdk}).`,
@@ -247,30 +271,19 @@ export function NoorPage() {
             {noorRelease.version}. حمّل الإصدار الرسمي وتحقّق من بصمة ملف APK
             قبل التثبيت.
           </p>
-          <div className="app-hero__actions">
-            <ButtonLink
-              variant="primary"
-              size="lg"
-              to={noorRelease.releaseAssetUrl}
-              download={`noor-${noorRelease.version}.apk`}
-              aria-label={`تحميل تطبيق NOOR ${noorRelease.version} مباشرة`}
-            >
+                    <div className="app-hero__actions">
+            <button type="button" className="button button--primary button--lg" onClick={() => { void handleNoorDownload() }} disabled={noorBusy}>
               تحميل NOOR {noorRelease.version} (APK)
-            </ButtonLink>
-            <ButtonLink
-              variant="secondary"
-              size="lg"
-              to={noorRelease.releaseUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              صفحة الإصدار الرسمية
+            </button>
+            <ButtonLink variant="secondary" size="lg" to="/go/release/noor-android">
+              عرض الإصدار على GitHub
             </ButtonLink>
           </div>
           <p className="app-hero__meta" dir="ltr">
             v{noorRelease.version} ({noorRelease.versionCode}) • APK •{' '}
             {noorRelease.minAndroid} • {noorRelease.apkSizeLabel}
           </p>
+          <p className="app-hero__download-count" aria-live="polite"><strong>{noorCount.toLocaleString('en-US')}</strong> تحميل</p>
           <ul className="app-hero__facts">
             <li>المنصة: Android</li>
             <li>الفئة: القرآن والأذكار</li>
@@ -470,32 +483,14 @@ export function NoorPage() {
                 <dd dir="ltr">{noorRelease.apkSizeLabel}</dd>
               </div>
             </dl>
-            <div className="app-download__actions">
-              <ButtonLink
-                variant="primary"
-                size="lg"
-                to={noorRelease.releaseAssetUrl}
-                download={`noor-${noorRelease.version}.apk`}
-              >
+                        <div className="app-download__actions">
+              <button type="button" className="button button--primary button--lg" onClick={() => { void handleNoorDownload() }} disabled={noorBusy}>
                 التحميل الرسمي — GitHub ({noorRelease.version})
-              </ButtonLink>
-              <ButtonLink
-                variant="secondary"
-                size="lg"
-                to={noorRelease.releaseUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              </button>
+              <ButtonLink variant="secondary" size="lg" to="/go/release/noor-android">
                 عرض الإصدار على GitHub
               </ButtonLink>
-              <ButtonLink
-                variant="secondary"
-                size="lg"
-                to={APKPURE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="التحميل عبر APKPure"
-              >
+              <ButtonLink variant="secondary" size="lg" to={APKPURE_URL} target="_blank" rel="noopener noreferrer" aria-label="التحميل البديل عبر APKPure">
                 التحميل البديل — APKPure
               </ButtonLink>
             </div>

@@ -203,3 +203,190 @@ export function uiLanguageFromDocument(): LanguageCode {
   const base = normalized.split('-')[0]
   return isSupportedLanguage(base) ? base : DEFAULT_LANGUAGE
 }
+export interface CommentUiStrings {
+  title: string
+  count: string
+  empty: string
+  loading: string
+  loadError: string
+  writePlaceholder: string
+  submit: string
+  submitting: string
+  pendingNotice: string
+  signInToComment: string
+  signIn: string
+  reply: string
+  like: string
+  liked: string
+  report: string
+  reportPrompt: string
+  reportSent: string
+  reportDuplicate: string
+  reportError: string
+  edit: string
+  save: string
+  cancel: string
+  delete: string
+  deleteConfirm: string
+  edited: string
+  ownerOnly: string
+  invalid: string
+  authRequired: string
+}
+
+const COMMENT_UI_STRINGS: Record<LanguageCode, CommentUiStrings> = {
+  arq: {
+    title: 'التعاليق',
+    count: 'تعليق',
+    empty: 'ما كاين حتى تعليق معتمد. كون الأول.',
+    loading: 'راهي تتحمّل التعاليق...',
+    loadError: 'ما قدرناش نحمّلو التعاليق.',
+    writePlaceholder: 'كتب تعليقك هنا...',
+    submit: 'أرسل التعليق',
+    submitting: 'راهي تتبعث...',
+    pendingNotice: 'تم استلام تعليقك وهو قيد المراجعة قبل النشر.',
+    signInToComment: 'سجّل الدخول باش تقدر تعلق، ترد، تعجب أو تبلغ.',
+    signIn: 'سجّل الدخول',
+    reply: 'رد',
+    like: 'أعجبني',
+    liked: 'أعجبتني',
+    report: 'بلّغ',
+    reportPrompt: 'علاش راك تبلغ على هذا التعليق؟',
+    reportSent: 'توصل البلاغ. شكراً.',
+    reportDuplicate: 'سبق وبلغت على هذا التعليق.',
+    reportError: 'ما قدرناش نبعثو البلاغ.',
+    edit: 'عدّل',
+    save: 'احفظ',
+    cancel: 'إلغاء',
+    delete: 'احذف',
+    deleteConfirm: 'متأكد تحب تحذف تعليقك؟',
+    edited: 'معدّل',
+    ownerOnly: 'تقدر تعدّل/تحذف غير تعاليقك.',
+    invalid: 'التعليق لازم يكون بين 2 و2000 حرف.',
+    authRequired: 'لازم تسجيل الدخول.',
+  },
+  ar: {
+    title: 'التعليقات',
+    count: 'تعليق',
+    empty: 'لا توجد تعليقات معتمدة بعد. كن الأول.',
+    loading: 'جارٍ تحميل التعليقات...',
+    loadError: 'تعذر تحميل التعليقات.',
+    writePlaceholder: 'اكتب تعليقك هنا...',
+    submit: 'إرسال التعليق',
+    submitting: 'جارٍ الإرسال...',
+    pendingNotice: 'تم استلام تعليقك وهو بانتظار المراجعة قبل النشر.',
+    signInToComment: 'سجّل الدخول للتعليق والرد والإعجاب والإبلاغ.',
+    signIn: 'تسجيل الدخول',
+    reply: 'رد',
+    like: 'إعجاب',
+    liked: 'أعجبتني',
+    report: 'إبلاغ',
+    reportPrompt: 'لماذا تبلغ عن هذا التعليق؟',
+    reportSent: 'تم استلام البلاغ. شكراً لك.',
+    reportDuplicate: 'لقد أبلغت عن هذا التعليق مسبقاً.',
+    reportError: 'تعذر إرسال البلاغ.',
+    edit: 'تعديل',
+    save: 'حفظ',
+    cancel: 'إلغاء',
+    delete: 'حذف',
+    deleteConfirm: 'هل أنت متأكد من حذف تعليقك؟',
+    edited: 'معدّل',
+    ownerOnly: 'يمكنك تعديل/حذف تعليقاتك فقط.',
+    invalid: 'يجب أن يكون التعليق بين 2 و2000 حرف.',
+    authRequired: 'يلزم تسجيل الدخول.',
+  },
+  en: {
+    title: 'Comments',
+    count: 'comments',
+    empty: 'No approved comments yet. Be the first.',
+    loading: 'Loading comments...',
+    loadError: 'Could not load comments.',
+    writePlaceholder: 'Write your comment...',
+    submit: 'Post comment',
+    submitting: 'Posting...',
+    pendingNotice: 'Your comment was received and is pending moderation before publishing.',
+    signInToComment: 'Sign in to comment, reply, like, or report.',
+    signIn: 'Sign in',
+    reply: 'Reply',
+    like: 'Like',
+    liked: 'Liked',
+    report: 'Report',
+    reportPrompt: 'Why are you reporting this comment?',
+    reportSent: 'Report received. Thank you.',
+    reportDuplicate: 'You have already reported this comment.',
+    reportError: 'Could not send the report.',
+    edit: 'Edit',
+    save: 'Save',
+    cancel: 'Cancel',
+    delete: 'Delete',
+    deleteConfirm: 'Are you sure you want to delete your comment?',
+    edited: 'edited',
+    ownerOnly: 'You can only edit/delete your own comments.',
+    invalid: 'Comment must be between 2 and 2000 characters.',
+    authRequired: 'Sign in required.',
+  },
+  fr: {
+    title: 'Commentaires',
+    count: 'commentaires',
+    empty: "Aucun commentaire approuvé pour l'instant. Soyez le premier.",
+    loading: 'Chargement des commentaires...',
+    loadError: 'Impossible de charger les commentaires.',
+    writePlaceholder: 'Écrivez votre commentaire...',
+    submit: 'Publier le commentaire',
+    submitting: 'Envoi...',
+    pendingNotice: 'Votre commentaire a été reçu et est en attente de modération avant publication.',
+    signInToComment: 'Connectez-vous pour commenter, répondre, aimer ou signaler.',
+    signIn: 'Se connecter',
+    reply: 'Répondre',
+    like: "J'aime",
+    liked: 'Aimé',
+    report: 'Signaler',
+    reportPrompt: 'Pourquoi signalez-vous ce commentaire ?',
+    reportSent: 'Signalement reçu. Merci.',
+    reportDuplicate: 'Vous avez déjà signalé ce commentaire.',
+    reportError: "Impossible d'envoyer le signalement.",
+    edit: 'Modifier',
+    save: 'Enregistrer',
+    cancel: 'Annuler',
+    delete: 'Supprimer',
+    deleteConfirm: 'Voulez-vous vraiment supprimer votre commentaire ?',
+    edited: 'modifié',
+    ownerOnly: 'Vous ne pouvez modifier/supprimer que vos propres commentaires.',
+    invalid: 'Le commentaire doit contenir entre 2 et 2000 caractères.',
+    authRequired: 'Connexion requise.',
+  },
+  ru: {
+    title: 'Комментарии',
+    count: 'комментариев',
+    empty: 'Пока нет одобренных комментариев. Будьте первым.',
+    loading: 'Загрузка комментариев...',
+    loadError: 'Не удалось загрузить комментарии.',
+    writePlaceholder: 'Напишите комментарий...',
+    submit: 'Отправить комментарий',
+    submitting: 'Отправка...',
+    pendingNotice: 'Ваш комментарий получен и ожидает модерации перед публикацией.',
+    signInToComment: 'Войдите, чтобы комментировать, отвечать, ставить лайки или жаловаться.',
+    signIn: 'Войти',
+    reply: 'Ответить',
+    like: 'Нравится',
+    liked: 'Понравилось',
+    report: 'Пожаловаться',
+    reportPrompt: 'Почему вы жалуетесь на этот комментарий?',
+    reportSent: 'Жалоба получена. Спасибо.',
+    reportDuplicate: 'Вы уже пожаловались на этот комментарий.',
+    reportError: 'Не удалось отправить жалобу.',
+    edit: 'Изменить',
+    save: 'Сохранить',
+    cancel: 'Отмена',
+    delete: 'Удалить',
+    deleteConfirm: 'Вы уверены, что хотите удалить свой комментарий?',
+    edited: 'изменено',
+    ownerOnly: 'Вы можете изменять/удалять только свои комментарии.',
+    invalid: 'Комментарий должен содержать от 2 до 2000 символов.',
+    authRequired: 'Требуется вход.',
+  },
+}
+
+export function getCommentUiStrings(language: LanguageCode): CommentUiStrings {
+  return COMMENT_UI_STRINGS[language] ?? COMMENT_UI_STRINGS[DEFAULT_LANGUAGE]
+}

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+﻿import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
 import { PublicLayout } from './layouts/PublicLayout'
 import { AuthProvider } from './lib/AuthProvider'
@@ -49,6 +49,9 @@ const AffiliateRedirectPage = lazy(() =>
 )
 const DownloadRedirectPage = lazy(() =>
   import('./pages/DownloadRedirectPage').then((m) => ({ default: m.DownloadRedirectPage })),
+)
+const AppReleaseRedirectPage = lazy(() =>
+  import('./pages/AppReleaseRedirectPage').then((m) => ({ default: m.AppReleaseRedirectPage })),
 )
 
 const NewsletterUnsubscribePage = lazy(() =>
@@ -150,6 +153,21 @@ const AdminDownloadLinksPage = lazy(() =>
 const AdminDownloadClicksPage = lazy(() =>
   import('./admin/pages/AdminDownloadClicksPage').then((m) => ({ default: m.AdminDownloadClicksPage })),
 )
+const AdminAnalyticsPage = lazy(() =>
+  import('./admin/pages/AdminAnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage })),
+)
+const AdminDownloadAnalyticsPage = lazy(() =>
+  import('./admin/pages/AdminDownloadAnalyticsPage').then((m) => ({ default: m.AdminDownloadAnalyticsPage })),
+)
+const AdminCommentsPage = lazy(() =>
+  import('./admin/pages/AdminCommentsPage').then((m) => ({ default: m.AdminCommentsPage })),
+)
+const AdminCommentReportsPage = lazy(() =>
+  import('./admin/pages/AdminCommentReportsPage').then((m) => ({ default: m.AdminCommentReportsPage })),
+)
+const AdminAppCountersPage = lazy(() =>
+  import('./admin/pages/AdminAppCountersPage').then((m) => ({ default: m.AdminAppCountersPage })),
+)
 
 
 function PageFallback() {
@@ -162,7 +180,7 @@ function App() {
       <div className="page-section">
         <div className="container">
           <div className="card" style={{ padding: '2rem', maxWidth: '48rem', margin: '4rem auto' }}>
-            <h1>تكوين التطبيق غير مكتمل</h1>
+            <h1>فشل إعداد الاتصال</h1>
             <p>{SUPABASE_CONFIG_ERROR}</p>
             <p>أضف المتغيرات التالية في ملف .env.local أو .env:</p>
             <ul>
@@ -205,6 +223,7 @@ function App() {
               <Route path="/search" element={<SearchPage />} />
 
               <Route path="/go/d/:slug" element={<DownloadRedirectPage />} />
+              <Route path="/go/release/:appKey" element={<AppReleaseRedirectPage />} />
               <Route path="/go/:slug" element={<AffiliateRedirectPage />} />
               <Route path="/404" element={<NotFoundPage />} />
               <Route path="/newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
@@ -237,6 +256,11 @@ function App() {
                 <Route path="messages" element={<AdminMessagesPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="audit-log" element={<AdminAuditLogPage />} />
+                <Route path="analytics" element={<AdminAnalyticsPage />} />
+                <Route path="download-analytics" element={<AdminDownloadAnalyticsPage />} />
+                <Route path="comments" element={<AdminCommentsPage />} />
+                <Route path="comment-reports" element={<AdminCommentReportsPage />} />
+                <Route path="app-counters" element={<AdminAppCountersPage />} />
 
                 <Route path="newsletter" element={<AdminNewsletterPage />} />
                 <Route path="newsletter/campaigns" element={<AdminNewsletterCampaignsPage />} />

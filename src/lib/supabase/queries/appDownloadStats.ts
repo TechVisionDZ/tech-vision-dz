@@ -1,45 +1,75 @@
-import { supabase } from '../client'
-import type { AppDownloadStatRow } from '../types'
+﻿import { supabase } from '../client'
 
-// Single-row storage key for the official TECH VISION DZ Android app. Mirrors
-// the CHECK constraint in migration 0066.
+export type AppDownloadKey = 'tech-vision-dz-android' | 'noor-android'
+
 export const APP_DOWNLOAD_STATS_KEY = 'tech-vision-dz-android'
+export const TECH_VISION_APP_KEY: AppDownloadKey = 'tech-vision-dz-android'
+export const NOOR_APP_KEY: AppDownloadKey = 'noor-android'
 
-// Returns the total download count for the official Android app, or null when
-// the stats cannot be read (missing row, RPC failure, network, unconfigured
-// Supabase). Never throws — the /app counter and the APK download flow must
-// survive a stats outage. A null result means "no counter to show", never an
-// invented number.
-export async function getAppDownloadTotal(): Promise<number | null> {
+const SEED: Record<AppDownloadKey, number> = {
+  'tech-vision-dz-android': 80,
+  'noor-android': 150,
+}
+
+export function getAppDownloadSeed(key: AppDownloadKey): number {
+  return SEED[key]
+}
+
+export async function getAppDownloadTotal(key: AppDownloadKey = TECH_VISION_APP_KEY): Promise<number | null> {
   try {
     const { data, error } = await supabase
       .from('app_download_stats')
       .select('download_count')
-      .eq('app_key', APP_DOWNLOAD_STATS_KEY)
+      .eq('app_key', key)
       .maybeSingle()
 
-    if (error) {
-      return null
-    }
-
-    const row = data as Pick<AppDownloadStatRow, 'download_count'> | null
+    if (error) return null
+    const row = data as { download_count?: number } | null
     return typeof row?.download_count === 'number' ? row.download_count : null
   } catch {
     return null
   }
 }
 
-// Records one download event through the SECURITY DEFINER RPC
-// (increment_app_download_count). Fire-and-forget: the caller never waits on
-// it and never fails because of it — the existing download action must proceed
-// even if the counter is unreachable.
-export async function recordAppDownload(): Promise<void> {
+export async function getAllAppDownloadTotals(): Promise<Record<AppDownloadKey, number | null>> {
+  const empty: Record<AppDownloadKey, number | null> = {
+    'tech-vision-dz-android': null,
+    'noor-android': null,
+  }
   try {
-    const { error } = await supabase.rpc('increment_app_download_count')
-    if (error) {
-      return
+    const { data, error } = await supabase
+      .from('app_download_stats')
+      .select('app_key, download_count')
+      .in('app_key', [TECH_VISION_APP_KEY, NOOR_APP_KEY])
+
+    if (error) return empty
+    const out: Record<AppDownloadKey, number | null> = { ...empty }
+    for (const row of (data ?? []) as Array<{ app_key: string; download_count: number }>) {
+      if (row.app_key === TECH_VISION_APP_KEY || row.app_key === NOOR_APP_KEY) {
+        out[row.app_key] = typeof row.download_count === 'number' ? row.download_count : null
+      }
     }
+    return out
   } catch {
-    return
+    return empty
+  }
+}
+
+// Records a public app download (no auth). Server validates key, increments atomically,
+// and logs a privacy-safe event. Returns the new total or null on failure.
+export async function recordAppDownload(
+  key: AppDownloadKey = TECH_VISION_APP_KEY,
+  options?: { sourcePath?: string; countryCode?: string | null },
+): Promise<number | null> {
+  try {
+    const { data, error } = await supabase.rpc('record_app_download', {
+      p_app_key: key,
+      p_source_path: options?.sourcePath ?? null,
+      p_country_code: options?.countryCode ?? null,
+    })
+    if (error) return null
+    return typeof data === 'number' ? data : null
+  } catch {
+    return null
   }
 }

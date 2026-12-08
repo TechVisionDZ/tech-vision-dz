@@ -42,14 +42,19 @@ export function AdminEmpty({ message = 'لا توجد بيانات حالياً'
 
 export function AdminPageHeader({
   title,
+  subtitle,
   children,
 }: {
   title: string
+  subtitle?: string
   children?: ReactNode
 }) {
   return (
     <div className="admin-page-header">
-      <h1 className="admin-page__title">{title}</h1>
+      <div>
+        <h1 className="admin-page__title">{title}</h1>
+        {subtitle ? <p className="admin-page__intro">{subtitle}</p> : null}
+      </div>
       {children}
     </div>
   )

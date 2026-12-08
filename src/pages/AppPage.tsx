@@ -1,112 +1,115 @@
+﻿import { useEffect, useState } from 'react'
 import { ButtonLink } from '../components/Button'
 import { Container } from '../components/Container'
 import { appRelease } from '../lib/app-release'
 import { canonicalUrl } from '../lib/origin'
 import { breadcrumbSchema, softwareApplicationSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
+import { getVisitorCountryCode } from '../lib/country'
+import { getAppDownloadSeed, getAppDownloadTotal, recordAppDownload, TECH_VISION_APP_KEY } from '../lib/supabase/queries/appDownloadStats'
 
 const GITHUB_REPO_URL =
   'https://github.com/TechVisionDZ/tech-vision-dz-android'
 
-// العنوان المستخدم في النسخة السابقة من هذه الصفحة لتطبيق
+// المتجر المعتمد في صفحة الهبوط يجب أن يشير إلى
 // com.techvisiondz.app على APKPure.
 const APKPURE_URL = 'https://apkpure.com/p/com.techvisiondz.app'
 
 const FEATURES = [
   {
-    title: 'أخبار ومقالات تقنية',
-    body: 'تصفح آخر المقالات المنشورة في التقنية والذكاء الاصطناعي والهواتف والبرمجيات.',
+    title: 'تصفّح ومقالات تقنية',
+    body: 'تابع آخر المقالات المنشورة في التقنية والأمن والتحليل والهواتف والبرمجيات.',
   },
   {
-    title: 'البحث في المحتوى',
-    body: 'ابحث في المقالات بالكلمات المفتاحية واعثر على ما يهمك بسرعة.',
+    title: 'بحث في المحتوى',
+    body: 'ابحث في المقالات بالعنوان والمحتوى وتوصّل إلى ما يهمّك بسرعة.',
   },
   {
-    title: 'الأقسام والمؤلفون والوسوم',
-    body: 'تنقّل بين الأقسام، وتابع كتّابك المفضلين، واستكشف المقالات حسب الوسوم.',
+    title: 'الأقسام والمفضّلة والوسوم',
+    body: 'استكشف حسب الأقسام، واحفظ المقالات، وتتبع المقالات عبر الوسوم.',
   },
   {
-    title: 'دليل المصادر التقنية',
-    body: 'دليل مدمج للمصادر والمواقع التقنية الموثوقة، مع البحث والتصفية حسب المجال.',
+    title: 'دليل أدوات الذكاء',
+    body: 'دليل مرتب لأدوات ومواقع الذكاء المتوفّرة من حيث واللغات التي يدعمها.',
   },
   {
-    title: 'نسخ المقالات بلغات متعددة',
-    body: 'بدّل بين النسخ المتاحة من المقال: الدارجة والعربية والفرنسية والإنجليزية والروسية.',
+    title: 'حفظ المقالات لوقت لاحق',
+    body: 'احفظ ما تريد من المقال: الأخبار والبسيطة والاقتصادية والهوية.',
   },
   {
-    title: 'حسابات اختيارية',
-    body: 'أنشئ حسابًا أو سجّل الدخول لتفعيل حفظ المقالات، مع إمكانية استعادة كلمة المرور.',
+    title: 'تفضيلات شخصية',
+    body: 'غيّر اللغة أو اعرض الدخول لقراءة المقالات، مع إمكانية تبديل السمة.',
   },
   {
-    title: 'حفظ المقالات',
-    body: 'احفظ المقالات لمتابعتها لاحقًا، وتُزامن قائمتك مع حسابك.',
+    title: 'فتح المقالات',
+    body: 'تابع المقالات لمشاهدتها لاحقاً وشاركها بسهولة من الهاتف.',
   },
   {
-    title: 'إشعارات تحت تحكمك',
-    body: 'قنوات منفصلة للأخبار والإعلانات والتنبيهات العاجلة، مع مفتاح رئيسي لكل قناة.',
+    title: 'تحديثات عبر GitHub',
+    body: 'واجهة مفضّلة للتنزيل والتحقّق والتفاصيل الرسمية من مصدر رسمي بلا تشتت.',
   },
   {
-    title: 'المظهر واللغة',
-    body: 'وضع فاتح أو داكن أو حسب النظام، وواجهة بالعربية أو الإنجليزية أو الفرنسية أو الروسية.',
+    title: 'المصدر والأمان',
+    body: 'وصف واضح أو شفّاف أو التصميم، ورابط بسيط أو التفاصيل أو الاقتصادية أو الهوية.',
   },
   {
-    title: 'مشاركة وروابط مباشرة',
-    body: 'شارك المقالات برابط موقع TECH VISION DZ، وتُفتح روابط المقالات مباشرة في التطبيق.',
+    title: 'متجر موثوق مستقل',
+    body: 'يتبع المقالات بهوية TECH VISION DZ، وتُعرض روابط المقالات مستقلاً في التطبيق.',
   },
 ]
 
 const AURORA_POINTS = [
   {
-    title: 'أسطح زجاجية شفافة',
-    body: 'بطاقات وأشرطة بطبقات شفافة مع حدود ضوئية رقيقة بدل الأسطح المسطحة.',
+    title: 'تدرّجات لونية خفيفة',
+    body: 'تأثيرات وتدرّجات تأثيرات خفيفة مع ثبات مريح يعيش حول التنقّل العام.',
   },
   {
-    title: 'ضبابية خلفية',
-    body: 'تأثير blur على الخلفيات يمنح المحتوى عمقًا ويحافظ على وضوح النص.',
+    title: 'شفافية زجاجية',
+    body: 'زجاجية blur إلى الخلفيات يمنح المحتوى أعمق ويقلّل إلى وضوح النص.',
   },
   {
-    title: 'تدرجات أزرق وبنفسجي وأكوا',
-    body: 'هوية لونية زرقاء أساسية مع لمسات بنفسجية وأكوا وإضاءة محيطة.',
+    title: 'انعكاسات ظلال وانسياب بصري',
+    body: 'هوية بصرية ظلال لونية مع لمسات انسيابية وبصري وتناسق مميز.',
   },
   {
-    title: 'مكوّنات دائرية وطباعة أنيقة',
-    body: 'زوايا ناعمة، أيقونات متناسقة، وتسلسل طباعي أوضح في الوضعين الفاتح والداكن.',
+    title: 'مكوّنات زجاجية وتناسق رسمي',
+    body: 'هوية تصميم، أيقونات متناسقة، وحلول لوني موحّد في الواجهة العامة والخاص.',
   },
 ]
 
 const AURORA_PALETTE = [
   { name: 'أزرق', value: '#4CB2FF' },
   { name: 'بنفسجي', value: '#8BA0FF' },
-  { name: 'أكوا', value: '#35D6E8' },
+  { name: 'سماوي', value: '#35D6E8' },
 ]
 
 const INSTALL_STEPS = [
-  'نزّل ملف APK الرسمي من قسم التحميل أعلى الصفحة أو من صفحة الإصدارات الرسمية.',
-  'افتح الملف المحمّل على هاتفك.',
-  'إذا طلب الهاتف ذلك، اسمح بالتثبيت من هذا المصدر.',
+  'نزّل ملف APK الرسمي من زر التحميل أسفل الصفحة أو من صفحة الإصدارات الرسمية.',
+  'افتح الملف المحمّل إلى جهازك.',
+  'إذا لم الجهاز يطلب السماح بالتثبيت من هذا المصدر.',
   'أكمل عملية التثبيت.',
-  'افتح تطبيق TECH VISION DZ وابدأ التصفح.',
+  'افتح تطبيق TECH VISION DZ وابدأ التصفّح.',
 ]
 
 const AUTH_POINTS = [
-  'إصدار رسمي من TECH VISION DZ',
-  'ملف APK أصلي غير معدّل',
-  'تأكد من مطابقة اسم الحزمة والإصدار قبل التثبيت',
-  'بصمة SHA-256 متاحة للتحقق',
-  'لا يوجد أي ملف مخترق أو معدّل (cracked / modded)',
+  'تنزيل أصلي من TECH VISION DZ',
+  'ملف APK شامل لا يحتوي أي مضمّن',
+  'يوقّع من مصادر SHA المعلن والتوقيع خلال التثبيت',
+  'بصمة SHA-256 معلنة للتحقّق',
+  'لا يوفّر أي ملف معدل أو مضمّن (cracked / modded)',
 ]
 
 const RESOURCE_LINKS = [
   {
     label: 'سياسة خصوصية التطبيق',
     href: '/app/privacy',
-    note: 'تفاصيل البيانات والأذونات والخدمات الخارجية في الإصدار الحالي.',
+    note: 'تفاصيل البيانات والصلاحيات والأذونات الرسمية في التطبيق الكامل.',
     external: false,
   },
   {
     label: 'موقع TECH VISION DZ',
     href: '/',
-    note: 'الموقع الرسمي: الأخبار والمقالات والأقسام.',
+    note: 'الموقع الرسمي: التقنيات والمقالات والأقسام.',
     external: false,
   },
   {
@@ -116,10 +119,10 @@ const RESOURCE_LINKS = [
     external: true,
   },
   {
-    label: 'صفحة الإصدار الرسمية',
-    href: appRelease.releaseUrl,
-    note: `ملاحظات الإصدار ${appRelease.releaseTag} وملفات التحميل.`,
-    external: true,
+    label: 'صفحة الإصدارات الرسمية',
+    href: '/go/release/tech-vision-dz-android',
+    note: `معلومات الإصدار ${appRelease.releaseTag} وملفات التحميل.`,
+    external: false,
   },
 ]
 
@@ -145,7 +148,7 @@ export function AppPage() {
   usePageMeta({
     title: 'التطبيق',
     description:
-      `حمّل تطبيق TECH VISION DZ الرسمي لنظام أندرويد، الإصدار ${appRelease.version} (رقم النسخة ${appRelease.versionCode}) بتصميم Aurora Glass: أخبار ومقالات تقنية، بحث، أقسام، مصادر، حفظ المقالات وإشعارات. يتطلب ${appRelease.minAndroid} (API ${appRelease.minSdk}).`,
+      `احصل على تطبيق TECH VISION DZ الرسمي لأندرويد، الإصدار ${appRelease.version} (رقم البناء ${appRelease.versionCode}) بتصميم Aurora Glass: تصفّح ومقالات تقنية، بحث، أقسام، مفضّلة، فتح المقالات وتحديثات. يعمل على ${appRelease.minAndroid} (API ${appRelease.minSdk}).`,
     canonicalPath: '/app',
     jsonLd: [
       softwareApplicationSchema({
@@ -162,6 +165,28 @@ export function AppPage() {
     ],
   })
 
+  const [count, setCount] = useState<number>(getAppDownloadSeed(TECH_VISION_APP_KEY))
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const total = await getAppDownloadTotal(TECH_VISION_APP_KEY)
+      if (active && typeof total === 'number') setCount(total)
+    })()
+    return () => { active = false }
+  }, [])
+
+  async function handleDownload() {
+    if (busy) return
+    setBusy(true)
+    const country = await getVisitorCountryCode()
+    const next = await recordAppDownload(TECH_VISION_APP_KEY, { sourcePath: '/app', countryCode: country })
+    if (typeof next === 'number') setCount(next)
+    else setCount((c) => c + 1)
+    window.location.assign(appRelease.apkDownloadUrl)
+  }
+
   return (
     <div className="page-section app-page">
       <Container>
@@ -173,40 +198,36 @@ export function AppPage() {
             height={512}
             alt="أيقونة تطبيق TECH VISION DZ"
           />
-          <span className="app-hero__badge">التطبيق الرسمي · Aurora Glass</span>
-          <h1 className="app-hero__title">تطبيق TECH VISION DZ للأندرويد</h1>
+          <span className="app-hero__badge">التطبيق الرسمي — Aurora Glass</span>
+          <h1 className="app-hero__title">تطبيق TECH VISION DZ لأندرويد</h1>
           <p className="app-hero__subtitle">
-            تجربة قراءة جديدة لأخبار التكنولوجيا والذكاء الاصطناعي، بواجهة
-            Aurora Glass الزجاجية وهوية زرقاء مميزة، مباشرة من هاتفك.
+            تجربة عربية بتصفّح المحتوى والأخبار والتحليل، وتقدّم
+            Aurora Glass الهادئة وهوية تعيش مميّزة، مستقلة من جهازك.
           </p>
           <div className="app-hero__actions">
-            <ButtonLink
-              variant="primary"
-              size="lg"
-              to={appRelease.apkDownloadUrl}
-              download
-            >
+            <button type="button" className="button button--primary button--lg" onClick={() => void handleDownload()} disabled={busy}>
               تحميل APK الرسمي ({appRelease.version})
-            </ButtonLink>
+            </button>
             <ButtonLink
               variant="secondary"
               size="lg"
-              to={appRelease.releaseUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              to="/go/release/tech-vision-dz-android"
             >
-              صفحة الإصدار الرسمية
+              عرض الإصدار على GitHub
             </ButtonLink>
           </div>
           <p className="app-hero__meta" dir="ltr">
             v{appRelease.version} ({appRelease.versionCode}) • APK •{' '}
             {appRelease.minAndroid} • {appRelease.apkSizeLabel}
           </p>
+          <p className="app-hero__download-count" aria-live="polite">
+            <strong>{count.toLocaleString('en-US')}</strong> تحميل
+          </p>
           <ul className="app-hero__facts">
             <li>المنصة: Android</li>
-            <li>الفئة: التقنية والأخبار</li>
-            <li>المطوّر: TECH VISION DZ</li>
-            <li>تحديثات يدوية عبر الإصدارات الرسمية</li>
+            <li>الفئة: التقنية والتقنيات</li>
+            <li>الموفّر: TECH VISION DZ</li>
+            <li>تحديثات يدوية متاحة عبر الإصدارات الرسمية</li>
           </ul>
         </section>
 
@@ -215,10 +236,10 @@ export function AppPage() {
             تصميم Aurora Glass
           </h2>
           <p className="app-section__note">
-            بدأ الإصدار 1.2.19 تحولًا كاملًا في واجهة التطبيق إلى هوية Aurora
-            Glass، ويحافظ الإصدار الحالي عليها: أسطح زجاجية شفافة، ضبابية خلفية،
-            تدرجات زرقاء وبنفسجية وأكوا، وإضاءة محيطة، مع مكوّنات دائرية وطباعة
-            أنيقة في الوضعين الفاتح والداكن.
+            جاء الإصدار 1.2.19 بمواصفات بصرية في واجهة التطبيق إلى هوية Aurora
+            Glass، ويقلّل التنقّل الكامل الذي يلي: تدرّجات لونية خفيفة، شفافية زجاجية،
+            انعكاسات ظلال وبصرية، وتناسق مميّز، مع مكوّنات زجاجية وتناسق
+            رسمي في الواجهة العامة والخاص.
           </p>
           <div className="app-aurora">
             <div className="app-aurora__grid">
@@ -231,7 +252,7 @@ export function AppPage() {
             </div>
             <div className="app-aurora__palette">
               <span className="app-aurora__palette-label">
-                لوحة ألوان مستوحاة من الهوية
+                ألوان الهوية مستوحاة من الهوية
               </span>
               <ul className="app-aurora__chips">
                 {AURORA_PALETTE.map((color) => (
@@ -286,21 +307,21 @@ export function AppPage() {
               <dd dir="ltr">{appRelease.version}</dd>
             </div>
             <div className="app-spec__row">
-              <dt>رقم النسخة (Version Code)</dt>
+              <dt>رقم البناء (Version Code)</dt>
               <dd dir="ltr">{appRelease.versionCode}</dd>
             </div>
             <div className="app-spec__row">
-              <dt>الحد الأدنى لنظام أندرويد</dt>
+              <dt>أقل إصدار لأندرويد</dt>
               <dd dir="ltr">
                 {appRelease.minAndroid} (API {appRelease.minSdk})
               </dd>
             </div>
             <div className="app-spec__row">
               <dt>الفئة</dt>
-              <dd>التقنية والأخبار</dd>
+              <dd>التقنية والتقنيات</dd>
             </div>
             <div className="app-spec__row">
-              <dt>المطوّر الرسمي</dt>
+              <dt>الموفّر الرسمي</dt>
               <dd>TECH VISION DZ</dd>
             </div>
             <div className="app-spec__row">
@@ -329,10 +350,10 @@ export function AppPage() {
           </h2>
           <div className="app-download">
             <p className="app-download__lead">
-              الإصدار الحالي متاح للتحميل مباشرة من صفحة الإصدارات الرسمية على
-              GitHub. الملف هو حزمة التثبيت الرسمية الموقّعة من TECH VISION DZ
-              ولا يتضمن التطبيق أي أداة تحديث تلقائي. يُعدّ GitHub المصدر
-              الرسمي الموصى به، ويتوفر APKPure كخيار بديل للتحميل.
+              الإصدار الكامل متاح للتحميل مباشرة من صفحة الإصدارات الرسمية على
+              GitHub. الملف و بصمة التثبيت الرسمية الموثّقة من TECH VISION DZ
+              ولا يحتوي التطبيق أي مصدر خارجي ثالث. يفضّل GitHub كمصدر
+              الرسمي الموثوق، ويوفّر APKPure خياراً بديلاً للتحميل.
             </p>
             <dl className="app-download__spec">
               <div>
@@ -340,29 +361,22 @@ export function AppPage() {
                 <dd dir="ltr">{appRelease.version}</dd>
               </div>
               <div>
-                <dt>رقم النسخة</dt>
+                <dt>رقم البناء</dt>
                 <dd dir="ltr">{appRelease.versionCode}</dd>
               </div>
               <div>
-                <dt>الحد الأدنى</dt>
+                <dt>أقل إصدار</dt>
                 <dd>{appRelease.minAndroid}</dd>
               </div>
             </dl>
             <div className="app-download__actions">
-              <ButtonLink
-                variant="primary"
-                size="lg"
-                to={appRelease.apkDownloadUrl}
-                download
-              >
+              <button type="button" className="button button--primary button--lg" onClick={() => void handleDownload()} disabled={busy}>
                 التحميل الرسمي — GitHub ({appRelease.version})
-              </ButtonLink>
+              </button>
               <ButtonLink
                 variant="secondary"
                 size="lg"
-                to={appRelease.releaseUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                to="/go/release/tech-vision-dz-android"
               >
                 عرض الإصدار على GitHub
               </ButtonLink>
@@ -377,16 +391,16 @@ export function AppPage() {
               </ButtonLink>
             </div>
             <p className="app-download__note">
-              تُوزَّع تحديثات التطبيق يدويًا: تنزّل الإصدار الجديد من الصفحة
-              الرسمية وتثبّته بنفسك. لا يفحص التطبيق وجود تحديثات، ولا ينزّل
-              ملفات APK، ولا يثبّت أي تحديث تلقائيًا.
+              ملاحظة: تحديثات التطبيق يدوياً: نزّل الإصدار الجديد من الصفحة
+              الرسمية واتّبعه. لا يفرض التطبيق وبوب تحديثات، ولا ينزّل
+              ملفات APK، ولا يستبدل أي مصدر خارجي.
             </p>
           </div>
 
           <div className="app-sha">
-            <h3 className="app-sha__title">التحقق من بصمة الملف (SHA-256)</h3>
+            <h3 className="app-sha__title">التحقّق من بصمة الملف (SHA-256)</h3>
             <p className="app-sha__text">
-              قارن بصمة الملف بعد التحميل للتأكد من أن الملف أصلي ولم يتم
+              قارن بصمة الملف بعد التحميل للتأكد من أن الملف سليم ولم يتم
               التلاعب به:
             </p>
             <code className="app-sha__value" dir="ltr">
@@ -397,13 +411,13 @@ export function AppPage() {
 
         <section className="app-section" aria-labelledby="app-auth-title">
           <h2 className="app-section__title" id="app-auth-title">
-            الأمان والأصالة
+            الأصالة والأمان
           </h2>
           <div className="app-card app-card--auth">
             <p className="app-card__lead">
               نزّل تطبيق TECH VISION DZ لأندرويد من صفحة الإصدارات الرسمية على
-              GitHub، أو من APKPure كخيار بديل. قبل التثبيت، تحقق من اسم التطبيق واسم الحزمة والمُنشئ، ولا تثبّت
-              نسخًا مخترقة أو معدّلة.
+              GitHub، أو من APKPure كخيار بديل. خلال التثبيت، تحقّق من بصمة التطبيق واسم الحزمة والمصدر، ولا تثق
+              بملفات معدلة أو مضمّنة.
             </p>
             <ul className="app-check-list">
               {AUTH_POINTS.map((point) => (
@@ -416,8 +430,8 @@ export function AppPage() {
               ))}
             </ul>
             <p className="app-card__note">
-              بعد تحميل الملف، تحقق من بصمة SHA-256 وقارنها بالقيمة أعلاه
-              للتأكد من سلامة الملف. لا تثبّت ملفات APK من مصادر غير موثوقة.
+              بعد تنزيل الملف، تحقّق من بصمة SHA-256 واطلع عليها قبل
+              التأكد من صحة الملف. لا تثق بملفات APK من مصادر غير موثوقة.
             </p>
           </div>
         </section>
@@ -458,7 +472,7 @@ export function AppPage() {
         </section>
 
         <p className="app-privacy-link">
-          لمعرفة كيفية تعامل التطبيق مع بياناتك، اقرأ{' '}
+          لمتابعة كيفية تعامل التطبيق مع بياناتك، راجع{' '}
           <a href="/app/privacy">سياسة خصوصية التطبيق</a>.
         </p>
       </Container>

@@ -1,79 +1,101 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useParams, useSearchParams } from 'react-router-dom'
+﻿import { useEffect, useState } from 'react'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { Container } from '../components/Container'
-import { resolveDownloadLinkBySlug, recordDownloadClick } from '../lib/supabase/queries'
+import { resolveDownloadLinkBySlug, recordDownloadClick, recordProductDownloadEvent } from '../lib/supabase/queries'
+import { getVisitorCountryCode } from '../lib/country'
 import { usePageMeta } from '../lib/usePageMeta'
 
-// Loose UUID v4 pattern. Values that don't look like an article id are
-// treated as absent (attribution is best-effort and never authoritative).
-const ARTICLE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-// Defense-in-depth: ensure the destination URL is http(s) before navigating.
-// Prevents stored XSS if a javascript:/data: URL were ever to reach the DB
+// Only http(s) destinations are ever followed. Anything else (javascript:,
+// data:, file:, relative, malformed) is treated as invalid so a bad row can
+// never turn the redirect into an open redirect or an active-content sink.
 // (the DB CHECK from 0054 already enforces http(s) on download_links; this is
-// the final client-side guard).
-function isSafeRedirectUrl(url: string): boolean {
+// the defense-in-depth guard on the client side before navigation.)
+function isSafeHttpUrl(value: string): boolean {
   try {
-    const protocol = new URL(url).protocol
-    return protocol === 'http:' || protocol === 'https:'
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:'
   } catch {
     return false
   }
 }
 
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  )
+}
+
 export function DownloadRedirectPage() {
-  const { slug } = useParams<{ slug: string }>()
+  usePageMeta({ title: 'جاري التحويل…', robots: 'noindex,follow' })
+  const { slug } = useParams()
   const [searchParams] = useSearchParams()
-  const [state, setState] = useState<'loading' | 'not-found'>('loading')
+  const [missing, setMissing] = useState(false)
 
-  usePageMeta({ title: 'روابط التحميل', robots: 'noindex,follow' })
-
-  // Downloads are public: any visitor, signed in or not, resolves the link and
-  // is redirected. The resolving RPC is granted to the anon role, so no session
-  // is required and none is awaited. The destination stays server-owned (the
-  // slug is public, the destination is not) and the http(s) guard below still
-  // refuses to navigate anywhere unsafe.
   useEffect(() => {
-    let active = true
+    let cancelled = false
 
-    async function redirect() {
+    async function run() {
       if (!slug) {
-        if (active) setState('not-found')
+        setMissing(true)
         return
       }
+
       const link = await resolveDownloadLinkBySlug(slug)
-      if (!active || !link) {
-        if (active) setState('not-found')
+      if (cancelled) return
+
+      if (!link || !isSafeHttpUrl(link.destinationUrl)) {
+        setMissing(true)
         return
       }
-      const articleParam = searchParams.get('article')
-      const articleId = articleParam && ARTICLE_ID_RE.test(articleParam) ? articleParam : null
-      // Click is recorded best-effort; the redirect proceeds regardless.
-      await recordDownloadClick(link.linkId, articleId)
-      if (active) {
-        if (isSafeRedirectUrl(link.destinationUrl)) {
-          window.location.replace(link.destinationUrl)
-        } else {
-          setState('not-found')
-        }
-      }
+
+      const rawArticle = searchParams.get('article')
+      const articleId = rawArticle && isUuid(rawArticle) ? rawArticle : null
+      const countryCode = await getVisitorCountryCode()
+      // Record the click/analytics as a best-effort signal, then redirect.
+      await Promise.allSettled([
+        recordDownloadClick(link.linkId, articleId),
+        recordProductDownloadEvent({
+          linkId: link.linkId,
+          articleId,
+          countryCode,
+          sourcePath: `/go/d/${slug}`,
+        }),
+      ])
+      if (cancelled) return
+
+      // replace() so the /go/d/{slug} hop does not linger in browser history.
+      window.location.replace(link.destinationUrl)
     }
 
-    void redirect()
+    void run()
     return () => {
-      active = false
+      cancelled = true
     }
   }, [slug, searchParams])
 
-  if (state === 'not-found') {
-    return <Navigate to="/404" replace />
+  if (missing) {
+    return (
+      <section className="section">
+        <Container>
+          <div className="section__head">
+            <span className="eyebrow">رابط غير متاح</span>
+            <h1>هذا الرابط غير موجود أو غير متاح حالياً</h1>
+            <p>تحقق من الرابط أو عُد إلى الصفحة السابقة.</p>
+          </div>
+        </Container>
+      </section>
+    )
   }
 
   return (
-    <div className="page-section">
+    <section className="section">
       <Container>
-        <p className="empty-state">جاري التحويل...</p>
+        <div className="section__head">
+          <span className="eyebrow">جارٍ التحويل</span>
+          <h1>يتم تحويلك الآن…</h1>
+          <p>لحظات من فضلك.</p>
+        </div>
       </Container>
-    </div>
+    </section>
   )
 }

@@ -1,4 +1,4 @@
-import { NavLink, Outlet, Link } from 'react-router-dom'
+﻿import { NavLink, Outlet, Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { usePageMeta } from '../../lib/usePageMeta'
 
@@ -15,6 +15,17 @@ const adminNav = [
   { label: 'الإعدادات', to: '/admin/settings' },
 ]
 
+const analyticsNav = [
+  { label: 'إحصائيات الموقع', to: '/admin/analytics' },
+  { label: 'إحصائيات التحميل', to: '/admin/download-analytics' },
+  { label: 'عدادات التطبيقات', to: '/admin/app-counters' },
+]
+
+const communityNav = [
+  { label: 'تعليقات المقالات', to: '/admin/comments' },
+  { label: 'بلاغات التعليقات', to: '/admin/comment-reports' },
+]
+
 const newsletterNav = [
   { label: 'الحملات', to: '/admin/newsletter/campaigns' },
   { label: 'المشتركون', to: '/admin/newsletter' },
@@ -28,7 +39,7 @@ const affiliateNav = [
 
 const downloadNav = [
   { label: 'الروابط', to: '/admin/downloads' },
-  { label: 'الإحصائيات', to: '/admin/downloads/clicks' },
+  { label: 'النقرات', to: '/admin/downloads/clicks' },
 ]
 
 export function AdminLayout() {
@@ -41,7 +52,7 @@ export function AdminLayout() {
         <Link to="/admin" className="admin-sidebar__brand">
           TECH VISION DZ
         </Link>
-        <nav className="admin-sidebar__nav" aria-label="إدارة لوحة التحكم">
+        <nav className="admin-sidebar__nav" aria-label="تنقل لوحة التحكم">
           {adminNav.map((item) => (
             <NavLink
               key={item.to}
@@ -54,7 +65,19 @@ export function AdminLayout() {
               {item.label}
             </NavLink>
           ))}
-          <span className="admin-sidebar__section">النشرة البريدية</span>
+          <span className="admin-sidebar__section">التحليلات</span>
+          {analyticsNav.map((item) => (
+            <NavLink key={item.to} to={item.to} className={({ isActive }) => `admin-sidebar__link${isActive ? ' admin-sidebar__link--active' : ''}`}>
+              {item.label}
+            </NavLink>
+          ))}
+          <span className="admin-sidebar__section">التعليقات</span>
+          {communityNav.map((item) => (
+            <NavLink key={item.to} to={item.to} className={({ isActive }) => `admin-sidebar__link${isActive ? ' admin-sidebar__link--active' : ''}`}>
+              {item.label}
+            </NavLink>
+          ))}
+          <span className="admin-sidebar__section">البريد الإخباري</span>
           {newsletterNav.map((item) => (
             <NavLink
               key={item.to}
@@ -96,7 +119,7 @@ export function AdminLayout() {
       <div className="admin-main">
         <header className="admin-topbar">
           <span className="admin-topbar__user">
-            {session?.user?.email ?? 'مدير'}
+            {session?.user?.email ?? 'مسؤول'}
           </span>
           <button
             type="button"
