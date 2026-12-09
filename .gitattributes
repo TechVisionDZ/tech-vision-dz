@@ -1,0 +1,25 @@
+# Normalise text files so Windows and Linux checkouts diff cleanly.
+* text=auto
+
+*.ts text
+*.tsx text
+*.js text
+*.mjs text
+*.css text
+*.json text
+*.md text
+*.sql text
+*.yml text
+*.yaml text
+*.html text
+
+# Binary assets must never be converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.mp4 binary
+*.pdf binary
