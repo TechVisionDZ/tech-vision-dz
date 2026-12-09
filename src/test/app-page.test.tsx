@@ -1,13 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { render, cleanup, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { AppPage } from '../pages/AppPage'
 import { appRelease } from '../lib/app-release'
 import generatedAppRelease from '../lib/app-release.generated.json'
 
 const STABLE_APK_URL =
   'https://github.com/TechVisionDZ/tech-vision-dz-android/releases/latest/download/app-release.apk'
-const RELEASE_PAGE_URL =
-  'https://github.com/TechVisionDZ/tech-vision-dz-android/releases/tag/v1.2.20'
+
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <AppPage />
+    </MemoryRouter>,
+  )
+}
 
 afterEach(() => {
   cleanup()
@@ -18,26 +25,27 @@ afterEach(() => {
 
 describe('AppPage (official /app landing page)', () => {
   it('shows the public download action and a protected release link', () => {
-    render(<AppPage />)
+    renderPage()
     expect(screen.getByRole('button', { name: /APK/i })).toBeTruthy()
     const releases = screen.getAllByRole('link', { name: /GitHub/i })
     expect(releases.some((a) => a.getAttribute('href') === '/go/release/tech-vision-dz-android')).toBe(true)
   })
 
-  it('links the official release page as a secondary download option', () => {
-    render(<AppPage />)
-    const releases = screen.getAllByRole('link', {
-      name: 'صفحة الإصدار الرسمية',
+  it('uses the protected release route for official release links', () => {
+    renderPage()
+    const releaseLinks = screen.getAllByRole('link', {
+      name: 'عرض الإصدار على GitHub',
     })
-    expect(releases.length).toBeGreaterThan(0)
-    for (const release of releases) {
-      expect(release.getAttribute('href')).toBe(RELEASE_PAGE_URL)
-      expect(release.getAttribute('target')).toBe('_blank')
-    }
+    expect(releaseLinks.length).toBeGreaterThan(0)
+    expect(releaseLinks.every((link) =>
+      link.getAttribute('href') === '/go/release/tech-vision-dz-android',
+    )).toBe(true)
+    expect(screen.getByRole('link', { name: 'صفحة الإصدارات الرسمية' }))
+      .toHaveAttribute('href', '/go/release/tech-vision-dz-android')
   })
 
   it('shows the APK file format and size on the page', () => {
-    render(<AppPage />)
+    renderPage()
     expect(screen.getByText('صيغة الملف')).toBeTruthy()
     expect(screen.getByText('APK')).toBeTruthy()
     expect(screen.getByText('حجم ملف APK')).toBeTruthy()
@@ -47,7 +55,7 @@ describe('AppPage (official /app landing page)', () => {
   })
 
   it('renders the official TECH VISION DZ app icon from the local assets', () => {
-    render(<AppPage />)
+    renderPage()
     const icon = screen.getByRole('img', {
       name: 'أيقونة تطبيق TECH VISION DZ',
     })
@@ -84,7 +92,7 @@ describe('AppPage (official /app landing page)', () => {
   })
 
   it('renders the generated release metadata on the page', () => {
-    render(<AppPage />)
+    renderPage()
     expect(screen.getAllByText(generatedAppRelease.version).length).toBeGreaterThan(0)
     expect(
       screen.getAllByText(String(generatedAppRelease.versionCode)).length,
@@ -93,12 +101,11 @@ describe('AppPage (official /app landing page)', () => {
   })
 
   it('offers APKPure as a clearly labelled alternative download', () => {
-    render(<AppPage />)
-    const github = screen.getByRole('link', {
+    renderPage()
+    const github = screen.getByRole('button', {
       name: `التحميل الرسمي — GitHub (${appRelease.version})`,
     })
-    expect(github.getAttribute('href')).toBe(appRelease.apkDownloadUrl)
-    expect(github.hasAttribute('download')).toBe(true)
+    expect(github).toBeTruthy()
 
     const apkpure = screen.getByRole('link', {
       name: 'التحميل البديل — APKPure',
@@ -111,7 +118,7 @@ describe('AppPage (official /app landing page)', () => {
   })
 
   it('omits direct APK download metadata while keeping app and breadcrumb structured data', () => {
-    render(<AppPage />)
+    renderPage()
     const scripts = Array.from(
       document.querySelectorAll('script[type="application/ld+json"]'),
     )
@@ -130,7 +137,7 @@ describe('AppPage (official /app landing page)', () => {
   })
 
   it('links the GitHub repository and the app privacy policy', () => {
-    render(<AppPage />)
+    renderPage()
     const repo = screen.getByRole('link', {
       name: 'مستودع التطبيق على GitHub',
     })
@@ -146,16 +153,16 @@ describe('AppPage (official /app landing page)', () => {
     }
   })
 
-  it('does not show a download counter, loading placeholder, or upcoming stores', () => {
-    render(<AppPage />)
-    expect(document.querySelector('.app-hero__download-count')).toBeNull()
+  it('shows the download counter without upcoming stores', () => {
+    renderPage()
+    expect(document.querySelector('.app-hero__download-count')).not.toBeNull()
     expect(screen.queryByText('…')).toBeNull()
     expect(screen.queryByRole('heading', { name: /المتاجر الرسمية/ })).toBeNull()
     expect(screen.queryByText('Google Play')).toBeNull()
   })
 
   it('sets the canonical path for /app', () => {
-    render(<AppPage />)
+    renderPage()
     const canonical = document.querySelector('link[rel="canonical"]')
     expect(canonical?.getAttribute('href')).toContain('/app')
   })

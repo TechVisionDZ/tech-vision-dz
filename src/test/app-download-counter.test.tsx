@@ -1,5 +1,6 @@
 ﻿import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { AppPage } from '../pages/AppPage'
 
 vi.mock('../lib/supabase/queries/appDownloadStats', () => ({
@@ -20,7 +21,11 @@ afterEach(() => {
 
 describe('AppPage download counter', () => {
   it('shows the TECH VISION download counter', async () => {
-    render(<AppPage />)
+    render(
+      <MemoryRouter>
+        <AppPage />
+      </MemoryRouter>,
+    )
     await waitFor(() => {
       expect(screen.getByText('80')).toBeTruthy()
     })

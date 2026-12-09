@@ -1,4 +1,6 @@
 ﻿export const VISITOR_ID_KEY = 'tvdz_visitor_id'
+const VISITOR_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 function randomUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -20,7 +22,7 @@ export function getOrCreateVisitorId(): string | null {
   if (typeof window === 'undefined') return null
   try {
     const existing = window.localStorage.getItem(VISITOR_ID_KEY)
-    if (existing && existing.length >= 10 && existing.length <= 100) return existing
+    if (existing && VISITOR_ID_PATTERN.test(existing)) return existing
     const id = randomUuid()
     window.localStorage.setItem(VISITOR_ID_KEY, id)
     return id

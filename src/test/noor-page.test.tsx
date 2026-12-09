@@ -51,22 +51,16 @@ afterEach(() => {
 })
 
 describe('NoorPage (official /Noor landing page)', () => {
-  it('offers the exact v1.5.0 release asset as the primary APK download', () => {
+  it('offers the exact v1.5.0 release asset through the tracked primary action', () => {
     renderPage()
 
-    const download = screen.getByRole('link', {
-      name: `تحميل تطبيق NOOR ${noorRelease.version} مباشرة`,
+    const download = screen.getByRole('button', {
+      name: `تحميل NOOR ${noorRelease.version} (APK)`,
     })
-    expect(download.getAttribute('href')).toBe(RELEASE_ASSET_URL)
-    expect(download.getAttribute('download')).toBe(
-      `noor-${noorRelease.version}.apk`,
-    )
     expect(download.textContent).toBe(
       `تحميل NOOR ${noorRelease.version} (APK)`,
     )
-    expect(renderedHrefs().filter((href) => href === RELEASE_ASSET_URL)).toHaveLength(
-      2,
-    )
+    expect(renderedHrefs()).not.toContain(RELEASE_ASSET_URL)
     expect(renderedHrefs().some((href) => /\/releases\/latest\//.test(href ?? ''))).toBe(
       false,
     )
@@ -76,7 +70,7 @@ describe('NoorPage (official /Noor landing page)', () => {
     renderPage()
 
     const apkpure = screen.getByRole('link', {
-      name: 'التحميل عبر APKPure',
+      name: 'التحميل البديل عبر APKPure',
     })
     expect(apkpure.getAttribute('href')).toBe(APKPURE_URL)
     expect(apkpure.getAttribute('target')).toBe('_blank')
@@ -249,13 +243,11 @@ describe('NoorPage (official /Noor landing page)', () => {
       (href ?? '').startsWith('https://github.com/'),
     )
 
-    expect(githubLinks.filter((href) => href === RELEASE_ASSET_URL)).toHaveLength(
-      2,
-    )
+    expect(githubLinks).not.toContain(RELEASE_ASSET_URL)
     expect(githubLinks).toContain(RELEASE_URL)
     expect(githubLinks).toContain(REPO_URL)
     for (const href of githubLinks) {
-      expect([RELEASE_ASSET_URL, RELEASE_URL, REPO_URL]).toContain(href)
+      expect([RELEASE_URL, REPO_URL]).toContain(href)
     }
     expect(hrefs).toContain(APKPURE_URL)
     expect(hrefs.some((href) => /\/tree\/|\/blob\//.test(href ?? ''))).toBe(false)

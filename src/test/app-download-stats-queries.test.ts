@@ -73,25 +73,34 @@ describe('getAppDownloadTotal (public /app counter read)', () => {
   })
 })
 
-describe('recordAppDownload (fire-and-forget increment)', () => {
+describe('recordAppDownload (public event and counter RPC)', () => {
   beforeEach(() => {
     fromMock.mockReset()
     rpcMock.mockReset()
   })
 
-  it('calls the SECURITY DEFINER increment RPC', async () => {
+  it('calls the event RPC with the official key and optional metadata', async () => {
     rpcMock.mockResolvedValue({ data: 1249, error: null })
-    await recordAppDownload()
-    expect(rpcMock).toHaveBeenCalledWith('increment_app_download_count', undefined)
+    await expect(
+      recordAppDownload('noor-android', {
+        sourcePath: '/Noor',
+        countryCode: 'DZ',
+      }),
+    ).resolves.toBe(1249)
+    expect(rpcMock).toHaveBeenCalledWith('record_app_download', {
+      p_app_key: 'noor-android',
+      p_source_path: '/Noor',
+      p_country_code: 'DZ',
+    })
   })
 
-  it('resolves cleanly when the RPC reports an error (never blocks the download)', async () => {
+  it('returns null when the RPC reports an error', async () => {
     rpcMock.mockResolvedValue({ data: null, error: { message: 'boom' } })
-    await expect(recordAppDownload()).resolves.toBeUndefined()
+    await expect(recordAppDownload()).resolves.toBeNull()
   })
 
-  it('resolves cleanly when the client throws (network / unconfigured)', async () => {
+  it('returns null when the client throws (network / unconfigured)', async () => {
     rpcMock.mockRejectedValue(new Error('network down'))
-    await expect(recordAppDownload()).resolves.toBeUndefined()
+    await expect(recordAppDownload()).resolves.toBeNull()
   })
 })
