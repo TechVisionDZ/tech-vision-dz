@@ -26,6 +26,7 @@ The platform is fully implemented and deployed. It includes:
 5. **Do not delete or overwrite existing files unless absolutely necessary.** Prefer additive, minimal changes.
 6. **Do not delete, rename, or rewrite existing Supabase migrations.** Migrations are an append-only history. A "superseded" migration still determines what an already-provisioned database contains. See the migration contract below.
 7. **No unjustified architectural decisions.** Keep the architecture simple and idiomatic for React + Vite. Introduce abstractions only when a real need exists.
+8. **Microsoft Fluent 2 is permanently abandoned.** The Fluent redesign was evaluated in 2026 and rejected. Do not reintroduce Fluent UI packages, Fluent design tokens, or Fluent compatibility layers. The current design system (Tailwind CSS 4 + `src/index.css` tokens) is the production design.
 
 ## Architecture
 
@@ -52,7 +53,7 @@ src/
 ├── admin/
 │   ├── components/          # AdminLayout, RequireAdmin, ArticleEditor/, Taxonomy/
 │   ├── lib/                 # adminQueries.ts, useAsyncData, format, errors, auth shim
-│   ├── pages/               # 26 admin pages
+│   ├── pages/               # 27 admin pages
 │   └── admin.css
 ├── components/              # shared public components + components.css
 ├── data/mock.ts             # fallback site settings used by src/lib/site.ts
@@ -64,7 +65,7 @@ src/
 │   └── *.ts(x)              # locale, origin, seo, site, auth, pagination, …
 ├── pages/                   # public pages, auth/, account/
 ├── types/
-└── test/                    # 70 Vitest files (jsdom)
+└── test/                    # 127 Vitest files (jsdom)
 ```
 
 Conventions worth preserving:
@@ -76,11 +77,13 @@ Conventions worth preserving:
 
 ### Backend — Supabase
 
-- **`supabase/migrations/`** — 68 sequential migrations (`0001` … `0068`), covering schema, RLS, grants, security hardening, published-article RPCs, affiliate/download tracking, newsletter delivery, translations, and site-visit analytics.
-- **`supabase/functions/`** — two Edge Functions:
+- **`supabase/migrations/`** — 84 sequential migrations (`0001` … `0085`; the number `0079` is unused), covering schema, RLS, grants, security hardening, published-article RPCs, affiliate/download tracking, newsletter delivery, translations, and site-visit analytics.
+- **`supabase/functions/`** — four Edge Functions:
   - `send-newsletter/` — campaign delivery through Resend with per-recipient delivery logging
+  - `newsletter-autosend/` — scheduled sender for queued campaigns (see `.github/workflows/newsletter-autosend.yml`)
+  - `send-push-notification/` — web-push delivery with a queue claim (see `.github/workflows/push-notification-recovery.yml`)
   - `translate-article/` — invoked by a database webhook; translates articles into the target languages
-- **`supabase/config.toml`** — CLI project config; both functions declare `verify_jwt = false` because they verify their own secrets/JWTs in code.
+- **`supabase/config.toml`** — CLI project config; every function declares `verify_jwt = false` because each verifies its own secrets/JWTs in code.
 - **`supabase/rollback/`** — manual rollback SQL for specific migrations. Keep and extend as needed; never remove.
 
 #### Migration contract (important)
@@ -97,8 +100,8 @@ Consequences:
 
 ### Deployment — Cloudflare Workers
 
-- **`wrangler.jsonc`** — `main: ./src/worker.ts`, assets served from `./dist/`, SPA fallback, and `run_worker_first: ["/country"]`.
-- **`src/worker.ts`** — the Worker handles the `/country` path (geo/country resolution) before static assets; everything else is served by the assets pipeline (SPA fallback, `public/_headers`, `public/_redirects`).
+- **`wrangler.jsonc`** — `main: ./src/worker.ts`, assets served from `./dist/`, SPA fallback, and `run_worker_first: ["/*", …]` with negations for `/assets`, `/images`, fonts and other static files.
+- **`src/worker.ts`** — the Worker sees every navigation before the assets pipeline. It resolves the visitor country (`/country`, geo headers), gates unknown app paths with a real 404 instead of the SPA shell, and leaves private routes to the client router. Hashed assets, images and fonts bypass it.
 - **`public/_headers`** — the **active** security-header source for Cloudflare, including the Content-Security-Policy. `src/test/csp-security.test.ts` asserts against this file, so CSP changes must update it in the same commit.
 - **`deploy/security-headers.conf`** — the older nginx/Hostinger alternative. It is documentation only; the deployed headers come from `public/_headers`.
 - **`npm run deploy`** — `npm run build` followed by `wrangler deploy`.
@@ -142,10 +145,15 @@ that mapping after the editorial cover and before provider stills.
 
 ### GitHub Actions
 
-Two workflows in `.github/workflows/`:
+Six workflows in `.github/workflows/`:
 
 - **`og-deploy.yml`** — regenerates the SEO artifacts and deploys to Cloudflare. Triggers: `workflow_dispatch`, a `*/45 * * * *` cron safety net, and `repository_dispatch` (`article-updated`, reserved for a future Supabase → GitHub sender that does not exist yet). Uses `permissions: contents: read`; it deploys but never commits the regenerated sitemap back.
 - **`sync-app-release.yml`** — validates and commits the Android release metadata. Runs only on `workflow_dispatch` or a daily cron, stages **only** `src/lib/app-release.generated.json`, and enforces a strict `versionCode` increase before committing.
+
+- **`sync-noor-release.yml`** — validates and commits the NOOR release metadata.
+- **`newsletter-autosend.yml`** — cron sender for queued newsletter campaigns.
+- **`push-notification-recovery.yml`** — cron recovery for the push-notification queue.
+- **`verify-migrations.yml`** — applies pending migrations against a throwaway database to prove the chain still runs.
 
 Required secrets (never committed): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`.
 

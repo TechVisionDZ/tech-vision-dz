@@ -17,7 +17,7 @@ Built with **React 19**, **TypeScript**, and **Vite 8**, backed by **Supabase** 
 ## Key Features
 
 - **Public Site**: Home, news, article reader, categories, authors, tags, live search, about, mobile app download page, contact, privacy policy, terms of service, 404 page, and newsletter unsubscribe.
-- **Protected Admin Dashboard**: Full content management across 26 admin views including dashboard analytics, article editor, categories, authors, tags, media manager, comments, messages, user management, audit logs, site analytics, newsletter campaigns, affiliate programs/links/clicks, download center, and site settings.
+- **Protected Admin Dashboard**: Full content management across 27 admin views including dashboard analytics, article editor, categories, authors, tags, media manager, comments, messages, user management, audit logs, site analytics, newsletter campaigns, affiliate programs/links/clicks, download center, and site settings.
 - **Authentication & Security**: Supabase Auth (email/password, social login, MFA/AAL), row-level security policies, and secure storage buckets (`media`, `avatars`).
 - **Arabic & RTL Support**: Built-in support for Algerian Darija (`arq`), Arabic (`ar`), French (`fr`), and English (`en`), with proper `dir="rtl"` and logical CSS properties.
 - **SEO & Performance**: Dynamic SEO metadata, auto-generated sitemaps (`public/sitemap.xml`), and prerendered Open Graph article pages for search engine crawlers.
@@ -51,7 +51,7 @@ tech-vision-dz/
 │   ├── main.tsx             # Application root and stylesheet imports
 │   └── worker.ts            # Cloudflare Worker entry point
 ├── supabase/
-│   ├── functions/           # Supabase Edge Functions (newsletter, translation)
+│   ├── functions/           # Supabase Edge Functions (newsletter, push, translation)
 │   └── migrations/          # Sequential SQL schema migrations
 ├── scripts/                 # Build hooks (sitemap, OG generation, video thumbnails)
 ├── package.json
