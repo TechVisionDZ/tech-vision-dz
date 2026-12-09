@@ -35,10 +35,10 @@ export function getPublicAvatarUrl(storagePath: string | null): string | null {
 export function validateAvatarFile(file: File): string | null {
   const mime = file.type.toLowerCase()
   if (!(ALLOWED_AVATAR_MIME_TYPES as readonly string[]).includes(mime)) {
-    return 'ÙŠØ±Ø¬Ù‰ Ø§Ø®ØªÙŠØ§Ø± ØµÙˆØ±Ø© Ø¨ØªÙ†Ø³ÙŠÙ‚ PNG Ø£Ùˆ JPEG Ø£Ùˆ WebP.'
+    return 'يرجى اختيار صورة بتنسيق PNG أو JPEG أو WebP.'
   }
   if (file.size > MAX_AVATAR_SIZE) {
-    return 'Ø­Ø¬Ù… Ø§Ù„ØµÙˆØ±Ø© ÙŠØ¬Ø¨ Ø£Ù„Ø§ ÙŠØªØ¬Ø§ÙˆØ² 2 Ù…ÙŠØ¬Ø§Ø¨Ø§ÙŠØª.'
+    return 'حجم الصورة يجب ألا يتجاوز 2 ميغابايت.'
   }
   return null
 }

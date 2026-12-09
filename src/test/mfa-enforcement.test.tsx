@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { deriveMfaNeeded, resolveRedirectDestination } from '../lib/auth-aal'
@@ -6,6 +6,24 @@ import { AuthContext, type AuthState } from '../lib/auth-context'
 import { RequireAdmin } from '../admin/components/RequireAdmin'
 import { AccountLayout } from '../pages/account/AccountLayout'
 import type { Session } from '@supabase/supabase-js'
+
+// AccountLayout reads the caller's registration flag from `profiles`. Mock the
+// client so the render stays offline and the read resolves immediately; the
+// real client would wait on a network call that jsdom never completes.
+vi.mock('../lib/supabase/client', () => ({
+  supabase: {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: { registration_completed_at: '2026-01-01T00:00:00Z' },
+            error: null,
+          }),
+        }),
+      }),
+    }),
+  },
+}))
 
 // ---------------------------------------------------------------------------
 // Pure logic tests
@@ -284,22 +302,23 @@ describe('AccountLayout (user route protection)', () => {
     expect(screen.queryByText('ACCOUNT_OVERVIEW')).not.toBeInTheDocument()
   })
 
-  it('lets a session at AAL2 into the account area', () => {
+  it('lets a session at AAL2 into the account area', async () => {
     renderWithAuth(
       accountRoutes,
       makeAuthState({ aal: 'aal2', nextAal: 'aal2' }),
       ['/account'],
     )
-    expect(screen.getByText('ACCOUNT_OVERVIEW')).toBeInTheDocument()
+    // The registration flag arrives from an async profile read.
+    expect(await screen.findByText('ACCOUNT_OVERVIEW')).toBeInTheDocument()
   })
 
-  it('lets a user without enrolled MFA into the account area at AAL1', () => {
+  it('lets a user without enrolled MFA into the account area at AAL1', async () => {
     renderWithAuth(
       accountRoutes,
       makeAuthState({ aal: 'aal1', nextAal: 'aal1' }),
       ['/account'],
     )
-    expect(screen.getByText('ACCOUNT_OVERVIEW')).toBeInTheDocument()
+    expect(await screen.findByText('ACCOUNT_OVERVIEW')).toBeInTheDocument()
   })
 
   it('keeps the MFA enrollment route reachable for an admin with no MFA enrolled', () => {

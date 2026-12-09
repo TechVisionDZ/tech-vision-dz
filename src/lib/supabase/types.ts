@@ -1,5 +1,5 @@
 // Hand-authored database row types matching the actual migrations (0001-0019).
-// These mirror the real columns exactly â€” nothing invented. If/when the
+// These mirror the real columns exactly — nothing invented. If/when the
 // `supabase gen types` output becomes available, this file can be replaced by
 // the generated `Database` type without changing the query layer contracts.
 

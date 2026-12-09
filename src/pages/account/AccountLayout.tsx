@@ -25,14 +25,22 @@ export function AccountLayout() {
         if (active) setRegistrationComplete(true)
         return
       }
-      const { data } = await supabase
-        .from('profiles')
-        .select('registration_completed_at')
-        .eq('id', session.user.id)
-        .maybeSingle()
-      if (!active) return
-      const row = data as { registration_completed_at?: string | null } | null
-      setRegistrationComplete(Boolean(row?.registration_completed_at))
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('registration_completed_at')
+          .eq('id', session.user.id)
+          .maybeSingle()
+        if (!active) return
+        if (error) throw error
+        const row = data as { registration_completed_at?: string | null } | null
+        setRegistrationComplete(Boolean(row?.registration_completed_at))
+      } catch {
+        // A failed profile read must not trap the user on the loading screen.
+        // The registration gate is a routing hint only; the database enforces
+        // the required profile fields on write.
+        if (active) setRegistrationComplete(true)
+      }
     }
     void load()
     return () => {

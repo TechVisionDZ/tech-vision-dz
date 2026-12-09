@@ -77,7 +77,7 @@ export function AdminLayout() {
               {item.label}
             </NavLink>
           ))}
-          <span className="admin-sidebar__section">البريد الإخباري</span>
+          <span className="admin-sidebar__section">النشرة البريدية</span>
           {newsletterNav.map((item) => (
             <NavLink
               key={item.to}
