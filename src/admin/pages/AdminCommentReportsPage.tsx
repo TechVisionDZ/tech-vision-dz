@@ -52,57 +52,57 @@ export function AdminCommentReportsPage() {
   }, [reports.data, status, query])
 
   async function mark(id: string, next: 'reviewed' | 'dismissed') {
-    if (!window.confirm(next === 'reviewed' ? '????? ??? ?????? ???????' : '????? ??? ???????')) return
+    if (!window.confirm(next === 'reviewed' ? 'تأكيد وضع البلاغ كمراجع؟' : 'تأكيد رفض البلاغ؟')) return
     setBusy(id)
     setMessage(null)
     const { data } = await supabase.auth.getUser()
     const { error } = await supabase.from('comment_reports').update({ status: next, reviewed_at: new Date().toISOString(), reviewed_by: data.user?.id ?? null }).eq('id', id)
     setBusy(null)
-    if (error) { setMessage(`??? ????? ??????: ${error.message}`); return }
-    setMessage('?? ????? ??????.')
+    if (error) { setMessage(`فشل تحديث البلاغ: ${error.message}`); return }
+    setMessage('تم تحديث البلاغ.')
     reports.reload()
   }
 
   return (
     <div>
-      <AdminPageHeader title="?????? ?????????" subtitle="?????? ???????? ??????? ?? ?????????? ??? ?????????.">
-        <button type="button" className="admin-btn admin-btn--secondary admin-btn--sm" onClick={reports.reload}>?????</button>
+      <AdminPageHeader title="بلاغات التعليقات" subtitle="مراجعة البلاغات المقدمة من المستخدمين على التعليقات.">
+        <button type="button" className="admin-btn admin-btn--secondary admin-btn--sm" onClick={reports.reload}>تحديث</button>
       </AdminPageHeader>
 
       <div className="admin-toolbar" style={{ marginBottom: '1rem', display: 'flex', gap: '.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-        <label>??????
+        <label>الحالة
           <select className="admin-input" value={status} onChange={(e) => setStatus(e.target.value)} style={{ marginInlineStart: '.5rem' }}>
-            <option value="open">?????</option>
-            <option value="reviewed">??? ????????</option>
-            <option value="dismissed">?????</option>
-            <option value="all">????</option>
+            <option value="open">مفتوح</option>
+            <option value="reviewed">تمت المراجعة</option>
+            <option value="dismissed">مرفوض</option>
+            <option value="all">الكل</option>
           </select>
         </label>
-        <label style={{ flex: '1 1 220px' }}>???
-          <input className="admin-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="??/??????/?????/????" style={{ marginInlineStart: '.5rem', width: 'min(420px, 100%)' }} />
+        <label style={{ flex: '1 1 220px' }}>بحث
+          <input className="admin-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="نص/مستخدم/تعليق/مقال" style={{ marginInlineStart: '.5rem', width: 'min(420px, 100%)' }} />
         </label>
-        <span style={{ color: 'var(--color-text-muted)' }}>{filtered.length} ????</span>
+        <span style={{ color: 'var(--color-text-muted)' }}>{filtered.length} بلاغ</span>
       </div>
 
       {message && <p className="admin-note" role="status" style={{ marginBottom: '1rem' }}>{message}</p>}
-      {reports.loading && <AdminLoading label="???? ????? ????????..." />}
-      {reports.error && <AdminError message="???? ????? ????????" onRetry={reports.reload} />}
+      {reports.loading && <AdminLoading label="جارٍ تحميل البلاغات..." />}
+      {reports.error && <AdminError message="تعذر تحميل البلاغات" onRetry={reports.reload} />}
 
       {!reports.loading && !reports.error && filtered.length === 0 && (
-        <div className="admin-card" style={{ padding: '1rem' }}><p>?? ???? ?????? ??????.</p></div>
+        <div className="admin-card" style={{ padding: '1rem' }}><p>لا توجد بلاغات مطابقة.</p></div>
       )}
 
       {!reports.loading && !reports.error && filtered.length > 0 && (
         <div className="admin-card" style={{ padding: '1rem', overflowX: 'auto' }}>
           <table className="admin-table">
-            <thead><tr><th>???????</th><th>??????</th><th>???????</th><th>?????????</th><th>??? ??????</th><th>?????</th></tr></thead>
+            <thead><tr><th>التاريخ</th><th>الحالة</th><th>التعليق</th><th>المُبلِّغ</th><th>سبب البلاغ</th><th>إجراء</th></tr></thead>
             <tbody>
               {filtered.map((r) => (
                 <tr key={r.id}>
                   <td dir="ltr" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(r.created_at)}</td>
                   <td><StatusBadge status={r.status === 'open' ? 'pending' : r.status === 'reviewed' ? 'approved' : 'rejected'} /> <span style={{ marginInlineStart: '.35rem' }}>{r.status}</span></td>
                   <td style={{ minWidth: 220, maxWidth: 420 }}>
-                    <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.comment?.body?.trim() || <span style={{ color: 'var(--color-text-muted)' }}>????? ????? ????? ???????</span>}</div>
+                    <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.comment?.body?.trim() || <span style={{ color: 'var(--color-text-muted)' }}>تعذّر تحميل محتوى التعليق</span>}</div>
                     <div style={{ marginTop: '.35rem', fontSize: '.78rem', color: 'var(--color-text-muted)', display: 'flex', gap: '.75rem', flexWrap: 'wrap' }}>
                       <span dir="ltr" title={r.comment_id}>ID: {r.comment_id.slice(0, 8)}</span>
                       {r.comment?.status ? <span>Status: {r.comment.status}</span> : null}
@@ -113,8 +113,8 @@ export function AdminCommentReportsPage() {
                   <td style={{ maxWidth: 320, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.reason}</td>
                   <td>
                     <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
-                      <button className="admin-btn admin-btn--sm" disabled={busy===r.id || r.status!=='open'} onClick={() => void mark(r.id, 'reviewed')}>??? ????????</button>
-                      <button className="admin-btn admin-btn--secondary admin-btn--sm" disabled={busy===r.id || r.status!=='open'} onClick={() => void mark(r.id, 'dismissed')}>??? ??????</button>
+                      <button className="admin-btn admin-btn--sm" disabled={busy===r.id || r.status!=='open'} onClick={() => void mark(r.id, 'reviewed')}>تمت المراجعة</button>
+                      <button className="admin-btn admin-btn--secondary admin-btn--sm" disabled={busy===r.id || r.status!=='open'} onClick={() => void mark(r.id, 'dismissed')}>رفض البلاغ</button>
                     </div>
                   </td>
                 </tr>

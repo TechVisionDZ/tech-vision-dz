@@ -15,8 +15,8 @@ describe('admin comment reports page contract', () => {
 
   it('renders the reported comment content with a safe fallback', () => {
     const src = read('src/admin/pages/AdminCommentReportsPage.tsx')
-    expect(src).toContain("r.comment?.body?.trim()")
-    expect(src).toContain('????? ????? ????? ???????')
+    expect(src).toContain('r.comment?.body?.trim()')
+    expect(src).toContain('\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0645\u064a\u0644 \u0645\u062d\u062a\u0648\u0649 \u0627\u0644\u062a\u0639\u0644\u064a\u0642')
     expect(src).toContain('r.comment?.status')
     expect(src).toContain('r.comment?.article_id')
     expect(src).toContain("whiteSpace: 'pre-wrap'")
