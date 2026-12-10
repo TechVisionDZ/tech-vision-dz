@@ -202,7 +202,7 @@ export function RegisterPage() {
               >
                 {resending ? 'جارٍ الإرسال...' : 'إعادة إرسال رسالة التأكيد'}
               </button>
-              <Link className="button button--primary" to="/auth/login">
+              <Link className="button button--primary" to="/auth/login" state={{ from }}>
                 الذهاب إلى تسجيل الدخول
               </Link>
             </div>
@@ -364,7 +364,10 @@ export function RegisterPage() {
           </form>
 
           <p className="auth-card__switch">
-            لديك حساب بالفعل؟ <Link to="/auth/login">سجّل الدخول</Link>
+            لديك حساب بالفعل؟{' '}
+            <Link to="/auth/login" state={{ from }}>
+              سجّل الدخول
+            </Link>
           </p>
         </div>
       </div>

@@ -263,7 +263,10 @@ export function LoginPage() {
             <Link to="/auth/forgot">نسيت كلمة المرور؟</Link>
           </p>
           <p className="auth-card__switch">
-            ليس لديك حساب؟ <Link to="/auth/register">أنشئ حساباً</Link>
+            ليس لديك حساب؟{' '}
+            <Link to="/auth/register" state={{ from }}>
+              أنشئ حساباً
+            </Link>
           </p>
         </div>
       </div>

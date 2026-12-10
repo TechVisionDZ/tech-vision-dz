@@ -5,10 +5,14 @@ import { useAuth } from '../lib/auth-context'
 import { getOfficialReleaseUrl, type OfficialReleaseAppKey } from '../lib/supabase/queries/release'
 import { usePageMeta } from '../lib/usePageMeta'
 
-const APP_KEYS = new Set<OfficialReleaseAppKey>(['tech-vision-dz-android', 'noor-android'])
+const APP_KEYS = new Set<OfficialReleaseAppKey>([
+  'tech-vision-dz-android',
+  'noor-android',
+  'notey-android',
+])
 
 function isAppKey(value: string | undefined): value is OfficialReleaseAppKey {
-  return value === 'tech-vision-dz-android' || value === 'noor-android'
+  return value === 'tech-vision-dz-android' || value === 'noor-android' || value === 'notey-android'
 }
 
 export function AppReleaseRedirectPage() {
