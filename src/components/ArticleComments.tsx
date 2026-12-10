@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth-context'
 import { htmlDir, htmlLang, type LanguageCode } from '../lib/locale'
@@ -6,7 +6,7 @@ import { getCommentUiStrings } from '../lib/uiStrings'
 import {
   createComment,
   deleteOwnComment,
-  getApprovedComments,
+  getArticleComments,
   getCommentLikeCounts,
   getMyCommentLikes,
   reportComment,
@@ -59,9 +59,9 @@ export function ArticleComments({ articleId, language }: Props) {
     setLoading(true)
     setLoadError(false)
     try {
-      const data = await getApprovedComments(articleId)
+      const data = await getArticleComments(articleId)
       setRows(data)
-      const ids = data.map((c) => c.id)
+      const ids = data.filter((c) => c.status === 'approved').map((c) => c.id)
       const [counts, myLikes] = await Promise.all([getCommentLikeCounts(ids), getMyCommentLikes(ids)])
       setLikes(counts)
       setMine(new Set(myLikes))
@@ -91,6 +91,7 @@ export function ArticleComments({ articleId, language }: Props) {
     if (res.error) { setError(res.error === 'auth' ? t.authRequired : res.error === 'invalid' ? t.invalid : t.loadError); return }
     if (parentId) { setReplyDraft(''); setReplyTo(null) } else { setDraft('') }
     setNotice(t.pendingNotice)
+    await load()
   }
 
   async function onLike(commentId: string) {
@@ -144,20 +145,33 @@ export function ArticleComments({ articleId, language }: Props) {
     setRows((prev) => prev.filter((c) => c.id !== commentId && c.parent_id !== commentId))
   }
 
+  function statusLabel(status: PublicCommentRow['status']): string | null {
+    switch (status) {
+      case 'pending': return t.statusPending
+      case 'rejected': return t.statusRejected
+      case 'hidden': return t.statusHidden
+      case 'deleted': return t.statusDeleted
+      default: return null
+    }
+  }
+
   function renderNode(node: CommentNode, depth: number) {
     const isOwner = !!userId && userId === node.author_id
+    const isApproved = node.status === 'approved'
     const liked = mine.has(node.id)
     const isEditing = editing === node.id
     const created = new Date(node.created_at)
     const edited = node.updated_at && node.updated_at !== node.created_at
+    const ownStatus = isOwner ? statusLabel(node.status) : null
     return (
-      <li key={node.id} className={`comment${depth > 0 ? ' comment--reply' : ''}`}>
+      <li key={node.id} className={`comment${depth > 0 ? ' comment--reply' : ''}`} data-status={node.status}>
         <div className="comment__meta">
           <span className="comment__author">{isOwner ? 'You' : t.title}</span>
           <time className="comment__time" dateTime={node.created_at} dir="ltr">
             {Number.isNaN(created.getTime()) ? '' : created.toLocaleString()}
           </time>
           {edited ? <span className="comment__edited">{t.edited}</span> : null}
+          {ownStatus ? <span className={`comment__status comment__status--${node.status}`}>{ownStatus}</span> : null}
         </div>
         {isEditing ? (
           <div className="comment__edit">
@@ -171,10 +185,12 @@ export function ArticleComments({ articleId, language }: Props) {
           <p className="comment__body">{node.body}</p>
         )}
         <div className="comment__actions">
-          <button type="button" className="comment__action" disabled={busy === node.id} onClick={() => void onLike(node.id)} aria-pressed={liked}>
-            {liked ? t.liked : t.like}{typeof likes[node.id] === 'number' ? ` (${likes[node.id]})` : ''}
-          </button>
-          {depth === 0 && (
+          {isApproved && (
+            <button type="button" className="comment__action" disabled={busy === node.id} onClick={() => void onLike(node.id)} aria-pressed={liked}>
+              {liked ? t.liked : t.like}{typeof likes[node.id] === 'number' ? ` (${likes[node.id]})` : ''}
+            </button>
+          )}
+          {isApproved && depth === 0 && (
             <button type="button" className="comment__action" onClick={() => { setReplyTo(node.id); setReplyDraft('') }}>{t.reply}</button>
           )}
           {isOwner && !isEditing && (
@@ -183,11 +199,11 @@ export function ArticleComments({ articleId, language }: Props) {
               <button type="button" className="comment__action comment__action--danger" disabled={busy === node.id} onClick={() => void onDelete(node.id)}>{t.delete}</button>
             </>
           )}
-          {!isOwner && (
+          {!isOwner && isApproved && (
             <button type="button" className="comment__action" disabled={busy === node.id} onClick={() => void onReport(node.id)}>{t.report}</button>
           )}
         </div>
-        {replyTo === node.id && (
+        {replyTo === node.id && isApproved && (
           <div className="comment__reply-form">
             <textarea className="comment__textarea" value={replyDraft} onChange={(e) => setReplyDraft(e.target.value)} rows={3} maxLength={2000} placeholder={t.writePlaceholder} />
             <div className="comment__actions">

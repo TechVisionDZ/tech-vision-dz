@@ -1,4 +1,4 @@
-﻿/* Skip link */
+/* Skip link */
 .skip-link {
   position: absolute;
   inset-block-start: -100%;
@@ -2007,6 +2007,11 @@
 .comment__meta { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; color: var(--color-text-muted); font-size: 0.88rem; }
 .comment__author { color: var(--color-text); font-weight: 600; }
 .comment__edited { font-style: italic; }
+.comment__status { display: inline-flex; align-items: center; padding: .1rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+.comment__status--pending { color: #9a6700; background: color-mix(in srgb, #f0c04a 18%, transparent); }
+.comment__status--rejected { color: var(--color-danger, #d64545); background: color-mix(in srgb, var(--color-danger, #d64545) 10%, transparent); }
+.comment__status--hidden { color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text-muted) 10%, transparent); }
+.comment__status--deleted { color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text-muted) 10%, transparent); }
 .comment__body { margin: 0; white-space: pre-wrap; line-height: 1.75; overflow-wrap: anywhere; }
 .comment__textarea {
   width: 100%;
