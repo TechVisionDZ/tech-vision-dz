@@ -135,7 +135,7 @@ const ar: NoteyPrivacyContent = {
       id: 'contact',
       title: 'معلومات التواصل',
       paragraphs: [
-        'لأسئلة الخصوصية أو أي استفسار عن هذه السياسة: `notey@techvisiondz.com`. للتفاصيل الرسمية للإصدار الحالي، راجع صفحة Notey على هذا الموقع.',
+        'لأسئلة الخصوصية أو أي استفسار عن هذه السياسة: `privacy@techvisiondz.com`. للتفاصيل الرسمية للإصدار الحالي، راجع صفحة Notey على هذا الموقع.',
       ],
     },
   ],
@@ -253,7 +253,7 @@ const en: NoteyPrivacyContent = {
       id: 'contact',
       title: 'Contact information',
       paragraphs: [
-        'For privacy questions or any question about this policy: `notey@techvisiondz.com`. For the official details of the current release, see the Notey page on this site.',
+        'For privacy questions or any question about this policy: `privacy@techvisiondz.com`. For the official details of the current release, see the Notey page on this site.',
       ],
     },
   ],
@@ -371,7 +371,7 @@ const fr: NoteyPrivacyContent = {
       id: 'contact',
       title: 'Coordonnées',
       paragraphs: [
-        'Pour les questions de confidentialité ou toute question sur cette politique : `notey@techvisiondz.com`. Pour les détails officiels de la version actuelle, consultez la page Notey de ce site.',
+        'Pour les questions de confidentialité ou toute question sur cette politique : `privacy@techvisiondz.com`. Pour les détails officiels de la version actuelle, consultez la page Notey de ce site.',
       ],
     },
   ],
@@ -489,7 +489,7 @@ const ru: NoteyPrivacyContent = {
       id: 'contact',
       title: 'Контакты',
       paragraphs: [
-        'По вопросам конфиденциальности и этой политики: `notey@techvisiondz.com`. Официальные сведения о текущей версии — на странице Notey этого сайта.',
+        'По вопросам конфиденциальности и этой политики: `privacy@techvisiondz.com`. Официальные сведения о текущей версии — на странице Notey этого сайта.',
       ],
     },
   ],

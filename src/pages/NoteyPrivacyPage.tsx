@@ -12,7 +12,7 @@ import { breadcrumbSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
 
 const APP_ICON = '/images/notey-app-icon-512.png'
-const CONTACT_EMAIL = 'notey@techvisiondz.com'
+const CONTACT_EMAIL = 'privacy@techvisiondz.com'
 
 const EFFECTIVE_DATES: Record<NoteyLanguage, string> = {
   ar: '10 ديسمبر 2026',
