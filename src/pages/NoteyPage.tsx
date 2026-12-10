@@ -15,8 +15,8 @@ import { usePageMeta } from '../lib/usePageMeta'
 const APP_ICON = '/images/notey-app-icon-512.png'
 const APP_LOGO = '/images/notey-logo.svg'
 const GITHUB_REPO_URL = 'https://github.com/TechVisionDZ/notey'
-// Every GitHub release destination goes through the shared gated release
-// route, which requires a signed-in session before redirecting.
+// The APK itself is a public download. Only the GitHub release page goes
+// through the shared gated route, which requires a signed-in session.
 const RELEASE_GATE_PATH = '/go/release/notey-android'
 
 const RELEASE_DATE = noteyRelease.publishedAt.slice(0, 10)
@@ -118,7 +118,12 @@ export function NoteyPage() {
               <p className="notey-hero__subtitle">{copy.heroSubtitle}</p>
 
               <div className="notey-hero__actions">
-                <ButtonLink variant="primary" size="lg" to={RELEASE_GATE_PATH}>
+                <ButtonLink
+                  variant="primary"
+                  size="lg"
+                  to={noteyRelease.releaseAssetUrl}
+                  download
+                >
                   {fillVersion(copy.downloadCta)}
                 </ButtonLink>
                 <ButtonLink variant="secondary" size="lg" to={NOTEY_PRIVACY_PATH}>
@@ -364,7 +369,12 @@ export function NoteyPage() {
                 </div>
               </dl>
               <div className="notey-download__actions">
-                <ButtonLink variant="primary" size="lg" to={RELEASE_GATE_PATH}>
+                <ButtonLink
+                  variant="primary"
+                  size="lg"
+                  to={noteyRelease.releaseAssetUrl}
+                  download
+                >
                   {fillVersion(copy.download.primaryLabel)}
                 </ButtonLink>
                 <ButtonLink variant="secondary" size="lg" to={RELEASE_GATE_PATH}>
