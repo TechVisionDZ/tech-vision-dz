@@ -108,8 +108,8 @@ describe('App exact Notey routing', () => {
       document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toMatch(/\/Notey\/Privacy$/)
     expect(
-      screen.getByRole('link', { name: 'notey@techvisiondz.com' }),
-    ).toHaveAttribute('href', 'mailto:notey@techvisiondz.com')
+      screen.getByRole('link', { name: 'privacy@techvisiondz.com' }),
+    ).toHaveAttribute('href', 'mailto:privacy@techvisiondz.com')
     expect(screen.getByText(/com\.techvisiondz\.notey/)).toBeInTheDocument()
   })
 
