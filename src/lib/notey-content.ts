@@ -330,7 +330,7 @@ const ar: NoteyCopy = {
       'الإصدار 2.0.0 متاح من صفحة الإصدارات الرسمية على GitHub، وهي المصدر الوحيد الموصى به. الملف حزمة تثبيت موقّعة من TECH VISION DZ، ويمكن تثبيتها فوق النسخة السابقة دون فقدان الملاحظات.',
     note:
       'لتحديث Notey، ثبّت ملف APK الجديد فوق التطبيق الحالي ولا تلغِ التثبيت أولًا: إلغاء التثبيت يحذف مساحة التطبيق الخاصة وكل ملاحظاتك ومرفقاتك.',
-    primaryLabel: 'التحميل الرسمي — GitHub ({version})',
+    primaryLabel: 'تحميل Notey {version} (APK)',
     releaseLabel: 'صفحة الإصدار على GitHub',
     versionLabel: 'الإصدار',
     versionCodeLabel: 'رقم النسخة',
@@ -593,7 +593,7 @@ const en: NoteyCopy = {
       'Version 2.0.0 is available from the official GitHub Releases page, the only recommended source. The file is a signed TECH VISION DZ package and installs over the previous version without losing your notes.',
     note:
       'To update Notey, install the new APK over the current app and do not uninstall first: uninstalling removes the private app storage and with it all your notes and attachments.',
-    primaryLabel: 'Official download — GitHub ({version})',
+    primaryLabel: 'Download Notey {version} (APK)',
     releaseLabel: 'Release page on GitHub',
     versionLabel: 'Version',
     versionCodeLabel: 'Version code',
@@ -856,7 +856,7 @@ const fr: NoteyCopy = {
       'La version 2.0.0 est disponible sur la page officielle GitHub Releases, la seule source recommandée. Le fichier est un paquet signé TECH VISION DZ et s’installe par-dessus la version précédente sans perdre vos notes.',
     note:
       'Pour mettre à jour Notey, installez le nouvel APK par-dessus l’application et ne désinstallez pas d’abord : la désinstallation supprime le stockage privé et donc toutes vos notes et pièces jointes.',
-    primaryLabel: 'Téléchargement officiel — GitHub ({version})',
+    primaryLabel: 'Télécharger Notey {version} (APK)',
     releaseLabel: 'Page de version sur GitHub',
     versionLabel: 'Version',
     versionCodeLabel: 'Code de version',
@@ -1119,7 +1119,7 @@ const ru: NoteyCopy = {
       'Версия 2.0.0 доступна на официальной странице GitHub Releases — единственном рекомендуемом источнике. Это подписанный пакет TECH VISION DZ, который устанавливается поверх предыдущей версии без потери заметок.',
     note:
       'Чтобы обновить Notey, установите новый APK поверх приложения и не удаляйте его заранее: удаление стирает приватное хранилище и все заметки с вложениями.',
-    primaryLabel: 'Официальная загрузка — GitHub ({version})',
+    primaryLabel: 'Скачать Notey {version} (APK)',
     releaseLabel: 'Страница релиза на GitHub',
     versionLabel: 'Версия',
     versionCodeLabel: 'Код версии',

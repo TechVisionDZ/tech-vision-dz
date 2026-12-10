@@ -88,20 +88,33 @@ describe('App exact Notey routing', () => {
       document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toMatch(/\/Notey$/)
 
-    const download = screen.getByRole('link', {
+    const downloads = screen.getAllByRole('link', {
       name: 'تحميل Notey 2.0.0 (APK)',
     })
-    expect(download).toHaveAttribute('href', '/go/release/notey-android')
-    expect(renderedHrefs().some((href) => href?.endsWith('.apk'))).toBe(false)
-    expect(
-      renderedHrefs().some((href) =>
-        href?.startsWith('https://github.com/TechVisionDZ/notey/releases'),
-      ),
-    ).toBe(false)
+    expect(downloads.length).toBeGreaterThanOrEqual(2)
+    for (const download of downloads) {
+      expect(download).toHaveAttribute('href', noteyRelease.releaseAssetUrl)
+      expect(download).toHaveAttribute('download')
+    }
+    // The GitHub release page keeps the authentication gate; the APK does not.
     expect(
       renderedHrefs().filter((href) => href === '/go/release/notey-android')
         .length,
-    ).toBeGreaterThanOrEqual(3)
+    ).toBeGreaterThanOrEqual(2)
+    expect(
+      renderedHrefs().some((href) => href?.includes('/releases/tag/')),
+    ).toBe(false)
+  })
+
+  it('keeps the APK download public without a login redirect', async () => {
+    renderAt('/Notey')
+
+    const download = (
+      await screen.findAllByRole('link', { name: 'تحميل Notey 2.0.0 (APK)' })
+    )[0]
+    expect(download).toHaveAttribute('href', noteyRelease.releaseAssetUrl)
+    expect(download.getAttribute('href')).not.toContain('/go/release/')
+    expect(window.location.pathname).toBe('/Notey')
   })
 
   it('serves the Notey privacy policy at /Notey/Privacy', async () => {
