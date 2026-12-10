@@ -12,16 +12,21 @@ export interface PublicCommentRow {
   author_name?: string | null
 }
 
-export async function getApprovedComments(articleId: string): Promise<PublicCommentRow[]> {
+export async function getArticleComments(articleId: string): Promise<PublicCommentRow[]> {
+  // RLS enforces visibility: anonymous readers get approved comments only;
+  // authenticated users additionally get their own comments in any status.
+  // Do not add a client-side status filter here or owner visibility breaks.
   const { data, error } = await supabase
     .from('comments')
     .select('id, article_id, author_id, parent_id, body, status, created_at, updated_at')
     .eq('article_id', articleId)
-    .eq('status', 'approved')
     .order('created_at', { ascending: true })
   if (error) return []
   return (data ?? []) as PublicCommentRow[]
 }
+
+/** @deprecated Use getArticleComments. Kept for compatibility. */
+export const getApprovedComments = getArticleComments
 
 export async function createComment(input: { articleId: string; body: string; parentId?: string | null }): Promise<{ error?: string }> {
   const body = input.body.trim()

@@ -232,11 +232,16 @@ export interface CommentUiStrings {
   ownerOnly: string
   invalid: string
   authRequired: string
+  statusPending: string
+  statusRejected: string
+  statusHidden: string
+  statusDeleted: string
 }
 
 const COMMENT_UI_STRINGS: Record<LanguageCode, CommentUiStrings> = {
   arq: {
-    title: 'التعاليق',
+    title:
+ 'التعاليق',
     count: 'تعليق',
     empty: 'ما كاين حتى تعليق معتمد. كون الأول.',
     loading: 'راهي تتحمّل التعاليق...',
@@ -264,6 +269,10 @@ const COMMENT_UI_STRINGS: Record<LanguageCode, CommentUiStrings> = {
     ownerOnly: 'تقدر تعدّل/تحذف غير تعاليقك.',
     invalid: 'التعليق لازم يكون بين 2 و2000 حرف.',
     authRequired: 'لازم تسجيل الدخول.',
+    statusPending: '??? ????????',
+    statusRejected: '?????',
+    statusHidden: '????',
+    statusDeleted: '?????',
   },
   ar: {
     title: 'التعليقات',
@@ -294,6 +303,10 @@ const COMMENT_UI_STRINGS: Record<LanguageCode, CommentUiStrings> = {
     ownerOnly: 'يمكنك تعديل/حذف تعليقاتك فقط.',
     invalid: 'يجب أن يكون التعليق بين 2 و2000 حرف.',
     authRequired: 'يلزم تسجيل الدخول.',
+    statusPending: '??? ????????',
+    statusRejected: '?????',
+    statusHidden: '????',
+    statusDeleted: '?????',
   },
   en: {
     title: 'Comments',
@@ -324,6 +337,10 @@ const COMMENT_UI_STRINGS: Record<LanguageCode, CommentUiStrings> = {
     ownerOnly: 'You can only edit/delete your own comments.',
     invalid: 'Comment must be between 2 and 2000 characters.',
     authRequired: 'Sign in required.',
+    statusPending: 'Pending review',
+    statusRejected: 'Rejected',
+    statusHidden: 'Hidden',
+    statusDeleted: 'Deleted',
   },
   fr: {
     title: 'Commentaires',
@@ -354,6 +371,10 @@ const COMMENT_UI_STRINGS: Record<LanguageCode, CommentUiStrings> = {
     ownerOnly: 'Vous ne pouvez modifier/supprimer que vos propres commentaires.',
     invalid: 'Le commentaire doit contenir entre 2 et 2000 caractères.',
     authRequired: 'Connexion requise.',
+    statusPending: 'En attente de mod?ration',
+    statusRejected: 'Rejet?',
+    statusHidden: 'Masqu?',
+    statusDeleted: 'Supprim?',
   },
   ru: {
     title: 'Комментарии',
@@ -384,6 +405,10 @@ const COMMENT_UI_STRINGS: Record<LanguageCode, CommentUiStrings> = {
     ownerOnly: 'Вы можете изменять/удалять только свои комментарии.',
     invalid: 'Комментарий должен содержать от 2 до 2000 символов.',
     authRequired: 'Требуется вход.',
+    statusPending: '?? ?????????',
+    statusRejected: '????????',
+    statusHidden: '?????',
+    statusDeleted: '??????',
   },
 }
 
