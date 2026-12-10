@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { mainNav } from '../lib/nav'
 import { NOOR_HOME_PATH } from '../lib/noor-routes'
+import { NOTEY_HOME_PATH } from '../lib/notey-routes'
 import { useSite } from '../lib/site'
 import { useAuth } from '../lib/auth-context'
 import {
@@ -13,6 +14,7 @@ import {
   MailIcon,
   NewsIcon,
   NoorIcon,
+  NoteyIcon,
 } from './NavIcons'
 
 interface SiteMenuProps {
@@ -28,6 +30,7 @@ const sectionIcons: Record<string, ReactNode> = {
   '/news': <NewsIcon />,
   '/app': <AppIcon />,
   [NOOR_HOME_PATH]: <NoorIcon />,
+  [NOTEY_HOME_PATH]: <NoteyIcon />,
   '/about': <InfoIcon />,
   '/contact': <MailIcon />,
 }

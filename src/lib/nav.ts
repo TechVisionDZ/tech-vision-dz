@@ -1,4 +1,5 @@
 import { NOOR_HOME_PATH } from './noor-routes'
+import { NOTEY_HOME_PATH } from './notey-routes'
 
 export interface NavItem {
   label: string
@@ -10,6 +11,7 @@ export const mainNav: NavItem[] = [
   { label: 'الأخبار', to: '/news' },
   { label: 'التطبيق', to: '/app' },
   { label: 'تطبيق نور', to: NOOR_HOME_PATH },
+  { label: 'تطبيق Notey', to: NOTEY_HOME_PATH },
   { label: 'حول', to: '/about' },
   { label: 'اتصل بنا', to: '/contact' },
 ]

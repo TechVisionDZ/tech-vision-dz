@@ -25,6 +25,10 @@ const NoorPage = lazy(() => import('./pages/NoorPage').then((m) => ({ default: m
 const NoorPrivacyPage = lazy(() =>
   import('./pages/NoorPrivacyPage').then((m) => ({ default: m.NoorPrivacyPage })),
 )
+const NoteyPage = lazy(() => import('./pages/NoteyPage').then((m) => ({ default: m.NoteyPage })))
+const NoteyPrivacyPage = lazy(() =>
+  import('./pages/NoteyPrivacyPage').then((m) => ({ default: m.NoteyPrivacyPage })),
+)
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
 )
@@ -214,6 +218,8 @@ function App() {
               <Route path="/app/privacy" element={<AppPrivacyPage />} />
               <Route path="/Noor" element={<NoorPage />} />
               <Route path="/Noor/Privacy" element={<NoorPrivacyPage />} />
+              <Route path="/Notey" element={<NoteyPage />} />
+              <Route path="/Notey/Privacy" element={<NoteyPrivacyPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/sources" element={<SourcesPage />} />
               <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />

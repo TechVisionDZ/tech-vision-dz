@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108" role="img" aria-label="Notey">
+  <defs>
+    <linearGradient id="notey-tile" x1="12" y1="6" x2="98" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD65C"/>
+      <stop offset="0.45" stop-color="#FFA132"/>
+      <stop offset="0.82" stop-color="#F2691C"/>
+      <stop offset="1" stop-color="#E2491C"/>
+    </linearGradient>
+    <linearGradient id="notey-page" x1="33" y1="31" x2="76" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFDF8"/>
+      <stop offset="0.6" stop-color="#FBEFDD"/>
+      <stop offset="1" stop-color="#F4DFC6"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(7.56 7.56) scale(0.86)">
+    <path d="M24,4 H84 A20,20 0 0 1 104,24 V84 A20,20 0 0 1 84,104 H24 A20,20 0 0 1 4,84 V24 A20,20 0 0 1 24,4 Z" fill="url(#notey-tile)"/>
+    <path d="M43,33 H67 L78,44 V70 A8,8 0 0 1 70,78 H43 A8,8 0 0 1 35,70 V41 A8,8 0 0 1 43,33 Z" fill="#7A2E0C" fill-opacity="0.18"/>
+    <path d="M42,31 H67 L78,42 V69 A9,9 0 0 1 69,78 H42 A9,9 0 0 1 33,69 V40 A9,9 0 0 1 42,31 Z" fill="url(#notey-page)"/>
+    <path d="M67,32 L77,42 H71 A4,4 0 0 1 67,38 Z" fill="#C98A4B" fill-opacity="0.2"/>
+    <path d="M67,31 L77,41 H72 A5,5 0 0 1 67,36 Z" fill="#FFFFFF"/>
+    <path d="M46,68 V45 L63,68 V45" fill="none" stroke="#A9713C" stroke-opacity="0.15" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M46,68 V45 L63,68 V45" fill="none" stroke="#FFFFFF" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
