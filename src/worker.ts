@@ -61,6 +61,8 @@ const EXACT_APP_PATHS = new Set([
   '/Noor/Privacy',
   '/noor',
   '/noor/privacy',
+  '/Notey',
+  '/Notey/Privacy',
   '/privacy',
   '/privacy-policy',
   '/terms',
@@ -99,6 +101,7 @@ const APP_PATH_PREFIXES = [
   '/app/',
   '/Noor/',
   '/noor/',
+  '/Notey/',
 ]
 
 function normalizePath(pathname: string): string {

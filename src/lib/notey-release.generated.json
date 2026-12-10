@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "versionCode": 8,
+  "releaseTag": "v2.0.0",
+  "releaseName": "Notey 2.0.0 — Sunlit Paper",
+  "apkAssetName": "Notey-v2.0.0-release.apk",
+  "apkSizeBytes": 47167645,
+  "apkSizeLabel": "~47.2 MB",
+  "sha256": "C971521093DEA1B6F309BC6CC9482224DEE8E02606CA3B0BE13D526A9EF40F14",
+  "downloadUrl": "https://github.com/TechVisionDZ/notey/releases/download/v2.0.0/Notey-v2.0.0-release.apk",
+  "releaseUrl": "https://github.com/TechVisionDZ/notey/releases/tag/v2.0.0",
+  "publishedAt": "2026-12-10T17:42:57Z"
+}

@@ -98,6 +98,15 @@ export function NoorIcon(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+export function NoteyIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="3" width="14" height="18" rx="3" />
+      <path d="M9.5 16.2V7.8l5 8.4V7.8" />
+    </Icon>
+  )
+}
+
 export function InfoIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>

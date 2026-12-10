@@ -111,6 +111,10 @@ const STATIC_ROUTES = [
   // capitalised and mirror src/lib/noor-routes.ts; do not normalise them.
   { path: '/Noor', changefreq: 'monthly', priority: '0.6' },
   { path: '/Noor/Privacy', changefreq: 'yearly', priority: '0.3' },
+  // Notey is the newest official Android app. Capitalised paths mirror
+  // src/lib/notey-routes.ts; do not normalise them.
+  { path: '/Notey', changefreq: 'monthly', priority: '0.6' },
+  { path: '/Notey/Privacy', changefreq: 'yearly', priority: '0.3' },
   { path: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },
   { path: '/copyright-policy', changefreq: 'yearly', priority: '0.3' },
