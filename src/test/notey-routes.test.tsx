@@ -88,11 +88,20 @@ describe('App exact Notey routing', () => {
       document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toMatch(/\/Notey$/)
 
-    const download = screen.getByRole('button', {
+    const download = screen.getByRole('link', {
       name: 'تحميل Notey 2.0.0 (APK)',
     })
-    expect(download).toBeInTheDocument()
+    expect(download).toHaveAttribute('href', '/go/release/notey-android')
     expect(renderedHrefs().some((href) => href?.endsWith('.apk'))).toBe(false)
+    expect(
+      renderedHrefs().some((href) =>
+        href?.startsWith('https://github.com/TechVisionDZ/notey/releases'),
+      ),
+    ).toBe(false)
+    expect(
+      renderedHrefs().filter((href) => href === '/go/release/notey-android')
+        .length,
+    ).toBeGreaterThanOrEqual(3)
   })
 
   it('serves the Notey privacy policy at /Notey/Privacy', async () => {

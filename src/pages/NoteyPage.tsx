@@ -15,7 +15,9 @@ import { usePageMeta } from '../lib/usePageMeta'
 const APP_ICON = '/images/notey-app-icon-512.png'
 const APP_LOGO = '/images/notey-logo.svg'
 const GITHUB_REPO_URL = 'https://github.com/TechVisionDZ/notey'
-const GITHUB_RELEASES_URL = 'https://github.com/TechVisionDZ/notey/releases'
+// Every GitHub release destination goes through the shared gated release
+// route, which requires a signed-in session before redirecting.
+const RELEASE_GATE_PATH = '/go/release/notey-android'
 
 const RELEASE_DATE = noteyRelease.publishedAt.slice(0, 10)
 
@@ -51,10 +53,6 @@ export function NoteyPage() {
     } catch {
       setShaStatus('error')
     }
-  }
-
-  function handleDownload() {
-    window.location.assign(noteyRelease.releaseAssetUrl)
   }
 
   usePageMeta({
@@ -120,13 +118,9 @@ export function NoteyPage() {
               <p className="notey-hero__subtitle">{copy.heroSubtitle}</p>
 
               <div className="notey-hero__actions">
-                <button
-                  type="button"
-                  className="button button--primary button--lg"
-                  onClick={handleDownload}
-                >
+                <ButtonLink variant="primary" size="lg" to={RELEASE_GATE_PATH}>
                   {fillVersion(copy.downloadCta)}
-                </button>
+                </ButtonLink>
                 <ButtonLink variant="secondary" size="lg" to={NOTEY_PRIVACY_PATH}>
                   {copy.privacyCta}
                 </ButtonLink>
@@ -370,20 +364,10 @@ export function NoteyPage() {
                 </div>
               </dl>
               <div className="notey-download__actions">
-                <button
-                  type="button"
-                  className="button button--primary button--lg"
-                  onClick={handleDownload}
-                >
+                <ButtonLink variant="primary" size="lg" to={RELEASE_GATE_PATH}>
                   {fillVersion(copy.download.primaryLabel)}
-                </button>
-                <ButtonLink
-                  variant="secondary"
-                  size="lg"
-                  to={noteyRelease.releaseUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                </ButtonLink>
+                <ButtonLink variant="secondary" size="lg" to={RELEASE_GATE_PATH}>
                   {copy.download.releaseLabel}
                 </ButtonLink>
               </div>
@@ -484,12 +468,7 @@ export function NoteyPage() {
                 <p>{copy.links.items[0].note}</p>
               </li>
               <li className="notey-links__item">
-                <a
-                  className="notey-links__link"
-                  href={GITHUB_RELEASES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <a className="notey-links__link" href={RELEASE_GATE_PATH}>
                   {copy.links.items[1].label}
                 </a>
                 <p>{copy.links.items[1].note}</p>
