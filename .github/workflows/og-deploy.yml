@@ -11,10 +11,12 @@
 # workflow is the regeneration trigger.
 #
 # Triggers:
-#   1. workflow_dispatch      — manual regeneration
-#   2. schedule               — safety net every 45 minutes (catches articles
+#   1. push                   — every push to main (the normal path: merged
+#                               article and site changes rebuild and deploy)
+#   2. workflow_dispatch      — manual regeneration
+#   3. schedule               — safety net every 45 minutes (catches articles
 #                               published without a dispatch/webhook event)
-#   3. repository_dispatch    — event_type: article-updated (reserved for the
+#   4. repository_dispatch    — event_type: article-updated (reserved for the
 #                               Supabase → GitHub trigger).
 #
 # Remaining wiring (NOT done on purpose, requires a secret token + backend):
@@ -42,6 +44,8 @@
 name: Regenerate SEO & Deploy
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     # Every 45 minutes — a periodic safety net for articles published without
