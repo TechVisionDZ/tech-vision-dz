@@ -5,6 +5,7 @@ import { usePageMeta } from '../../lib/usePageMeta'
 const adminNav = [
   { label: 'لوحة التحكم', to: '/admin' },
   { label: 'المقالات', to: '/admin/articles' },
+  { label: 'الاستطلاعات', to: '/admin/polls' },
   { label: 'التصنيفات', to: '/admin/categories' },
   { label: 'الكتّاب', to: '/admin/authors' },
   { label: 'الوسوم', to: '/admin/tags' },

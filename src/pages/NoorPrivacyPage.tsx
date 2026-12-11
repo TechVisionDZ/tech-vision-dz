@@ -4,8 +4,34 @@ import { noorRelease } from '../lib/noor-release'
 import { NOOR_HOME_PATH, NOOR_PRIVACY_PATH } from '../lib/noor-routes'
 import { breadcrumbSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
+import { PolicySectionList } from '../components/PolicySectionList'
+import { noorPrivacyFr, noorPrivacyRu } from '../lib/app-privacy-translations'
 
-type Language = 'ar' | 'en'
+type Language = 'ar' | 'en' | 'fr' | 'ru'
+
+const LANGUAGE_LABEL: Record<Language, string> = {
+  ar: 'العربية',
+  en: 'English',
+  fr: 'Français',
+  ru: 'Русский',
+}
+
+const HEADING: Record<Language, string> = {
+  ar: 'سياسة خصوصية NOOR',
+  en: 'NOOR Privacy Policy',
+  fr: 'Politique de confidentialité de NOOR',
+  ru: 'Политика конфиденциальности NOOR',
+}
+
+const META_TITLE: Record<Language, string> = {
+  ar: 'سياسة خصوصية NOOR',
+  en: 'NOOR Privacy Policy',
+  fr: 'Confidentialité de NOOR',
+  ru: 'Конфиденциальность NOOR',
+}
+
+const EFFECTIVE_DATE_FR = '7 décembre 2026'
+const EFFECTIVE_DATE_RU = '7 декабря 2026'
 
 const CONTACT_EMAIL = 'noor@techvisiondz.com'
 const EFFECTIVE_DATE_AR = '7 ديسمبر 2026'
@@ -793,6 +819,15 @@ export function NoorPrivacyPage() {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const previousLanguage = useRef<Language>(language)
   const isArabic = language === 'ar'
+  const isRtl = isArabic
+  const languageSections =
+    language === 'fr' ? noorPrivacyFr : language === 'ru' ? noorPrivacyRu : null
+  const tocSections = languageSections
+    ? languageSections.map((section) => ({ id: section.id, label: section.title }))
+    : SECTIONS.map((section) => ({
+        id: section.id,
+        label: isArabic ? section.ar : section.en,
+      }))
 
   useEffect(() => {
     if (previousLanguage.current === language) {
@@ -803,10 +838,8 @@ export function NoorPrivacyPage() {
   }, [language])
 
   usePageMeta({
-    title: isArabic ? 'سياسة خصوصية NOOR' : 'NOOR Privacy Policy',
-    description: isArabic
-      ? `سياسة خصوصية تطبيق NOOR لأندرويد (الإصدار ${noorRelease.version}، رقم النسخة ${noorRelease.versionCode}): البيانات المحلية، والموقع الجغرافي، ومواقيت الصلاة، والتلاوة، والقبلة، والإشعارات، والنسخ الاحتياطي، وحذف البيانات.`
-      : `NOOR Android app privacy policy (version ${noorRelease.version}, version code ${noorRelease.versionCode}): local data, location, prayer times, audio streaming, Qibla, notifications, backup, and data deletion.`,
+    title: META_TITLE[language],
+    description: `NOOR Android app privacy policy (version ${noorRelease.version}, version code ${noorRelease.versionCode}): local data, location, prayer times, audio streaming, Qibla, notifications, backup, and data deletion.`,
     canonicalPath: NOOR_PRIVACY_PATH,
     ogImage: '/images/noor-app-icon-512.png',
     ogType: 'website',
@@ -816,10 +849,7 @@ export function NoorPrivacyPage() {
       breadcrumbSchema([
         { name: isArabic ? 'الرئيسية' : 'Home', path: '/' },
         { name: 'NOOR', path: '/Noor' },
-        {
-          name: isArabic ? 'سياسة الخصوصية' : 'Privacy Policy',
-          path: NOOR_PRIVACY_PATH,
-        },
+        { name: HEADING[language], path: NOOR_PRIVACY_PATH },
       ]),
     ],
   })
@@ -830,7 +860,7 @@ export function NoorPrivacyPage() {
         <article
           className="static-page app-policy noor-policy"
           lang={language}
-          dir={isArabic ? 'rtl' : 'ltr'}
+          dir={isRtl ? 'rtl' : 'ltr'}
         >
           <nav
             className="app-policy__switch"
@@ -840,55 +870,71 @@ export function NoorPrivacyPage() {
                 : 'Choose privacy policy language'
             }
           >
-            <button
-              type="button"
-              className="app-policy__lang-button"
-              lang="ar"
-              aria-pressed={isArabic}
-              onClick={() => setLanguage('ar')}
-            >
-              العربية
-            </button>
-            <button
-              type="button"
-              className="app-policy__lang-button"
-              lang="en"
-              aria-pressed={!isArabic}
-              onClick={() => setLanguage('en')}
-            >
-              English
-            </button>
+            {(Object.keys(LANGUAGE_LABEL) as Language[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                className="app-policy__lang-button"
+                lang={code}
+                aria-pressed={language === code}
+                onClick={() => setLanguage(code)}
+              >
+                {LANGUAGE_LABEL[code]}
+              </button>
+            ))}
           </nav>
 
           <h1 ref={headingRef} tabIndex={-1}>
-            {isArabic ? 'سياسة خصوصية NOOR' : 'NOOR Privacy Policy'}
+            {HEADING[language]}
           </h1>
           <p className="app-policy__version">
-            {isArabic
+            {language === 'ar'
               ? `تنطبق على تطبيق NOOR لأندرويد، الإصدار ${noorRelease.version} (${noorRelease.versionCode})، الحد الأدنى ${noorRelease.minAndroid} / API ${noorRelease.minSdk}. تاريخ النفاذ: ${EFFECTIVE_DATE_AR}.`
-              : `Applies to the NOOR Android app, version ${noorRelease.version} (${noorRelease.versionCode}), minimum ${noorRelease.minAndroid} / API ${noorRelease.minSdk}. Effective date: ${EFFECTIVE_DATE_EN}.`}
+              : language === 'en'
+                ? `Applies to the NOOR Android app, version ${noorRelease.version} (${noorRelease.versionCode}), minimum ${noorRelease.minAndroid} / API ${noorRelease.minSdk}. Effective date: ${EFFECTIVE_DATE_EN}.`
+                : language === 'fr'
+                  ? `S’applique à l’application Android NOOR, version ${noorRelease.version} (code ${noorRelease.versionCode}), minimum ${noorRelease.minAndroid} / API ${noorRelease.minSdk}. Date d’entrée en vigueur : ${EFFECTIVE_DATE_FR}.`
+                  : `Относится к приложению NOOR для Android, версия ${noorRelease.version} (код ${noorRelease.versionCode}), минимум ${noorRelease.minAndroid} / API ${noorRelease.minSdk}. Дата вступления в силу: ${EFFECTIVE_DATE_RU}.`}
           </p>
 
           <nav
             className="app-policy__toc"
-            aria-label={isArabic ? 'محتويات السياسة' : 'Policy contents'}
+            aria-label={
+              language === 'ar'
+                ? 'محتويات السياسة'
+                : language === 'en'
+                  ? 'Policy contents'
+                  : language === 'fr'
+                    ? 'Sommaire de la politique'
+                    : 'Содержание политики'
+            }
           >
             <h2 className="app-policy__toc-title">
-              {isArabic ? 'المحتويات' : 'Contents'}
+              {language === 'ar'
+                ? 'المحتويات'
+                : language === 'en'
+                  ? 'Contents'
+                  : language === 'fr'
+                    ? 'Sommaire'
+                    : 'Содержание'}
             </h2>
             <ol>
-              {SECTIONS.map((section) => (
+              {tocSections.map((section) => (
                 <li key={section.id}>
-                  <a href={`#${section.id}`}>
-                    {isArabic ? section.ar : section.en}
-                  </a>
+                  <a href={`#${section.id}`}>{section.label}</a>
                 </li>
               ))}
             </ol>
           </nav>
 
           <div className="static-page__body app-policy__body">
-            {isArabic ? <NoorPolicyAr /> : <NoorPolicyEn />}
+            {language === 'ar' ? (
+              <NoorPolicyAr />
+            ) : language === 'en' ? (
+              <NoorPolicyEn />
+            ) : (
+              <PolicySectionList sections={languageSections ?? noorPrivacyFr} />
+            )}
           </div>
         </article>
       </Container>

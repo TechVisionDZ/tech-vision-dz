@@ -10,7 +10,8 @@ import { PAGE_SIZE } from '../lib/pagination'
 import type { Article, Category } from '../types'
 import {
   getFeaturedArticles,
-  getPublishedArticlesPage,
+  getHomepageArticlesPage,
+  getPinnedArticles,
   getPublishedCategories,
   isValidEmail,
   markNewsletterAttempt,
@@ -27,6 +28,7 @@ import { resolveLanguage } from '../lib/locale'
 import { useSite } from '../lib/site'
 import { webSiteSchema, organizationSchema } from '../lib/seo'
 import { absoluteUrl } from '../lib/origin'
+import { PollWidget } from '../components/PollWidget'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -109,6 +111,7 @@ export function HomePage() {
   )
   const [articles, setArticles] = useState<Article[]>([])
   const [featuredArticles, setFeaturedArticles] = useState<Article[]>([])
+  const [pinnedArticles, setPinnedArticles] = useState<Article[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [totalPages, setTotalPages] = useState(1)
   const { page, setPage } = usePagedList()
@@ -161,17 +164,20 @@ export function HomePage() {
     let active = true
     async function load() {
       try {
-        const [categoryRows, featuredRows] = await Promise.all([
+        const [categoryRows, featuredRows, pinnedRows] = await Promise.all([
           getPublishedCategories(lang),
           getFeaturedArticles(lang),
+          getPinnedArticles(lang),
         ])
         if (!active) return
         setCategories(categoryRows.map(mapPublicCategory))
         setFeaturedArticles(featuredRows.map(mapPublicArticle))
+        setPinnedArticles(pinnedRows.map(mapPublicArticle))
       } catch {
         if (!active) return
         setCategories([])
         setFeaturedArticles([])
+        setPinnedArticles([])
       } finally {
         if (active) setLoadedFeaturedLanguage(lang)
       }
@@ -184,7 +190,7 @@ export function HomePage() {
     let active = true
     async function load() {
       try {
-        const { items, total } = await getPublishedArticlesPage(lang, page, PAGE_SIZE)
+        const { items, total } = await getHomepageArticlesPage(lang, page, PAGE_SIZE)
         if (!active) return
         const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
         if (page > pages) {
@@ -259,10 +265,15 @@ export function HomePage() {
     )
   }
 
-  const hero = featuredArticles[0] ?? articles[0]
-  const picks = featuredArticles.filter((article) => article.slug !== hero?.slug)
+  const pinnedSlugs = new Set(pinnedArticles.map((article) => article.slug))
+  const featuredPool = featuredArticles.filter(
+    (article) => !pinnedSlugs.has(article.slug),
+  )
+  const articlePool = articles.filter((article) => !pinnedSlugs.has(article.slug))
+  const hero = featuredPool[0] ?? articlePool[0]
+  const picks = featuredPool.filter((article) => article.slug !== hero?.slug)
   const pickSlugs = new Set(picks.map((article) => article.slug))
-  const latestPool = articles.filter(
+  const latestPool = articlePool.filter(
     (article) => article.slug !== hero?.slug && !pickSlugs.has(article.slug),
   )
   const railCount = Math.min(4, Math.floor(latestPool.length / 2))
@@ -307,6 +318,41 @@ export function HomePage() {
           ) : (
             <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
           )}
+        </Container>
+      </section>
+
+      {pinnedArticles.length > 0 && (
+        <section className="page-section pinned-section" aria-label="مقالات مثبتة">
+          <Container>
+            <SectionHeading
+              title="مقالات مثبتة"
+              description="مختارات مثبتة من فريق التحرير"
+            />
+            <div className="pinned-grid">
+              {pinnedArticles.map((article, index) => (
+                <div
+                  key={article.slug}
+                  className={`pinned-grid__item pinned-grid__item--${index === 0 ? 'lead' : 'card'}`}
+                >
+                  <span className="pinned-grid__badge">
+                    <span aria-hidden="true">📌</span> مثبت
+                  </span>
+                  <ArticleCard
+                    article={article}
+                    variant={index === 0 ? 'standard-wide' : 'default'}
+                  />
+                </div>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
+
+      <section className="home-poll-section" aria-label="استطلاع الرأي">
+        <Container>
+          <div className="home-poll-section__rail">
+            <PollWidget language={lang} />
+          </div>
         </Container>
       </section>
 

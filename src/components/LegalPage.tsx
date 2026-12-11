@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Container } from './Container'
-import { legalPath, type LegalLanguage } from '../lib/legal'
+import {
+  LEGAL_LANGUAGES,
+  legalPath,
+  type LegalLanguage,
+} from '../lib/legal'
 
 export interface LegalSection {
   id: string
@@ -46,8 +50,8 @@ export function LegalPage({
   relatedLinks,
   sections,
 }: LegalPageProps) {
-  const isEnglish = language === 'en'
-  const direction = isEnglish ? 'ltr' : 'rtl'
+  const direction =
+    LEGAL_LANGUAGES.find((option) => option.code === language)?.dir ?? 'rtl'
 
   return (
     <div className="page-section">
@@ -75,44 +79,29 @@ export function LegalPage({
                   <p className="legal-page__eyebrow">{eyebrow}</p>
                   <nav
                     className="language-switcher legal-page__lang"
-                    aria-label={isEnglish ? 'Choose language' : 'اختر اللغة'}
+                    aria-label={language === 'ar' ? 'اختر اللغة' : 'Choose language'}
                   >
-                    {isEnglish ? (
-                      <>
-                        <Link
-                          className="language-switcher__item"
-                          to={legalPath(basePath, 'ar')}
-                          lang="ar"
-                          hrefLang="ar"
-                        >
-                          العربية
-                        </Link>
+                    {LEGAL_LANGUAGES.map((option) =>
+                      option.code === language ? (
                         <span
+                          key={option.code}
                           className="language-switcher__item is-current"
                           aria-current="page"
-                          lang="en"
+                          lang={option.code}
                         >
-                          English
+                          {option.label}
                         </span>
-                      </>
-                    ) : (
-                      <>
-                        <span
-                          className="language-switcher__item is-current"
-                          aria-current="page"
-                          lang="ar"
-                        >
-                          العربية
-                        </span>
+                      ) : (
                         <Link
+                          key={option.code}
                           className="language-switcher__item"
-                          to={legalPath(basePath, 'en')}
-                          lang="en"
-                          hrefLang="en"
+                          to={legalPath(basePath, option.code)}
+                          lang={option.code}
+                          hrefLang={option.code}
                         >
-                          English
+                          {option.label}
                         </Link>
-                      </>
+                      ),
                     )}
                   </nav>
                 </div>

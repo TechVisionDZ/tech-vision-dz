@@ -3,8 +3,45 @@ import { Container } from '../components/Container'
 import { appRelease } from '../lib/app-release'
 import { breadcrumbSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
+import { PolicySectionList } from '../components/PolicySectionList'
+import { appPrivacyFr, appPrivacyRu } from '../lib/app-privacy-translations'
 
-type Language = 'ar' | 'en'
+type Language = 'ar' | 'en' | 'fr' | 'ru'
+
+const LANGUAGE_LABEL: Record<Language, string> = {
+  ar: 'العربية',
+  en: 'English',
+  fr: 'Français',
+  ru: 'Русский',
+}
+
+const HEADING: Record<Language, string> = {
+  ar: 'سياسة خصوصية تطبيق TECH VISION DZ',
+  en: 'TECH VISION DZ App Privacy Policy',
+  fr: 'Politique de confidentialité de l’application TECH VISION DZ',
+  ru: 'Политика конфиденциальности приложения TECH VISION DZ',
+}
+
+const META_TITLE: Record<Language, string> = {
+  ar: 'سياسة خصوصية التطبيق',
+  en: 'App Privacy Policy',
+  fr: 'Confidentialité de l’application',
+  ru: 'Конфиденциальность приложения',
+}
+
+const TOC_LABEL: Record<Language, string> = {
+  ar: 'محتويات السياسة',
+  en: 'Policy contents',
+  fr: 'Sommaire de la politique',
+  ru: 'Содержание политики',
+}
+
+const CONTENTS_LABEL: Record<Language, string> = {
+  ar: 'المحتويات',
+  en: 'Contents',
+  fr: 'Sommaire',
+  ru: 'Содержание',
+}
 
 const APP_PRIVACY_PATH = '/app/privacy'
 const CONTACT_EMAIL = 'privacy@techvisiondz.com'
@@ -556,6 +593,15 @@ export function AppPrivacyPage() {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const previousLanguage = useRef<Language>(language)
   const isArabic = language === 'ar'
+  const isRtl = isArabic
+  const languageSections =
+    language === 'fr' ? appPrivacyFr : language === 'ru' ? appPrivacyRu : null
+  const tocSections = languageSections
+    ? languageSections.map((section) => ({ id: section.id, label: section.title }))
+    : SECTIONS.map((section) => ({
+        id: section.id,
+        label: isArabic ? section.ar : section.en,
+      }))
 
   useEffect(() => {
     if (previousLanguage.current === language) {
@@ -566,10 +612,8 @@ export function AppPrivacyPage() {
   }, [language])
 
   usePageMeta({
-    title: isArabic ? 'سياسة خصوصية التطبيق' : 'App Privacy Policy',
-    description: isArabic
-      ? `سياسة خصوصية تطبيق TECH VISION DZ لأندرويد (${appRelease.version}، رقم النسخة ${appRelease.versionCode}): البيانات المحلية، والمصادقة عبر Supabase، والأذونات، والإشعارات، والتحديثات اليدوية، وحذف البيانات.`
-      : `TECH VISION DZ Android app privacy policy (${appRelease.version}, version code ${appRelease.versionCode}): local data, Supabase authentication, permissions, notifications, manual updates, and data deletion.`,
+    title: META_TITLE[language],
+    description: `TECH VISION DZ Android app privacy policy (${appRelease.version}, version code ${appRelease.versionCode}): local data, Supabase authentication, permissions, notifications, manual updates, and data deletion.`,
     canonicalPath: APP_PRIVACY_PATH,
     ogType: 'website',
     twitterCard: 'summary',
@@ -578,10 +622,7 @@ export function AppPrivacyPage() {
       breadcrumbSchema([
         { name: isArabic ? 'الرئيسية' : 'Home', path: '/' },
         { name: isArabic ? 'التطبيق' : 'App', path: '/app' },
-        {
-          name: isArabic ? 'سياسة الخصوصية' : 'Privacy Policy',
-          path: APP_PRIVACY_PATH,
-        },
+        { name: HEADING[language], path: APP_PRIVACY_PATH },
       ]),
     ],
   })
@@ -592,7 +633,7 @@ export function AppPrivacyPage() {
         <article
           className="static-page app-policy"
           lang={language}
-          dir={isArabic ? 'rtl' : 'ltr'}
+          dir={isRtl ? 'rtl' : 'ltr'}
         >
           <nav
             className="app-policy__switch"
@@ -602,30 +643,22 @@ export function AppPrivacyPage() {
                 : 'Choose privacy policy language'
             }
           >
-            <button
-              type="button"
-              className="app-policy__lang-button"
-              lang="ar"
-              aria-pressed={isArabic}
-              onClick={() => setLanguage('ar')}
-            >
-              العربية
-            </button>
-            <button
-              type="button"
-              className="app-policy__lang-button"
-              lang="en"
-              aria-pressed={!isArabic}
-              onClick={() => setLanguage('en')}
-            >
-              English
-            </button>
+            {(Object.keys(LANGUAGE_LABEL) as Language[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                className="app-policy__lang-button"
+                lang={code}
+                aria-pressed={language === code}
+                onClick={() => setLanguage(code)}
+              >
+                {LANGUAGE_LABEL[code]}
+              </button>
+            ))}
           </nav>
 
           <h1 ref={headingRef} tabIndex={-1}>
-            {isArabic
-              ? 'سياسة خصوصية تطبيق TECH VISION DZ'
-              : 'TECH VISION DZ App Privacy Policy'}
+            {HEADING[language]}
           </h1>
           <p className="app-policy__version">
             {isArabic
@@ -633,26 +666,25 @@ export function AppPrivacyPage() {
               : `Applies to the TECH VISION DZ Android app, version ${appRelease.version} (${appRelease.versionCode}), minimum ${appRelease.minAndroid} / API ${appRelease.minSdk}.`}
           </p>
 
-          <nav
-            className="app-policy__toc"
-            aria-label={isArabic ? 'محتويات السياسة' : 'Policy contents'}
-          >
-            <h2 className="app-policy__toc-title">
-              {isArabic ? 'المحتويات' : 'Contents'}
-            </h2>
+          <nav className="app-policy__toc" aria-label={TOC_LABEL[language]}>
+            <h2 className="app-policy__toc-title">{CONTENTS_LABEL[language]}</h2>
             <ol>
-              {SECTIONS.map((section) => (
+              {tocSections.map((section) => (
                 <li key={section.id}>
-                  <a href={`#${section.id}`}>
-                    {isArabic ? section.ar : section.en}
-                  </a>
+                  <a href={`#${section.id}`}>{section.label}</a>
                 </li>
               ))}
             </ol>
           </nav>
 
           <div className="static-page__body app-policy__body">
-            {isArabic ? <AppPolicyAr /> : <AppPolicyEn />}
+            {language === 'ar' ? (
+              <AppPolicyAr />
+            ) : language === 'en' ? (
+              <AppPolicyEn />
+            ) : (
+              <PolicySectionList sections={languageSections ?? appPrivacyFr} />
+            )}
           </div>
         </article>
       </Container>

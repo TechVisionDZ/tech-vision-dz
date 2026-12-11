@@ -105,6 +105,9 @@ const AdminArticleEditorPage = lazy(() =>
 const AdminCategoriesPage = lazy(() =>
   import('./admin/pages/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage })),
 )
+const AdminPollsPage = lazy(() =>
+  import('./admin/pages/AdminPollsPage').then((m) => ({ default: m.AdminPollsPage })),
+)
 const AdminAuthorsPage = lazy(() =>
   import('./admin/pages/AdminAuthorsPage').then((m) => ({ default: m.AdminAuthorsPage })),
 )
@@ -255,6 +258,7 @@ function App() {
                 <Route path="articles/new" element={<AdminArticleEditorPage />} />
                 <Route path="articles/:id" element={<AdminArticleEditorPage />} />
                 <Route path="categories" element={<AdminCategoriesPage />} />
+                <Route path="polls" element={<AdminPollsPage />} />
                 <Route path="authors" element={<AdminAuthorsPage />} />
                 <Route path="tags" element={<AdminTagsPage />} />
                 <Route path="media" element={<AdminMediaPage />} />

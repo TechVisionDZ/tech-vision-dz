@@ -55,6 +55,8 @@ export function mapPublicArticle(article: PublicArticle): Article {
     tagLinks: article.tags.map((tag) => ({ slug: tag.slug, label: tag.label })),
     readingTimeMinutes: normalizeReadingTimeMinutes(article.readingTimeMinutes),
     featured: article.featured,
+    pinned: article.pinned,
+    pinPriority: article.pinPriority,
     content,
     video: article.video
       ? article.video.kind === 'embed'

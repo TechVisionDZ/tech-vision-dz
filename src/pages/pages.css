@@ -5463,3 +5463,356 @@ a.article__tag:hover {
   }
 }
 
+
+/* ---- Pinned articles (migration 0087) ----------------------------------- */
+.pinned-section {
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 60%),
+    var(--color-surface);
+}
+
+.pinned-grid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 62rem) {
+  .pinned-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pinned-grid__item--lead {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+
+.pinned-grid__item {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.pinned-grid__badge {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  border: 1px solid var(--color-border);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* ---- Homepage poll widget (migration 0088) ------------------------------ */
+.home-poll-section {
+  padding-block: var(--space-4);
+}
+
+.home-poll-section__rail {
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 62rem) {
+  .home-poll-section__rail {
+    justify-content: flex-end;
+  }
+}
+
+.poll-widget {
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  border-radius: var(--radius-lg);
+  padding: 1px;
+  background:
+    linear-gradient(145deg,
+      color-mix(in srgb, var(--color-accent) 40%, transparent),
+      color-mix(in srgb, var(--color-surface) 30%, transparent) 45%,
+      color-mix(in srgb, var(--color-accent) 22%, transparent));
+  box-shadow: 0 18px 45px -22px color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+
+.poll-widget__inner {
+  border-radius: calc(var(--radius-lg) - 1px);
+  padding: var(--space-4);
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent 55%),
+    color-mix(in srgb, var(--color-surface) 86%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .poll-widget__inner {
+    background: var(--color-surface);
+  }
+}
+
+.poll-widget__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+}
+
+.poll-widget__dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.poll-widget__question {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.poll-widget__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.poll-widget__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.poll-widget__option:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+}
+
+.poll-widget__option.is-selected {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+}
+
+.poll-widget__option.is-revealed {
+  cursor: default;
+  overflow: hidden;
+}
+
+.poll-widget__option input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--color-accent);
+  flex: none;
+}
+
+.poll-widget__option-label {
+  position: relative;
+  z-index: 1;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.poll-widget__bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.poll-widget__bar span {
+  display: block;
+  block-size: 100%;
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  transition: width 0.4s ease;
+}
+
+.poll-widget__pct {
+  position: relative;
+  z-index: 1;
+  margin-inline-start: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.poll-widget__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.poll-widget__vote {
+  inline-size: 100%;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 65%, transparent);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--color-accent) 90%, #000 0%),
+    color-mix(in srgb, var(--color-accent) 70%, #000 12%));
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.poll-widget__vote:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.poll-widget__thanks {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.poll-widget__hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  opacity: 0.85;
+}
+
+.poll-widget__error {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-danger, #c0392b);
+}
+
+/* ---- Official service logos (website privacy policy only) -------------- */
+.service-grid {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 40rem) {
+  .service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.service-card__link {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-decoration: none;
+  color: inherit;
+  block-size: 100%;
+}
+
+.service-card__link:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+}
+
+.service-card__logo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0.4rem;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+
+.service-card__logo img {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+}
+
+.service-card__logo--trustpilot img,
+.service-card__logo--supabase img {
+  inline-size: 100%;
+}
+
+/* The HOSTARTS wordmark is very wide (838 × 85); give it a full-width row
+   so it stays legible instead of collapsing to a few pixels tall. */
+.service-card__link.service-card__logo--hostarts {
+  flex-wrap: wrap;
+}
+
+.service-card__logo--hostarts {
+  flex: 0 0 100%;
+  inline-size: 100%;
+  max-inline-size: 14rem;
+  block-size: 3.5rem;
+  padding: 0.6rem;
+}
+
+.service-card__logo--hostarts img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.service-card__logo--cloudflare img {
+  inline-size: 100%;
+}
+
+.service-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-inline-size: 0;
+}
+
+.service-card__name {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.service-card__role {
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.service-card__url {
+  font-size: 0.72rem;
+  color: color-mix(in srgb, var(--color-text-muted) 80%, transparent);
+  direction: ltr;
+  unicode-bidi: plaintext;
+}
+
+.sources-page__lang {
+  margin-block-end: var(--space-3);
+}
+
+.home-poll-section:not(:has(.poll-widget)) {
+  display: none;
+}

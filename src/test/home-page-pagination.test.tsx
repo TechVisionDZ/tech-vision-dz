@@ -8,18 +8,24 @@ const {
   getPageMock,
   getFeaturedMock,
   getCategoriesMock,
+  getPinnedMock,
 } = vi.hoisted(() => ({
   getPageMock: vi.fn(),
   getFeaturedMock: vi.fn(),
   getCategoriesMock: vi.fn(),
+  getPinnedMock: vi.fn(),
 }))
 
 // getPublishedArticles is deliberately absent: HomePage must page the listing
 // instead of fetching the whole corpus.
 vi.mock('../lib/supabase/queries', () => ({
   getPublishedArticlesPage: getPageMock,
+  getHomepageArticlesPage: getPageMock,
   getFeaturedArticles: getFeaturedMock,
   getPublishedCategories: getCategoriesMock,
+  getPinnedArticles: getPinnedMock,
+  getActivePoll: async () => null,
+  votePoll: async () => ({ voted: true, alreadyVoted: false, totalVotes: 0, options: [] }),
   isValidEmail: () => true,
   markNewsletterAttempt: () => {},
   newsletterCooldownRemaining: () => 0,
@@ -121,6 +127,7 @@ describe('HomePage pagination', () => {
     getPageMock.mockReset()
     getFeaturedMock.mockReset()
     getCategoriesMock.mockReset()
+    getPinnedMock.mockReset()
     getPageMock.mockImplementation(
       (_lang: string, page: number, pageSize: number) =>
         Promise.resolve({
@@ -130,6 +137,7 @@ describe('HomePage pagination', () => {
     )
     getFeaturedMock.mockResolvedValue([])
     getCategoriesMock.mockResolvedValue([])
+    getPinnedMock.mockResolvedValue([])
   })
 
   it('requests only one page of articles instead of the whole corpus', async () => {
