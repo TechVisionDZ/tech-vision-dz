@@ -5760,23 +5760,19 @@ a.article__tag:hover {
   inline-size: 100%;
 }
 
-/* The HOSTARTS wordmark is very wide (838 × 85); give it a full-width row
-   so it stays legible instead of collapsing to a few pixels tall. */
-.service-card__link.service-card__logo--hostarts {
-  flex-wrap: wrap;
+/* The HOSTARTS wordmark is very wide (838 × 85), so its logo box is wider than
+   the square marks. It stays beside the text and the card keeps its normal
+   auto height, so the wordmark never covers the content. */
+.service-card__logo.service-card__logo--hostarts {
+  inline-size: 5.5rem;
+  block-size: auto;
+  min-block-size: 2.75rem;
+  padding: 0.4rem;
 }
 
-.service-card__logo--hostarts {
-  flex: 0 0 100%;
+.service-card__logo.service-card__logo--hostarts img {
   inline-size: 100%;
-  max-inline-size: 14rem;
-  block-size: 3.5rem;
-  padding: 0.6rem;
-}
-
-.service-card__logo--hostarts img {
-  inline-size: 100%;
-  block-size: 100%;
+  block-size: auto;
   object-fit: contain;
 }
 
