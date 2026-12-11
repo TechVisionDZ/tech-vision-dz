@@ -105,7 +105,9 @@ describe('SourcesPage', () => {
       expect(new URL(source.url).protocol).toBe('https:')
     }
 
-    const links = screen.getAllByRole('link')
+    const links = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>('.sources-card__link'),
+    )
     expect(links).toHaveLength(technologySources.length)
     for (const link of links) {
       expect(link).toHaveAttribute('target', '_blank')
@@ -117,7 +119,9 @@ describe('SourcesPage', () => {
   it('uses local logos where verified and a generic fallback otherwise', () => {
     renderSourcesPage()
 
-    const sourceLinks = screen.getAllByRole('link')
+    const sourceLinks = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>('.sources-card__link'),
+    )
     for (const source of technologySources) {
       const sourceLink = sourceLinks.find((link) =>
         link.getAttribute('href') === source.url,

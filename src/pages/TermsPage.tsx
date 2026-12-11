@@ -5,6 +5,7 @@ import {
   LEGAL_LAST_UPDATED,
   legalAlternates,
   legalPath,
+  resolveLegalLanguage,
 } from '../lib/legal'
 
 const termsSectionsAr: LegalSection[] = [
@@ -672,71 +673,576 @@ const termsSectionsEn: LegalSection[] = [
   },
 ]
 
+const termsSectionsFr: LegalSection[] = [
+  {
+    id: 'terms-introduction',
+    title: 'Introduction et acceptation',
+    content: (
+      <>
+        <p>
+          Les présentes conditions régissent l’utilisation du site TECH VISION DZ
+          et précisent vos droits et responsabilités.
+        </p>
+        <p>
+          En utilisant le site, en créant un compte, en publiant un commentaire ou
+          en vous abonnant à la newsletter, vous confirmez avoir lu et accepté ces
+          conditions. Sinon, n’utilisez pas le site.
+        </p>
+        <p>« Nous » désigne TECH VISION DZ ; « vous » désigne toute personne qui utilise le site.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-scope',
+    title: 'Objet du site et services',
+    content: (
+      <>
+        <p>
+          TECH VISION DZ est une plateforme d’information sur la technologie,
+          l’intelligence artificielle, les appareils et les logiciels. Elle propose
+          des articles, la recherche, des commentaires, un chat, une newsletter et
+          un formulaire de contact.
+        </p>
+        <p>
+          Le contenu est fourni à titre informatif. Il ne constitue pas un conseil
+          juridique, financier, médical ou technique spécialisé.
+        </p>
+        <p>Les services peuvent être ajoutés, modifiés ou interrompus.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-intellectual-property',
+    title: 'Propriété intellectuelle',
+    content: (
+      <>
+        <p>
+          Le contenu original produit par TECH VISION DZ, y compris les textes,
+          analyses, designs, éléments visuels et logiciels, ainsi que le nom, le
+          logo et l’identité visuelle du site, sont protégés.
+        </p>
+        <p>
+          Les contenus de tiers restent la propriété de leurs titulaires. Ils sont
+          utilisés pour l’identification, la citation ou l’attribution permise par
+          la loi.
+        </p>
+        <p>
+          Vous conservez la propriété de vos commentaires et messages. En les
+          publiant, vous nous accordez une licence non exclusive et gratuite pour
+          les stocker et les afficher afin d’exploiter le site.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-permitted-use',
+    title: 'Utilisation autorisée',
+    content: (
+      <>
+        <p>L’utilisation personnelle et non commerciale est autorisée, notamment :</p>
+        <ul>
+          <li>consulter le site et lire son contenu ;</li>
+          <li>partager les liens des pages ;</li>
+          <li>citer de courts extraits avec mention de TECH VISION DZ et un lien vers la page ;</li>
+          <li>imprimer ou conserver une copie pour un usage personnel.</li>
+        </ul>
+        <p>Aucun droit de propriété ne vous est transféré.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-prohibited-use',
+    title: 'Utilisations interdites',
+    content: (
+      <>
+        <p>Il est notamment interdit de :</p>
+        <ul>
+          <li>copier ou republier des parties substantielles du contenu sans autorisation ;</li>
+          <li>modifier ou traduire le contenu à des fins commerciales sans autorisation ;</li>
+          <li>vendre, concéder ou distribuer le contenu, ou supprimer les mentions de droits ;</li>
+          <li>intégrer le site dans un cadre, le copier ou usurper son identité ;</li>
+          <li>utiliser des outils automatisés ou surcharger le site ;</li>
+          <li>publier des virus, contenus frauduleux, illégaux, abusifs ou diffamatoires ;</li>
+          <li>usurper l’identité d’une personne ou d’une organisation ;</li>
+          <li>tenter un accès non autorisé aux systèmes, comptes ou données.</li>
+        </ul>
+        <p>Nous pouvons suspendre l’accès en cas de violation.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-user-responsibilities',
+    title: 'Responsabilités de l’utilisateur',
+    content: (
+      <>
+        <ul>
+          <li>Fournir des informations exactes et à jour.</li>
+          <li>Garder vos identifiants confidentiels et signaler tout usage non autorisé.</li>
+          <li>Assumer la responsabilité de l’activité de votre compte.</li>
+          <li>Ne publier que des contenus licites et respectueux des droits de tiers.</li>
+          <li>Respecter les autres utilisateurs et éviter les données personnelles sensibles.</li>
+          <li>Respecter les lois applicables et les droits des tiers.</li>
+        </ul>
+        <p>
+          Nous pouvons retirer les contenus contraires à ces conditions ou à la
+          loi, ou en restreindre l’accès, dans les limites permises. Si vous
+          agissez pour une organisation, vous confirmez être autorisé à l’engager.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-third-parties',
+    title: 'Sites et services tiers',
+    content: (
+      <>
+        <p>
+          Le site peut contenir des liens externes, des contenus intégrés, des
+          publicités et des liens d’affiliation.
+        </p>
+        <p>
+          Nous ne contrôlons pas ces services et ne garantissons ni leur contenu
+          ni leur disponibilité. Leur présence n’implique aucun cautionnement.
+          Leur utilisation est soumise à leurs propres conditions.
+        </p>
+        <p>Signalez-nous tout lien rompu ou contenu inapproprié.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-disclaimer',
+    title: 'Exclusion et limitation de responsabilité',
+    content: (
+      <>
+        <p>
+          Le site et son contenu sont fournis « en l’état » et « selon
+          disponibilité », dans les limites permises par la loi. Nous ne
+          garantissons pas que le contenu soit complet, exact ou à jour.
+        </p>
+        <p>
+          Dans les limites permises par la loi, nous ne sommes pas responsables
+          des dommages directs ou indirects liés à l’utilisation du site, à son
+          indisponibilité ou à un service tiers.
+        </p>
+        <p>
+          Rien ici n’exclut une responsabilité qui ne peut l’être légalement, y
+          compris les droits impératifs des consommateurs.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-availability',
+    title: 'Disponibilité et modification du service',
+    content: (
+      <>
+        <p>
+          Nous visons une disponibilité continue, sans garantir un accès sans
+          erreur ni interruption. La maintenance, les mises à jour de sécurité ou
+          les défaillances de prestataires peuvent affecter le service.
+        </p>
+        <p>
+          Nous pouvons modifier, suspendre ou arrêter le site ou certaines
+          fonctionnalités, ou retirer du contenu, pour des raisons techniques,
+          éditoriales ou légales, et informer les utilisateurs des changements
+          importants lorsque cela est possible.
+        </p>
+        <p>
+          Sous réserve des droits impératifs prévus par la loi, nous ne sommes
+          pas responsables d’une perte résultant d’une modification, d’une
+          suspension ou d’un arrêt du service.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-changes',
+    title: 'Modifications des conditions',
+    content: (
+      <>
+        <p>
+          Ces conditions peuvent être mises à jour. La nouvelle version est
+          publiée sur cette page avec la date de mise à jour.
+        </p>
+        <p>
+          Les changements prennent effet à la publication. L’utilisation continue
+          vaut acceptation. En cas de désaccord, cessez d’utiliser le site. Nous
+          vous invitons à consulter cette page régulièrement.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-law',
+    title: 'Droit applicable et compétence',
+    content: (
+      <>
+        <p>
+          Dans les limites permises par la loi, ces conditions sont régies par le
+          droit de la République algérienne démocratique et populaire.
+        </p>
+        <p>
+          Les tribunaux compétents en Algérie connaissent des litiges, sauf règle
+          impérative contraire, notamment en matière de consommation.
+        </p>
+        <p>
+          Si une clause est invalide ou inapplicable, les autres restent en
+          vigueur. Notre retard à appliquer une clause ne vaut pas renonciation.
+          Ces conditions, avec les politiques de confidentialité et de droits
+          d’auteur, forment l’accord complet.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-contact',
+    title: 'Contact',
+    content: (
+      <>
+        <p>Pour toute question sur ces conditions :</p>
+        <p>
+          <a href="mailto:contact@techvisiondz.com">contact@techvisiondz.com</a>
+        </p>
+        <p>Vous pouvez aussi utiliser le formulaire de la page Contact.</p>
+      </>
+    ),
+  },
+]
+
+const termsSectionsRu: LegalSection[] = [
+  {
+    id: 'terms-introduction',
+    title: 'Введение и принятие',
+    content: (
+      <>
+        <p>
+          Эти условия регулируют использование сайта TECH VISION DZ и
+          определяют ваши права и обязанности.
+        </p>
+        <p>
+          Используя сайт, создавая аккаунт, публикуя комментарий или подписываясь
+          на рассылку, вы подтверждаете, что прочитали и приняли эти условия.
+          Если вы не согласны, не используйте сайт.
+        </p>
+        <p>«Мы» — TECH VISION DZ; «вы» — любой посетитель сайта.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-scope',
+    title: 'Назначение сайта и услуги',
+    content: (
+      <>
+        <p>
+          TECH VISION DZ — информационная платформа о технологиях, искусственном
+          интеллекте, устройствах и программном обеспечении. Сайт публикует
+          статьи и предлагает поиск, комментарии, чат, рассылку и форму связи.
+        </p>
+        <p>
+          Материалы носят информационный характер и не являются юридической,
+          финансовой, медицинской или узкоспециальной технической консультацией.
+        </p>
+        <p>Услуги могут добавляться, изменяться или прекращаться.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-intellectual-property',
+    title: 'Интеллектуальная собственность',
+    content: (
+      <>
+        <p>
+          Оригинальный контент TECH VISION DZ, включая тексты, аналитику, дизайн,
+          визуальные элементы и программное обеспечение, а также название, логотип
+          и визуальную идентичность сайта, защищены.
+        </p>
+        <p>
+          Права на контент третьих лиц принадлежат их владельцам. Он используется
+          для идентификации, цитирования или указания источника в пределах закона.
+        </p>
+        <p>
+          Вы сохраняете права на свои комментарии и сообщения. Публикуя их, вы
+          предоставляете нам неисключительную безвозмездную лицензию на хранение
+          и показ в целях работы сайта.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-permitted-use',
+    title: 'Разрешённое использование',
+    content: (
+      <>
+        <p>Разрешено личное некоммерческое использование, в том числе:</p>
+        <ul>
+          <li>просмотр сайта и чтение материалов;</li>
+          <li>обмен ссылками на страницы;</li>
+          <li>краткое цитирование с указанием TECH VISION DZ и ссылкой на страницу;</li>
+          <li>печать или сохранение одной копии для личного пользования.</li>
+        </ul>
+        <p>Права собственности на сайт вам не передаются.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-prohibited-use',
+    title: 'Запрещённое использование',
+    content: (
+      <>
+        <p>Запрещается, в частности:</p>
+        <ul>
+          <li>копировать или перепубликовать существенные части контента без разрешения;</li>
+          <li>изменять или переводить контент для коммерции без разрешения;</li>
+          <li>продавать, лицензировать или распространять контент, удалять уведомления о правах;</li>
+          <li>встраивать сайт в рамку, копировать его или выдавать за свой;</li>
+          <li>использовать автоматические средства сбора или создавать чрезмерную нагрузку;</li>
+          <li>публиковать вирусы, мошеннический, незаконный, оскорбительный или клеветнический контент;</li>
+          <li>выдавать себя за другое лицо или организацию;</li>
+          <li>пытаться получить несанкционированный доступ к системам, аккаунтам или данным.</li>
+        </ul>
+        <p>При нарушении мы можем ограничить доступ.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-user-responsibilities',
+    title: 'Обязанности пользователя',
+    content: (
+      <>
+        <ul>
+          <li>Указывать точные и актуальные сведения.</li>
+          <li>Хранить данные входа в тайне и сообщать о несанкционированном доступе.</li>
+          <li>Нести ответственность за действия в своём аккаунте.</li>
+          <li>Публиковать только законный контент, не нарушающий права третьих лиц.</li>
+          <li>Уважать других пользователей и не публиковать чувствительные личные данные.</li>
+          <li>Соблюдать применимые законы и права третьих лиц.</li>
+        </ul>
+        <p>
+          Мы можем удалять контент, нарушающий условия или закон. Если вы
+          действуете от имени организации, вы подтверждаете свои полномочия.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-third-parties',
+    title: 'Сайты и услуги третьих сторон',
+    content: (
+      <>
+        <p>
+          Сайт может содержать внешние ссылки, встроенный контент, рекламу и
+          партнёрские ссылки.
+        </p>
+        <p>
+          Мы не контролируем такие сервисы и не гарантируем их содержание или
+          доступность. Их наличие не означает одобрения. Они регулируются своими
+          условиями.
+        </p>
+        <p>Сообщайте о неработающих ссылках или неуместном контенте.</p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-disclaimer',
+    title: 'Отказ и ограничение ответственности',
+    content: (
+      <>
+        <p>
+          Сайт и контент предоставляются «как есть» и «по мере доступности» в
+          пределах закона. Мы не гарантируем полноту, точность или актуальность.
+        </p>
+        <p>
+          В пределах закона мы не отвечаем за прямые или косвенные убытки,
+          связанные с использованием сайта, его недоступностью или услугами
+          третьих лиц.
+        </p>
+        <p>
+          Ничто здесь не исключает ответственность, которую нельзя исключить по
+          закону, включая обязательные права потребителей.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-availability',
+    title: 'Доступность и изменения сервиса',
+    content: (
+      <>
+        <p>
+          Мы стремимся поддерживать доступность, но не гарантируем бесперебойную
+          работу. Обслуживание, обновления безопасности или сбои провайдеров могут
+          влиять на сервис.
+        </p>
+        <p>
+          Мы можем изменять, приостанавливать или прекращать сайт или его функции,
+          а также удалять контент по техническим, редакционным или правовым
+          причинам, сообщая о важных изменениях, когда это возможно.
+        </p>
+        <p>
+          С учётом обязательных прав, предусмотренных законом, мы не отвечаем за
+          убытки из-за изменения, приостановки или прекращения сервиса.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-changes',
+    title: 'Изменения условий',
+    content: (
+      <>
+        <p>
+          Условия могут обновляться. Новая версия публикуется на этой странице с
+          датой обновления.
+        </p>
+        <p>
+          Изменения вступают в силу с публикации. Дальнейшее использование означает
+          согласие. При несогласии прекратите использование сайта. Периодически
+          проверяйте эту страницу.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-law',
+    title: 'Применимое право и юрисдикция',
+    content: (
+      <>
+        <p>
+          В пределах закона эти условия регулируются правом Алжирской Народной
+          Демократической Республики.
+        </p>
+        <p>
+          Споры рассматривают компетентные суды Алжира, если обязательные нормы,
+          например о защите потребителей, не требуют иного.
+        </p>
+        <p>
+          Если одно положение недействительно или неисполнимо, остальные сохраняют
+          силу. Наша задержка с применением положения не является отказом от
+          права. Эти условия вместе с политикой конфиденциальности и авторских
+          прав составляют полное соглашение.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'terms-contact',
+    title: 'Контакты',
+    content: (
+      <>
+        <p>По вопросам об условиях:</p>
+        <p>
+          <a href="mailto:contact@techvisiondz.com">contact@techvisiondz.com</a>
+        </p>
+        <p>Также можно использовать форму на странице «Контакты».</p>
+      </>
+    ),
+  },
+]
+
 export function TermsPage() {
   const [searchParams] = useSearchParams()
-  const isEnglish = searchParams.get('lang') === 'en'
-  const language = isEnglish ? 'en' : 'ar'
+  const language = resolveLegalLanguage(searchParams.get('lang'))
+
+  const titles = {
+    ar: 'شروط الاستخدام',
+    en: 'Terms and Conditions',
+    fr: 'Conditions d’utilisation',
+    ru: 'Условия использования',
+  } as const
+  const descriptions = {
+    ar: 'شروط استخدام موقع TECH VISION DZ: نطاق الخدمات، الملكية الفكرية، الاستخدام المسموح والمحظور، المسؤوليات، إخلاء المسؤولية، والقانون الواجب التطبيق.',
+    en: 'Terms and Conditions for using the TECH VISION DZ website, covering permitted use, intellectual property, user responsibilities, liability and applicable law.',
+    fr: 'Conditions d’utilisation du site TECH VISION DZ : usage autorisé, propriété intellectuelle, responsabilités, responsabilité et droit applicable.',
+    ru: 'Условия использования сайта TECH VISION DZ: разрешённое использование, интеллектуальная собственность, обязанности, ответственность и применимое право.',
+  } as const
 
   usePageMeta({
-    title: isEnglish ? 'Terms and Conditions' : 'شروط الاستخدام',
-    description: isEnglish
-      ? 'Terms and Conditions for using the TECH VISION DZ website, covering permitted use, intellectual property, user responsibilities, liability and applicable law.'
-      : 'شروط استخدام موقع TECH VISION DZ: نطاق الخدمات، الملكية الفكرية، الاستخدام المسموح والمحظور، المسؤوليات، إخلاء المسؤولية، والقانون الواجب التطبيق.',
+    title: titles[language],
+    description: descriptions[language],
     canonicalPath: legalPath('/terms', language),
     languageCode: language,
     alternates: legalAlternates('/terms'),
   })
 
+  const sections =
+    language === 'fr'
+      ? termsSectionsFr
+      : language === 'ru'
+        ? termsSectionsRu
+        : language === 'en'
+          ? termsSectionsEn
+          : termsSectionsAr
+
+  const copy = {
+    ar: {
+      title: 'شروط الاستخدام',
+      eyebrow: 'معلومات قانونية',
+      intro:
+        'توضّح هذه الشروط والأحكام القواعد التي تنطبق عند استخدامكم لموقع TECH VISION DZ وميزاته. يُرجى قراءتها بعناية. وباستخدامكم للموقع، فإنكم توافقون على هذه الشروط.',
+      updated: 'آخر تحديث',
+      toc: 'محتويات الصفحة',
+      related: 'صفحات قانونية ذات صلة',
+      links: [
+        { path: '/copyright-policy', label: 'سياسة حقوق النشر' },
+        { path: '/privacy-policy', label: 'سياسة الخصوصية' },
+      ],
+    },
+    en: {
+      title: 'Terms and Conditions',
+      eyebrow: 'Legal information',
+      intro:
+        'These Terms and Conditions explain the rules that apply when you use the TECH VISION DZ website and its features. Please read them carefully. By using the website, you agree to these Terms.',
+      updated: 'Last updated',
+      toc: 'On this page',
+      related: 'Related legal pages',
+      links: [
+        { path: '/copyright-policy', label: 'Copyright Policy' },
+        { path: '/privacy-policy', label: 'Privacy Policy' },
+      ],
+    },
+    fr: {
+      title: 'Conditions d’utilisation',
+      eyebrow: 'Informations légales',
+      intro:
+        'Ces conditions expliquent les règles applicables à l’utilisation du site TECH VISION DZ et de ses fonctionnalités. Veuillez les lire attentivement. En utilisant le site, vous les acceptez.',
+      updated: 'Dernière mise à jour',
+      toc: 'Sur cette page',
+      related: 'Pages légales associées',
+      links: [
+        { path: '/copyright-policy', label: 'Droits d’auteur' },
+        { path: '/privacy-policy', label: 'Confidentialité' },
+      ],
+    },
+    ru: {
+      title: 'Условия использования',
+      eyebrow: 'Правовая информация',
+      intro:
+        'Эти условия описывают правила использования сайта TECH VISION DZ и его функций. Пожалуйста, прочитайте их внимательно. Используя сайт, вы принимаете эти условия.',
+      updated: 'Последнее обновление',
+      toc: 'На этой странице',
+      related: 'Связанные правовые страницы',
+      links: [
+        { path: '/copyright-policy', label: 'Авторские права' },
+        { path: '/privacy-policy', label: 'Конфиденциальность' },
+      ],
+    },
+  } as const
+  const labels = copy[language]
+
   return (
     <LegalPage
       language={language}
       basePath="/terms"
-      title={isEnglish ? 'Terms and Conditions' : 'شروط الاستخدام'}
-      eyebrow={isEnglish ? 'Legal information' : 'معلومات قانونية'}
-      intro={
-        isEnglish ? (
-          <>
-            <p>
-              These Terms and Conditions explain the rules that apply when you
-              use the TECH VISION DZ website and its features.
-            </p>
-            <p>
-              Please read them carefully. By using the website, you agree to
-              these Terms.
-            </p>
-          </>
-        ) : (
-          <>
-            <p>
-              توضّح هذه الشروط والأحكام القواعد التي تنطبق عند استخدامكم لموقع
-              TECH VISION DZ وميزاته.
-            </p>
-            <p>
-              يُرجى قراءتها بعناية. وباستخدامكم للموقع، فإنكم توافقون على هذه
-              الشروط.
-            </p>
-          </>
-        )
-      }
-      lastUpdatedLabel={isEnglish ? 'Last updated' : 'آخر تحديث'}
+      title={labels.title}
+      eyebrow={labels.eyebrow}
+      intro={<p>{labels.intro}</p>}
+      lastUpdatedLabel={labels.updated}
       lastUpdatedIso={LEGAL_LAST_UPDATED.iso}
-      lastUpdatedText={
-        isEnglish ? LEGAL_LAST_UPDATED.en : LEGAL_LAST_UPDATED.ar
-      }
-      tocLabel={isEnglish ? 'On this page' : 'محتويات الصفحة'}
-      relatedTitle={isEnglish ? 'Related legal pages' : 'صفحات قانونية ذات صلة'}
-      relatedLinks={
-        isEnglish
-          ? [
-              { path: '/copyright-policy', label: 'Copyright Policy' },
-              { path: '/privacy-policy', label: 'Privacy Policy' },
-            ]
-          : [
-              { path: '/copyright-policy', label: 'سياسة حقوق النشر' },
-              { path: '/privacy-policy', label: 'سياسة الخصوصية' },
-            ]
-      }
-      sections={isEnglish ? termsSectionsEn : termsSectionsAr}
+      lastUpdatedText={LEGAL_LAST_UPDATED[language]}
+      tocLabel={labels.toc}
+      relatedTitle={labels.related}
+      relatedLinks={[...labels.links]}
+      sections={sections}
     />
   )
 }

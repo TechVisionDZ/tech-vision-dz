@@ -50,6 +50,8 @@ export interface Article {
   tagLinks?: ArticleTagLink[]
   readingTimeMinutes: number
   featured?: boolean
+  pinned?: boolean
+  pinPriority?: number
   content: string[]
   gallery?: string[]
   video?: ArticleVideo | ArticleSoftwareVideoUpload | null

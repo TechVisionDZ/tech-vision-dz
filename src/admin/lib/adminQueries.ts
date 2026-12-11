@@ -34,6 +34,8 @@ export interface AdminArticle {
   id: string
   status: 'draft' | 'published' | 'archived'
   featured: boolean
+  pinned: boolean
+  pin_priority: number
   published_at: string | null
   scheduled_for: string | null
   created_at: string
@@ -123,6 +125,8 @@ interface AdminArticleRow {
   id: string
   status: 'draft' | 'published' | 'archived'
   featured: boolean
+  pinned: boolean
+  pin_priority: number
   published_at: string | null
   scheduled_for: string | null
   created_at: string
@@ -277,6 +281,8 @@ const adminArticleSelect = `
   id,
   status,
   featured,
+  pinned,
+  pin_priority,
   published_at,
   scheduled_for,
   created_at,
@@ -298,6 +304,8 @@ function mapAdminArticle(row: AdminArticleRow): AdminArticle {
     id: row.id,
     status: row.status,
     featured: row.featured,
+    pinned: row.pinned,
+    pin_priority: row.pin_priority,
     published_at: row.published_at,
     scheduled_for: row.scheduled_for,
     created_at: row.created_at,
@@ -1262,6 +1270,21 @@ export async function setArticleStatus(
     .from('articles')
     .update({ status })
     .eq('id', id)
+  if (error) {
+    throw error
+  }
+}
+
+export async function setArticlePinned(
+  id: string,
+  pinned: boolean,
+  priority: number,
+): Promise<void> {
+  const { error } = await supabase.rpc('set_article_pinned', {
+    p_article_id: id,
+    p_pinned: pinned,
+    p_priority: priority,
+  })
   if (error) {
     throw error
   }

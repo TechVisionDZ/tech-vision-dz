@@ -25,6 +25,8 @@ export interface ArticleRow {
   author_id: string
   category_id: string | null
   featured: boolean
+  pinned: boolean
+  pin_priority: number
   published_at: string | null
   reading_time_minutes: number | null
   affiliate_link_id: string | null
@@ -249,6 +251,8 @@ export interface PublicArticle {
   metaDescription?: string | null
   publishedAt: string
   featured: boolean
+  pinned?: boolean
+  pinPriority?: number
   readingTimeMinutes: number | null
   category: PublicCategory | null
   author: PublicAuthor | null
@@ -291,6 +295,8 @@ export interface ArticleRowWithRelations extends ArticleRow {
 export interface ArticleCardRowWithRelations {
   id: string
   featured: boolean
+  pinned: boolean
+  pin_priority: number
   published_at: string | null
   reading_time_minutes: number | null
   video_url: string | null

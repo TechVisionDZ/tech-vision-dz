@@ -15,6 +15,8 @@ const articleSelect = `
   id,
   status,
   featured,
+  pinned,
+  pin_priority,
   published_at,
   reading_time_minutes,
   author_id,
@@ -100,6 +102,8 @@ const articleSelect = `
 const articleCardSelect = `
   id,
   featured,
+  pinned,
+  pin_priority,
   published_at,
   reading_time_minutes,
   video_url,
@@ -272,6 +276,8 @@ function toPublicArticle(
     body: translation.body,
     publishedAt: row.published_at ?? '',
     featured: row.featured,
+    pinned: row.pinned,
+    pinPriority: row.pin_priority,
     readingTimeMinutes: row.reading_time_minutes,
     category: toPublicCategory(row, languageCode),
     author: toPublicAuthor(row, languageCode),
@@ -404,6 +410,8 @@ function toPublicCardArticle(
     body: null,
     publishedAt: row.published_at ?? '',
     featured: row.featured,
+    pinned: row.pinned,
+    pinPriority: row.pin_priority,
     readingTimeMinutes: row.reading_time_minutes,
     category: toCardCategory(row, languageCode),
     author: toCardAuthor(row, languageCode),
@@ -626,6 +634,8 @@ function mapRpcArticle(
     body: translation.body,
     publishedAt: doc.published_at ?? '',
     featured: doc.featured,
+    pinned: false,
+    pinPriority: 0,
     readingTimeMinutes: doc.reading_time_minutes,
     category: doc.category
       ? { id: '', slug: doc.category.slug, name: doc.category.name, description: doc.category.description }
@@ -709,6 +719,77 @@ export async function getFeaturedArticles(
   )
 }
 
+// Pinned articles for the homepage section (migration 0087). Lower
+// pin_priority renders first; ties fall back to the newest publication.
+export async function getPinnedArticles(
+  languageCode: string = DEFAULT_LANGUAGE,
+): Promise<PublicArticle[]> {
+  const { data, error } = await supabase
+    .from('articles')
+    .select(articleCardSelect)
+    .eq('status', 'published')
+    .eq('pinned', true)
+    .eq('article_translations.status', 'completed')
+    .eq('article_translations.language_code', languageCode)
+    .order('pin_priority', { ascending: true })
+    .order('published_at', { ascending: false })
+
+  if (error) {
+    throw error
+  }
+
+  const rows = (data ?? []) as unknown as ArticleCardRowWithRelations[]
+  return rows
+    .map((row) => toPublicCardArticle(row, languageCode))
+    .filter((article): article is PublicArticle => article !== null)
+}
+
+// Homepage feed: same ordering/pagination as getPublishedArticlesPage, but
+// pinned articles are excluded at the database level so the regular feed never
+// duplicates the pinned section and the total count stays correct.
+export async function getHomepageArticlesPage(
+  languageCode: string,
+  page: number,
+  pageSize: number,
+): Promise<PublishedArticlesPageResult> {
+  const safePage = Math.max(1, page)
+  const safePageSize = Math.max(1, pageSize)
+  const from = (safePage - 1) * safePageSize
+  const to = from + safePageSize - 1
+  const { data, error, count } = await supabase
+    .from('articles')
+    .select(articleCardSelect, { count: 'exact' })
+    .eq('status', 'published')
+    .eq('pinned', false)
+    .eq('article_translations.status', 'completed')
+    .eq('article_translations.language_code', languageCode)
+    .order('published_at', { ascending: false })
+    .range(from, to)
+
+  if (error) {
+    if (!isRangeNotSatisfiable(error)) {
+      throw error
+    }
+    const { count: total, error: countError } = await supabase
+      .from('articles')
+      .select(articleCardSelect, { count: 'exact', head: true })
+      .eq('status', 'published')
+      .eq('pinned', false)
+      .eq('article_translations.status', 'completed')
+      .eq('article_translations.language_code', languageCode)
+    if (countError) {
+      throw countError
+    }
+    return { items: [], total: total ?? 0 }
+  }
+
+  const rows = (data ?? []) as unknown as ArticleCardRowWithRelations[]
+  const items = rows
+    .map((row) => toPublicCardArticle(row, languageCode))
+    .filter((article): article is PublicArticle => article !== null)
+  return { items, total: count ?? items.length }
+}
+
 // Shape of the JSONB cards returned by the listing RPCs in migration 0052.
 // Only the article-card fields consumed by the listing pages are included
 // (no body, seo, video/software/download or non-cover media payload).
@@ -760,6 +841,8 @@ function mapRpcArticleCards(data: RpcArticleCardDoc[]): PublicArticle[] {
     body: null,
     publishedAt: doc.publishedAt ?? '',
     featured: doc.featured,
+    pinned: false,
+    pinPriority: 0,
     readingTimeMinutes: doc.readingTimeMinutes ?? null,
     category: doc.category
       ? {

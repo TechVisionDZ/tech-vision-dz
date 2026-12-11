@@ -4,6 +4,7 @@ import {
   deleteArticle,
   getAdminArticles,
   publishArticle,
+  setArticlePinned,
   setArticleStatus,
   writeAdminAuditLog,
   type AdminArticle,
@@ -82,6 +83,40 @@ export function AdminArticlesPage() {
       list.reload()
     } catch (error) {
       setConfirmDeleteId(null)
+      setMessage({ type: 'error', text: toAdminErrorText(error) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const handlePin = async (
+    article: AdminArticle,
+    next: boolean,
+    priority: number,
+  ) => {
+    if (busy) return
+    setBusy(`pin:${article.id}`)
+    setMessage(null)
+    try {
+      await setArticlePinned(article.id, next, priority)
+      void writeAdminAuditLog({
+        actor_id: session?.user?.id ?? null,
+        action: next ? 'pin_article' : 'unpin_article',
+        table_name: 'articles',
+        row_id: article.id,
+        old_value: {
+          pinned: article.pinned,
+          pin_priority: article.pin_priority,
+          title: article.title ?? null,
+        },
+        new_value: { pinned: next, pin_priority: next ? Math.max(0, priority) : 0 },
+      })
+      setMessage({
+        type: 'success',
+        text: next ? 'تم تثبيت المقال' : 'تم إلغاء تثبيت المقال',
+      })
+      list.reload()
+    } catch (error) {
       setMessage({ type: 'error', text: toAdminErrorText(error) })
     } finally {
       setBusy(null)
@@ -216,6 +251,7 @@ export function AdminArticlesPage() {
                 <th>الكاتب</th>
                 <th>التصنيف</th>
                 <th>مميز</th>
+                <th>مثبت</th>
                 <th>تاريخ النشر</th>
                 <th>المجدول لـ</th>
                 <th>تاريخ الإنشاء</th>
@@ -233,6 +269,31 @@ export function AdminArticlesPage() {
                   <td>{article.authorName ?? '—'}</td>
                   <td>{article.categoryName ?? '—'}</td>
                   <td>{formatBoolean(article.featured)}</td>
+                  <td>
+                    <div className="admin-pin-cell">
+                      {article.pinned && (
+                        <span className="admin-badge admin-badge--pinned">📌 مثبت</span>
+                      )}
+                      {article.pinned && (
+                        <label className="admin-pin-cell__priority">
+                          <span>الأولوية</span>
+                          <input
+                            type="number"
+                            min={0}
+                            defaultValue={article.pin_priority}
+                            disabled={busy != null}
+                            onBlur={(event) => {
+                              const value = Number.parseInt(event.target.value, 10)
+                              const next = Number.isNaN(value) ? 0 : Math.max(0, value)
+                              if (next !== article.pin_priority) {
+                                void handlePin(article, true, next)
+                              }
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </td>
                   <td>{formatDateTime(article.published_at)}</td>
                   <td>{formatDateTime(article.scheduled_for)}</td>
                   <td>{formatDateTime(article.created_at)}</td>
@@ -304,6 +365,33 @@ export function AdminArticlesPage() {
                         >
                           تعديل
                         </Link>
+                        <button
+                          type="button"
+                          className={
+                            article.pinned
+                              ? 'admin-btn admin-btn--secondary admin-btn--sm'
+                              : 'admin-btn admin-btn--primary admin-btn--sm'
+                          }
+                          onClick={() =>
+                            void handlePin(
+                              article,
+                              !article.pinned,
+                              article.pin_priority,
+                            )
+                          }
+                          disabled={busy != null || article.status !== 'published'}
+                          title={
+                            article.status === 'published'
+                              ? undefined
+                              : 'يجب نشر المقال قبل تثبيته'
+                          }
+                        >
+                          {busy === `pin:${article.id}`
+                            ? 'جارٍ التنفيذ…'
+                            : article.pinned
+                              ? 'إلغاء التثبيت'
+                              : 'تثبيت'}
+                        </button>
                         {article.status !== 'published' && (
                           <button
                             type="button"

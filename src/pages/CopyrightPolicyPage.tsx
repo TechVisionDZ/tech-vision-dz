@@ -5,6 +5,7 @@ import {
   LEGAL_LAST_UPDATED,
   legalAlternates,
   legalPath,
+  resolveLegalLanguage,
 } from '../lib/legal'
 
 const copyrightSectionsAr: LegalSection[] = [
@@ -632,72 +633,456 @@ const copyrightSectionsEn: LegalSection[] = [
   },
 ]
 
+const copyrightSectionsFr: LegalSection[] = [
+  {
+    id: 'copyright-notice',
+    title: 'Avis de droits d’auteur',
+    content: (
+      <>
+        <p>© 2026 TECH VISION DZ. Tous droits réservés sur le contenu original du site, sauf mention contraire.</p>
+        <p>
+          Cette politique décrit la protection du contenu original, les limites
+          d’utilisation et la procédure de signalement.
+        </p>
+        <p>Elle s’applique au site TECH VISION DZ et à son contenu.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-ownership',
+    title: 'Propriété du contenu original',
+    content: (
+      <>
+        <p>
+          Le contenu produit par TECH VISION DZ, dont les articles, analyses,
+          titres, résumés, éditoriaux, designs et éléments visuels, est protégé par
+          le droit d’auteur et les autres droits de propriété intellectuelle.
+        </p>
+        <p>
+          Les contenus publiés sous licence ou avec autorisation restent la
+          propriété de leur titulaire, ce qui est indiqué lorsque possible.
+        </p>
+        <p>Nous ne revendiquons aucun droit sur les contenus de tiers.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-materials',
+    title: 'Éléments protégés',
+    content: (
+      <>
+        <p>Selon leur nature, les éléments protégés comprennent :</p>
+        <ul>
+          <li>textes, articles, actualités, analyses, titres et résumés ;</li>
+          <li>images, illustrations, designs et éléments visuels créés par nous ;</li>
+          <li>nom, logo et identité visuelle de TECH VISION DZ ;</li>
+          <li>mise en page, design, icônes et logiciels développés par nous ;</li>
+          <li>contenus audio ou vidéo produits par nous, le cas échéant.</li>
+        </ul>
+        <p>Cette liste n’est pas exhaustive.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-restrictions',
+    title: 'Restrictions d’utilisation',
+    content: (
+      <>
+        <p>Sauf autorisation expresse ou exception légale, il est interdit de :</p>
+        <ul>
+          <li>copier, reproduire ou republier le contenu, en tout ou partie ;</li>
+          <li>distribuer, vendre, louer ou concéder le contenu ;</li>
+          <li>modifier ou traduire le contenu pour un usage commercial ;</li>
+          <li>supprimer les mentions de droits, d’auteur ou de source ;</li>
+          <li>intégrer le site dans un cadre, le copier ou usurper son identité ;</li>
+          <li>collecter le contenu en masse ou avec des outils automatisés ;</li>
+          <li>utiliser le nom ou le logo d’une manière suggérant un partenariat inexistant.</li>
+        </ul>
+        <p>La mention de la source ne remplace pas une autorisation requise.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-permitted',
+    title: 'Utilisation autorisée et exceptions',
+    content: (
+      <>
+        <p>Sont autorisés, dans le respect de la loi :</p>
+        <ul>
+          <li>la consultation personnelle et non commerciale ;</li>
+          <li>le partage de liens ;</li>
+          <li>la citation courte avec mention de TECH VISION DZ, de la source et du lien ;</li>
+          <li>l’impression ou la conservation d’une copie personnelle.</li>
+        </ul>
+        <p>
+          Les exceptions légales de citation, critique, revue, information ou
+          enseignement restent applicables. Tout autre usage nécessite un accord.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-third-party',
+    title: 'Contenus de tiers et attribution',
+    content: (
+      <>
+        <p>
+          Le site peut contenir des contenus, marques, noms commerciaux, logos,
+          images ou vidéos de tiers. Tous les droits restent à leurs titulaires.
+        </p>
+        <p>
+          Les marques citées le sont à des fins d’identification, de critique ou
+          d’information, sans partenariat ni approbation.
+        </p>
+        <p>
+          Les contenus intégrés sont hébergés par des fournisseurs externes et
+          soumis à leurs conditions. Si une attribution ou une source est peu
+          claire ou incorrecte, contactez-nous pour la corriger ou examiner la
+          question.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-reporting',
+    title: 'Signaler une atteinte',
+    content: (
+      <>
+        <p>
+          Si vous estimez qu’un contenu enfreint vos droits, écrivez à :
+        </p>
+        <p>
+          <a href="mailto:contact@techvisiondz.com">contact@techvisiondz.com</a>
+        </p>
+                  <p>
+            Indiquez « Copyright Complaint » et les informations du point suivant.
+            Les signalements des titulaires de droits ou de leurs représentants
+            autorisés sont les bienvenus.
+          </p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-complaint-info',
+    title: 'Informations à fournir',
+    content: (
+      <>
+        <p>Joignez si possible :</p>
+        <ul>
+          <li>votre nom et vos coordonnées ;</li>
+          <li>l’œuvre concernée et votre qualité ;</li>
+          <li>l’adresse précise du contenu contesté ;</li>
+          <li>une explication de l’atteinte alléguée ;</li>
+          <li>une déclaration de bonne foi et l’autorisation de traiter la demande.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-review',
+    title: 'Examen interne',
+    content: (
+      <>
+        <p>
+          Nous examinons les signalements et pouvons demander des précisions,
+          retirer ou restreindre le contenu, ou corriger l’attribution. Cette
+          procédure interne ne remplace pas les voies légales.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-contact',
+    title: 'Contact',
+    content: (
+      <>
+        <p>Pour toute question sur cette politique : contact@techvisiondz.com.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-updates',
+    title: 'Mises à jour',
+    content: (
+      <>
+        <p>
+          Cette politique peut être mise à jour ; la nouvelle version est publiée
+          sur cette page avec la date de mise à jour.
+        </p>
+      </>
+    ),
+  },
+]
+
+const copyrightSectionsRu: LegalSection[] = [
+  {
+    id: 'copyright-notice',
+    title: 'Уведомление об авторских правах',
+    content: (
+      <>
+        <p>© 2026 TECH VISION DZ. Все права на оригинальный контент сайта защищены, если не указано иное.</p>
+        <p>
+          Эта политика описывает защиту оригинального контента, ограничения
+          использования и порядок сообщения о нарушениях.
+        </p>
+        <p>Политика относится к сайту TECH VISION DZ и его контенту.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-ownership',
+    title: 'Права на оригинальный контент',
+    content: (
+      <>
+        <p>
+          Контент, созданный TECH VISION DZ, включая статьи, аналитику, заголовки,
+          резюме, редакционные материалы, дизайн и визуальные элементы, защищён
+          авторским правом и другими правами интеллектуальной собственности.
+        </p>
+        <p>
+          Контент, опубликованный по лицензии или с разрешения, остаётся
+          собственностью правообладателя.
+        </p>
+        <p>Мы не претендуем на права третьих лиц.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-materials',
+    title: 'Защищаемые материалы',
+    content: (
+      <>
+        <p>В зависимости от характера защищаемые материалы включают:</p>
+        <ul>
+          <li>тексты, статьи, новости, аналитику, заголовки и резюме;</li>
+          <li>созданные нами изображения, иллюстрации, дизайн и визуальные элементы;</li>
+          <li>название, логотип и визуальную идентичность TECH VISION DZ;</li>
+          <li>вёрстку, дизайн, иконки и разработанное нами программное обеспечение;</li>
+          <li>созданные нами аудио- или видеоматериалы, если они есть.</li>
+        </ul>
+        <p>Список не является исчерпывающим.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-restrictions',
+    title: 'Ограничения использования',
+    content: (
+      <>
+        <p>Без прямого разрешения или законного исключения запрещается:</p>
+        <ul>
+          <li>копировать, воспроизводить или перепубликовать контент полностью или частично;</li>
+          <li>распространять, продавать, сдавать в аренду или лицензировать контент;</li>
+          <li>изменять или переводить контент для коммерческого использования;</li>
+          <li>удалять уведомления об авторских правах, авторе или источнике;</li>
+          <li>встраивать сайт в рамку, копировать его или выдавать за свой;</li>
+          <li>собирать контент массово или автоматическими средствами;</li>
+          <li>использовать название или логотип так, будто существует партнёрство.</li>
+        </ul>
+        <p>Указание источника не заменяет необходимое разрешение.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-permitted',
+    title: 'Разрешённое использование и исключения',
+    content: (
+      <>
+        <p>Разрешается в пределах закона:</p>
+        <ul>
+          <li>личный некоммерческий просмотр;</li>
+          <li>обмен ссылками;</li>
+          <li>краткое цитирование с указанием TECH VISION DZ, источника и ссылки;</li>
+          <li>печать или сохранение одной личной копии.</li>
+        </ul>
+        <p>
+          Законные исключения для цитирования, критики, обзора, новостей и
+          обучения сохраняются. Иное использование требует разрешения.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-third-party',
+    title: 'Контент третьих лиц и указание источника',
+    content: (
+      <>
+        <p>
+          Сайт может содержать контент, товарные знаки, названия, логотипы,
+          изображения или видео третьих лиц. Все права принадлежат их владельцам.
+        </p>
+        <p>
+          Упоминание брендов служит идентификации, критике или информированию и
+          не означает партнёрства или одобрения.
+        </p>
+        <p>
+          Встроенный контент размещён у внешних провайдеров и подчиняется их
+          условиям. Если указание источника или авторства неясно или неверно,
+          напишите нам для исправления или проверки.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-reporting',
+    title: 'Сообщение о нарушении',
+    content: (
+      <>
+        <p>Если контент нарушает ваши права, напишите на:</p>
+        <p>
+          <a href="mailto:contact@techvisiondz.com">contact@techvisiondz.com</a>
+        </p>
+        <p>
+          Укажите тему «Copyright Complaint» и сведения из следующего раздела.
+          Мы принимаем обращения правообладателей и их уполномоченных
+          представителей.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-complaint-info',
+    title: 'Необходимые сведения',
+    content: (
+      <>
+        <p>По возможности приложите:</p>
+        <ul>
+          <li>ваше имя и контактные данные;</li>
+          <li>произведение и ваши права на него;</li>
+          <li>точный адрес спорного контента;</li>
+          <li>описание предполагаемого нарушения;</li>
+          <li>заявление о добросовестности и разрешение рассмотреть запрос.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-review',
+    title: 'Внутренняя проверка',
+    content: (
+      <>
+        <p>
+          Мы рассматриваем обращения, можем запросить уточнения, удалить или
+          ограничить контент либо исправить указание источника. Эта внутренняя
+          процедура не заменяет законные способы защиты.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-contact',
+    title: 'Контакты',
+    content: (
+      <>
+        <p>По вопросам политики: contact@techvisiondz.com.</p>
+      </>
+    ),
+  },
+  {
+    id: 'copyright-updates',
+    title: 'Обновления',
+    content: (
+      <>
+        <p>
+          Политика может обновляться; новая версия публикуется на этой странице с
+          датой обновления.
+        </p>
+      </>
+    ),
+  },
+]
+
 export function CopyrightPolicyPage() {
   const [searchParams] = useSearchParams()
-  const isEnglish = searchParams.get('lang') === 'en'
-  const language = isEnglish ? 'en' : 'ar'
+  const language = resolveLegalLanguage(searchParams.get('lang'))
+
+  const copy = {
+    ar: {
+      title: 'سياسة حقوق النشر',
+      description: 'سياسة حقوق النشر في TECH VISION DZ: ملكية المحتوى الأصلي، الاستخدام المسموح، مواد الأطراف الثالثة، وإجراءات الإبلاغ عن انتهاكات حقوق النشر.',
+      eyebrow: 'معلومات قانونية',
+      intro: 'توضّح هذه السياسة المواد المحمية على موقع TECH VISION DZ، وكيفية استخدامها، وكيفية الإبلاغ عن أي مسألة تتعلق بحقوق النشر. كما توضّح كيفية التمييز بين محتوانا الأصلي والمواد المملوكة لأطراف ثالثة.',
+      updated: 'آخر تحديث',
+      toc: 'محتويات الصفحة',
+      related: 'صفحات قانونية ذات صلة',
+      links: [
+        { path: '/terms', label: 'شروط الاستخدام' },
+        { path: '/privacy-policy', label: 'سياسة الخصوصية' },
+      ],
+    },
+    en: {
+      title: 'Copyright Policy',
+      description: 'Copyright Policy for TECH VISION DZ, explaining ownership of original content, permitted use, third-party material and how to report copyright concerns.',
+      eyebrow: 'Legal information',
+      intro: 'This policy explains which materials on the TECH VISION DZ website are protected, how they may be used, and how to report a copyright concern. It also explains how we distinguish our original content from material owned by third parties.',
+      updated: 'Last updated',
+      toc: 'On this page',
+      related: 'Related legal pages',
+      links: [
+        { path: '/terms', label: 'Terms and Conditions' },
+        { path: '/privacy-policy', label: 'Privacy Policy' },
+      ],
+    },
+    fr: {
+      title: 'Politique de droits d’auteur',
+      description: 'Politique de droits d’auteur de TECH VISION DZ : propriété du contenu original, usage autorisé, contenus de tiers et signalement.',
+      eyebrow: 'Informations légales',
+      intro: 'Cette politique décrit les éléments protégés du site TECH VISION DZ, leur utilisation autorisée et la procédure de signalement. Elle explique aussi la distinction entre notre contenu original et les contenus de tiers.',
+      updated: 'Dernière mise à jour',
+      toc: 'Sur cette page',
+      related: 'Pages légales associées',
+      links: [
+        { path: '/terms', label: 'Conditions d’utilisation' },
+        { path: '/privacy-policy', label: 'Confidentialité' },
+      ],
+    },
+    ru: {
+      title: 'Политика авторских прав',
+      description: 'Политика авторских прав TECH VISION DZ: права на оригинальный контент, разрешённое использование, материалы третьих лиц и сообщение о нарушениях.',
+      eyebrow: 'Правовая информация',
+      intro: 'Эта политика описывает защищаемые материалы сайта TECH VISION DZ, разрешённое использование и порядок сообщения о нарушениях. Она также объясняет различие между нашим оригинальным контентом и материалами третьих лиц.',
+      updated: 'Последнее обновление',
+      toc: 'На этой странице',
+      related: 'Связанные правовые страницы',
+      links: [
+        { path: '/terms', label: 'Условия использования' },
+        { path: '/privacy-policy', label: 'Конфиденциальность' },
+      ],
+    },
+  } as const
+  const labels = copy[language]
 
   usePageMeta({
-    title: isEnglish ? 'Copyright Policy' : 'سياسة حقوق النشر',
-    description: isEnglish
-      ? 'Copyright Policy for TECH VISION DZ, explaining ownership of original content, permitted use, third-party material and how to report copyright concerns.'
-      : 'سياسة حقوق النشر في TECH VISION DZ: ملكية المحتوى الأصلي، الاستخدام المسموح، مواد الأطراف الثالثة، وإجراءات الإبلاغ عن انتهاكات حقوق النشر.',
+    title: labels.title,
+    description: labels.description,
     canonicalPath: legalPath('/copyright-policy', language),
     languageCode: language,
     alternates: legalAlternates('/copyright-policy'),
   })
 
+  const sections =
+    language === 'fr'
+      ? copyrightSectionsFr
+      : language === 'ru'
+        ? copyrightSectionsRu
+        : language === 'en'
+          ? copyrightSectionsEn
+          : copyrightSectionsAr
+
   return (
     <LegalPage
       language={language}
       basePath="/copyright-policy"
-      title={isEnglish ? 'Copyright Policy' : 'سياسة حقوق النشر'}
-      eyebrow={isEnglish ? 'Legal information' : 'معلومات قانونية'}
-      intro={
-        isEnglish ? (
-          <>
-            <p>
-              This policy explains which materials on the TECH VISION DZ website
-              are protected, how they may be used, and how to report a copyright
-              concern.
-            </p>
-            <p>
-              It also explains how we distinguish our original content from
-              material owned by third parties.
-            </p>
-          </>
-        ) : (
-          <>
-            <p>
-              توضّح هذه السياسة المواد المحمية على موقع TECH VISION DZ، وكيفية
-              استخدامها، وكيفية الإبلاغ عن أي مسألة تتعلق بحقوق النشر.
-            </p>
-            <p>
-              كما توضّح كيفية التمييز بين محتوانا الأصلي والمواد المملوكة لأطراف
-              ثالثة.
-            </p>
-          </>
-        )
-      }
-      lastUpdatedLabel={isEnglish ? 'Last updated' : 'آخر تحديث'}
+      title={labels.title}
+      eyebrow={labels.eyebrow}
+      intro={<p>{labels.intro}</p>}
+      lastUpdatedLabel={labels.updated}
       lastUpdatedIso={LEGAL_LAST_UPDATED.iso}
-      lastUpdatedText={
-        isEnglish ? LEGAL_LAST_UPDATED.en : LEGAL_LAST_UPDATED.ar
-      }
-      tocLabel={isEnglish ? 'On this page' : 'محتويات الصفحة'}
-      relatedTitle={isEnglish ? 'Related legal pages' : 'صفحات قانونية ذات صلة'}
-      relatedLinks={
-        isEnglish
-          ? [
-              { path: '/terms', label: 'Terms and Conditions' },
-              { path: '/privacy-policy', label: 'Privacy Policy' },
-            ]
-          : [
-              { path: '/terms', label: 'شروط الاستخدام' },
-              { path: '/privacy-policy', label: 'سياسة الخصوصية' },
-            ]
-      }
-      sections={isEnglish ? copyrightSectionsEn : copyrightSectionsAr}
+      lastUpdatedText={LEGAL_LAST_UPDATED[language]}
+      tocLabel={labels.toc}
+      relatedTitle={labels.related}
+      relatedLinks={[...labels.links]}
+      sections={sections}
     />
   )
 }
