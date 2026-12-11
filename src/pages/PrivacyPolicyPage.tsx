@@ -155,7 +155,7 @@ function ServicesSection({ language }: { language: LegalLanguage }) {
         {SERVICES[language].map((service) => (
           <li key={service.name} className="service-card">
             <a
-              className={`service-card__link ${service.logoClass}`}
+              className="service-card__link"
               href={service.url}
               target="_blank"
               rel="noopener noreferrer"
