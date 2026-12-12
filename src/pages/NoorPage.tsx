@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ButtonLink } from '../components/Button'
 import { Container } from '../components/Container'
+import { PageLanguageNav } from '../components/PageLanguageNav'
 import { noorRelease } from '../lib/noor-release'
+import { NOOR_LANDING } from '../lib/noor-landing-content'
+import { fillTemplate } from '../lib/app-landing-content'
 import { NOOR_PRIVACY_PATH } from '../lib/noor-routes'
+import {
+  LEGAL_LANGUAGES,
+  legalAlternates,
+  resolveLegalLanguage,
+  type LegalLanguage,
+} from '../lib/legal'
 import { canonicalUrl } from '../lib/origin'
 import { breadcrumbSchema, softwareApplicationSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -11,162 +21,43 @@ import { getAppDownloadSeed, getAppDownloadTotal, recordAppDownload, NOOR_APP_KE
 
 const APP_ICON = '/images/noor-app-icon-512.png'
 
-const GITHUB_REPO_URL = 'https://github.com/TechVisionDZ/Noor'
-
 const APKPURE_URL = 'https://apkpure.com/p/dz.techvision.noor'
 
 const RELEASE_DATE = noorRelease.publishedAt.slice(0, 10)
 
-const FEATURES = [
-  {
-    title: 'القرآن الكريم كاملًا دون اتصال',
-    body: 'نص القرآن مضمّن داخل التطبيق، مع عرض السور والآيات والتنقّل بينها دون الحاجة إلى إنترنت.',
-  },
-  {
-    title: 'البحث في القرآن',
-    body: 'ابحث في نص القرآن الكريم بالكلمات المفتاحية، مع فهرس سور وأرقام آيات أوضح في التصميم الجديد.',
-  },
-  {
-    title: 'العلامات وتقدّم القراءة',
-    body: 'احفظ علاماتك المرجعية في الآيات وتابع موضع القراءة للعودة إليه لاحقًا.',
-  },
-  {
-    title: 'مواقيت الصلاة بالجدول اليومي الجديد',
-    body: 'جدول يومي أنيق يعرض الصلوات الخمس، مع مؤشر للصلاة الحالية وتجربة عدّ تنازلي معاد تصميمها.',
-  },
-  {
-    title: 'اتجاه القبلة والبوصلة',
-    body: 'بوصلة محدّثة تحسب اتجاه القبلة من موقعك، مع قراءة مستشعر الدوران في الجهاز.',
-  },
-  {
-    title: 'الأذكار وتصنيفاتها',
-    body: 'أذكار مضمّنة تعمل دون اتصال، مصنّفة حسب الحالة والوقت، بواجهة تصفّح جديدة.',
-  },
-  {
-    title: 'التسبيح الرقمي',
-    body: 'عدّاد تسبيح بواجهة محدّثة، مع حفظ الجلسة والعدّاد على جهازك.',
-  },
-  {
-    title: 'التلاوة الصوتية',
-    body: 'استمع إلى التلاوة آيةً بآية لثمانية قرّاء، تُبثّ عند الطلب عبر الإنترنت.',
-  },
-  {
-    title: 'تنبيهات الصلاة والأذان',
-    body: 'تنبيه لكل صلاة في وقتها، مع إمكانية تفعيل الأذان لكل صلاة على حدة وإشعار تحكم أثناء التشغيل.',
-  },
-  {
-    title: 'أربع واجهات لغوية',
-    body: 'العربية والإنجليزية والفرنسية والروسية، مع دعم كامل للاتجاه من اليمين إلى اليسار.',
-  },
-  {
-    title: 'الوضع الفاتح والداكن',
-    body: 'اختر المظهر الفاتح أو الداكن أو حسب إعدادات النظام، مع انتقالات واجهة سلسة.',
-  },
-  {
-    title: 'موقع تلقائي أو إحداثيات يدوية',
-    body: 'استخدم موقعك لحساب المواقيت والقبلة، أو أدخل خط العرض وخط الطول يدويًا دون مشاركة الموقع.',
-  },
-]
+const IDENTITY_PALETTE = ['#0F766E', '#10B981', '#34D399']
 
-const IDENTITY_POINTS = [
-  {
-    title: 'هوية إسلامية أنيقة',
-    body: 'تصميم يحتفي بتراث الزخرفة الإسلامية بروح معاصرة، مع الحفاظ الكامل على شعار NOOR الرسمي دون أي تعديل.',
-  },
-  {
-    title: 'أسطح زجاجية شفافة',
-    body: 'بطاقات وأشرطة بطبقات شفافة وحدود ضوئية رقيقة، وضبابية خلفية تمنح المحتوى عمقًا.',
-  },
-  {
-    title: 'نظام تصميم موحّد',
-    body: 'نظام تصميم جديد مبني على Jetpack Compose يعيد بناء الشاشات والمكوّنات والأيقونات باتساق واحد.',
-  },
-  {
-    title: 'طباعة وتباعد محسّنان',
-    body: 'تسلسل طباعي أوضح وتباعد أرحب لقراءة مريحة للقرآن والأذكار، في الوضعين الفاتح والداكن.',
-  },
-]
+const ICON_ALT: Record<LegalLanguage, string> = {
+  ar: 'أيقونة تطبيق NOOR',
+  en: 'NOOR app icon',
+  fr: 'Icône de l’application NOOR',
+  ru: 'Значок приложения NOOR',
+}
 
-const IDENTITY_PALETTE = [
-  { name: 'زمردي', value: '#0F766E' },
-  { name: 'أخضر زمردي فاتح', value: '#10B981' },
-  { name: 'نعناعي', value: '#34D399' },
-]
-
-const RELEASE_HIGHLIGHTS = [
-  'إعادة تصميم كاملة للواجهة بنظام تصميم جديد يستبدل Microsoft Fluent 2، بأسطح زجاجية متعددة الطبقات.',
-  'مواقيت الصلاة بواجهة يومية جديدة تعرض الصلوات الخمس ومؤشر الصلاة الحالية وتجربة عدّ تنازلي معاد تصميمها.',
-  'مكتبة القرآن وتجربة القراءة والبحث والعلامات والتنقّل أعيد تصميمها بالكامل.',
-  'واجهة بوصلة القبلة محدّثة بعناصر بصرية حديثة.',
-  'تصفّح الأذكار وتصنيفاتها وتجربة التسبيح الرقمي بواجهات جديدة.',
-  'الإعدادات والتشغيل الأول وشاشات «حول» و«الخصوصية» و«الأذونات» أُعيد تصميمها، ومشاركة التطبيق تستخدم صفحة NOOR الرسمية.',
-  'أُزيل نظام التحديث الداخلي السابق القائم على GitHub وبنيتُه بالكامل، فلم يبقَ في التطبيق أي فحص تحديثات أو تنزيل أو تثبيت تلقائي.',
-]
-
-const SCREENS = [
-  'الرئيسية',
-  'القرآن',
-  'قراءة السورة',
-  'البحث',
-  'العلامات',
-  'مواقيت الصلاة',
-  'القبلة',
-  'الأذكار',
-  'التسبيح',
-  'الإعدادات',
-]
-
-const INSTALL_STEPS = [
-  'اضغط زر التحميل أعلى الصفحة لتنزيل ملف APK الرسمي للإصدار 1.5.0 من صفحة الإصدارات الرسمية.',
-  'بعد اكتمال التنزيل، افتح الملف من إشعار التنزيل أو من مدير الملفات.',
-  'إذا طلب Android ذلك، اسمح بالتثبيت من هذا المصدر (المتصفح أو مدير الملفات) لهذا التثبيت فقط.',
-  'تحقّق اختياريًا من اسم الحزمة dz.techvision.noor ومن بصمة SHA-256 المعروضة في هذه الصفحة.',
-  'أكمل التثبيت ثم افتح NOOR.',
-]
-
-const SECURITY_POINTS = [
-  'إصدار رسمي موقّع من TECH VISION DZ، واسم الحزمة dz.techvision.noor دون تغيير.',
-  'الإصدار 1.5.0 برقم النسخة 16، فلا تُخفَّض النسخة عند التثبيت فوق نسخة أحدث.',
-  'ملف APK أصلي غير معدّل، وبصمة SHA-256 منشورة أدناه للمقارنة بعد التنزيل.',
-  'لا يتضمن الإصدار نظام تحديث داخلي: لا يفحص NOOR التحديثات ولا ينزّل ملفات APK ولا يثبّت أي تحديث.',
-  'لا يُعلن التطبيق إذن REQUEST_INSTALL_PACKAGES، ولا يثبّت أي تطبيق أو حزمة نيابةً عنك.',
-  'لا تثبّت نسخة معدّلة أو من مصدر غير موثوق، وتحقّق دائمًا من بصمة الملف.',
-]
-
-const RESOURCE_LINKS = [
-  {
-    label: 'سياسة خصوصية NOOR',
-    href: NOOR_PRIVACY_PATH,
-    note: 'ما يحفظه التطبيق محليًا، وأذونات الموقع والإشعارات، والخدمات الخارجية، وحذف البيانات.',
-    external: false,
-  },
-  {
-    label: 'صفحة الإصدار الرسمية على GitHub',
-    href: noorRelease.releaseUrl,
-    note: `ملاحظات الإصدار ${noorRelease.releaseTag} وملف APK الرسمي.`,
-    external: true,
-  },
-  {
-    label: 'مستودع NOOR على GitHub',
-    href: GITHUB_REPO_URL,
-    note: 'المستودع الرسمي TechVisionDZ/Noor.',
-    external: true,
-  },
-  {
-    label: 'صفحة تطبيق TECH VISION DZ',
-    href: '/app',
-    note: 'تطبيق TECH VISION DZ لأندرويد: الأخبار والمقالات التقنية.',
-    external: false,
-  },
-]
+const BREADCRUMB_HOME: Record<LegalLanguage, string> = {
+  ar: 'الرئيسية',
+  en: 'Home',
+  fr: 'Accueil',
+  ru: 'Главная',
+}
 
 interface CopyValueButtonProps {
   value: string
   ariaLabel: string
-  label: string
+  copyLabel: string
+  copiedLabel: string
+  copiedNote: string
+  failedNote: string
 }
 
-function CopyValueButton({ value, ariaLabel, label }: CopyValueButtonProps) {
+function CopyValueButton({
+  value,
+  ariaLabel,
+  copyLabel,
+  copiedLabel,
+  copiedNote,
+  failedNote,
+}: CopyValueButtonProps) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle')
 
   async function copy() {
@@ -191,20 +82,32 @@ function CopyValueButton({ value, ariaLabel, label }: CopyValueButtonProps) {
         }}
         aria-label={ariaLabel}
       >
-        {status === 'copied' ? 'تم النسخ' : label}
+        {status === 'copied' ? copiedLabel : copyLabel}
       </button>
       <span className="noor-sha__status" role="status" aria-live="polite">
-        {status === 'copied'
-          ? 'تم النسخ إلى الحافظة.'
-          : status === 'error'
-            ? 'تعذّر النسخ تلقائيًا؛ حدّد القيمة يدويًا.'
-            : ''}
+        {status === 'copied' ? copiedNote : status === 'error' ? failedNote : ''}
       </span>
     </div>
   )
 }
 
 export function NoorPage() {
+  const [searchParams] = useSearchParams()
+  const language = resolveLegalLanguage(searchParams.get('lang'))
+  const copy = NOOR_LANDING[language]
+  const direction =
+    LEGAL_LANGUAGES.find((option) => option.code === language)?.dir ?? 'rtl'
+  const values = {
+    version: noorRelease.version,
+    releaseTag: noorRelease.releaseTag,
+    releaseUrl: noorRelease.releaseUrl,
+  }
+  // The generated release label is Arabic; other languages state the size in MB.
+  const apkSize =
+    language === 'ar'
+      ? noorRelease.apkSizeLabel
+      : `${(noorRelease.apkSizeBytes / 1000000).toFixed(2)} MB`
+
   const [noorCount, setNoorCount] = useState<number>(getAppDownloadSeed(NOOR_APP_KEY))
   const [noorBusy, setNoorBusy] = useState(false)
 
@@ -228,9 +131,11 @@ export function NoorPage() {
   }
 
   usePageMeta({
-    title: 'NOOR — تطبيق القرآن والأذكار',
-    description: `حمّل تطبيق NOOR الرسمي لأندرويد، الإصدار ${noorRelease.version} (رقم النسخة ${noorRelease.versionCode}) بتصميم زجاجي زمردي جديد: القرآن والأذكار ومواقيت الصلاة والقبلة والتسبيح والتلاوة، مع التحقق من بصمة SHA-256. يتطلب ${noorRelease.minAndroid} (API ${noorRelease.minSdk}).`,
+    title: copy.metaTitle,
+    description: fillTemplate(copy.metaDescription, values),
     canonicalPath: '/Noor',
+    languageCode: language,
+    alternates: legalAlternates('/Noor'),
     ogImage: APP_ICON,
     ogType: 'website',
     twitterCard: 'summary',
@@ -244,67 +149,56 @@ export function NoorPage() {
         fileSize: `${(noorRelease.apkSizeBytes / 1000000).toFixed(2)}MB`,
       }),
       breadcrumbSchema([
-        { name: 'الرئيسية', path: '/' },
+        { name: BREADCRUMB_HOME[language], path: '/' },
         { name: 'NOOR', path: '/Noor' },
       ]),
     ],
   })
 
   return (
-    <div className="page-section app-page noor-page">
+    <div className="page-section app-page noor-page" lang={language} dir={direction}>
       <Container>
+        <PageLanguageNav path="/Noor" language={language} label={copy.languageLabel} />
+
         <section className="app-hero noor-hero">
           <img
             className="app-hero__icon"
             src={APP_ICON}
             width={512}
             height={512}
-            alt="أيقونة تطبيق NOOR"
+            alt={ICON_ALT[language]}
           />
-          <span className="app-hero__badge">
-            التطبيق الرسمي · الإصدار {noorRelease.version}
-          </span>
-          <h1 className="app-hero__title">NOOR — تطبيق القرآن والأذكار</h1>
-          <p className="app-hero__subtitle">
-            NOOR تطبيق أندرويد للقرآن الكريم والأذكار ومواقيت الصلاة والقبلة
-            والتسبيح، بهوية إسلامية أنيقة وتصميم زجاجي زمردي جديد في الإصدار{' '}
-            {noorRelease.version}. حمّل الإصدار الرسمي وتحقّق من بصمة ملف APK
-            قبل التثبيت.
-          </p>
-                    <div className="app-hero__actions">
+          <span className="app-hero__badge">{fillTemplate(copy.badge, values)}</span>
+          <h1 className="app-hero__title">{copy.title}</h1>
+          <p className="app-hero__subtitle">{fillTemplate(copy.subtitle, values)}</p>
+          <div className="app-hero__actions">
             <button type="button" className="button button--primary button--lg" onClick={() => { void handleNoorDownload() }} disabled={noorBusy}>
-              تحميل NOOR {noorRelease.version} (APK)
+              {fillTemplate(copy.downloadCta, values)}
             </button>
             <ButtonLink variant="secondary" size="lg" to="/go/release/noor-android">
-              عرض الإصدار على GitHub
+              {copy.releaseCta}
             </ButtonLink>
           </div>
           <p className="app-hero__meta" dir="ltr">
             v{noorRelease.version} ({noorRelease.versionCode}) • APK •{' '}
-            {noorRelease.minAndroid} • {noorRelease.apkSizeLabel}
+            {noorRelease.minAndroid} • {apkSize}
           </p>
-          <p className="app-hero__download-count" aria-live="polite"><strong>{noorCount.toLocaleString('en-US')}</strong> تحميل</p>
+          <p className="app-hero__download-count" aria-live="polite"><strong>{noorCount.toLocaleString('en-US')}</strong> {copy.downloadsLabel}</p>
           <ul className="app-hero__facts">
-            <li>المنصة: Android</li>
-            <li>الفئة: القرآن والأذكار</li>
-            <li>المطوّر: TECH VISION DZ</li>
-            <li>تحديثات يدوية عبر الإصدارات الرسمية</li>
+            {copy.facts.map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
           </ul>
         </section>
 
         <section className="app-section" aria-labelledby="noor-identity-title">
           <h2 className="app-section__title" id="noor-identity-title">
-            هوية NOOR الجديدة
+            {copy.identityTitle}
           </h2>
-          <p className="app-section__note">
-            شهد الإصدار {noorRelease.version} تحولًا كاملًا في الهوية البصرية:
-            نظام تصميم جديد يستبدل Microsoft Fluent 2، بهوية إسلامية أنيقة،
-            وأسطح زجاجية شفافة، وتدرجات خضراء زمردية مدروسة. بقي شعار NOOR
-            الرسمي كما هو دون أي تعديل، وأُعيد بناء كل شاشة حوله.
-          </p>
+          <p className="app-section__note">{fillTemplate(copy.identityNote, values)}</p>
           <div className="app-aurora noor-identity">
             <div className="app-aurora__grid">
-              {IDENTITY_POINTS.map((point) => (
+              {copy.identityPoints.map((point) => (
                 <div key={point.title} className="app-aurora__point">
                   <h3>{point.title}</h3>
                   <p>{point.body}</p>
@@ -312,18 +206,16 @@ export function NoorPage() {
               ))}
             </div>
             <div className="app-aurora__palette">
-              <span className="app-aurora__palette-label">
-                لوحة إضاءة مستوحاة من هوية NOOR
-              </span>
+              <span className="app-aurora__palette-label">{copy.paletteLabel}</span>
               <ul className="app-aurora__chips">
-                {IDENTITY_PALETTE.map((color) => (
-                  <li key={color.name} className="app-aurora__chip">
+                {IDENTITY_PALETTE.map((value, index) => (
+                  <li key={value} className="app-aurora__chip">
                     <span
                       className="app-aurora__swatch"
-                      style={{ backgroundColor: color.value }}
+                      style={{ backgroundColor: value }}
                       aria-hidden="true"
                     />
-                    {color.name}
+                    {copy.paletteColors[index]}
                   </li>
                 ))}
               </ul>
@@ -336,10 +228,10 @@ export function NoorPage() {
           aria-labelledby="noor-features-title"
         >
           <h2 className="app-section__title" id="noor-features-title">
-            مميزات التطبيق
+            {copy.featuresTitle}
           </h2>
           <ul className="app-feature-grid">
-            {FEATURES.map((feature) => (
+            {copy.features.map((feature) => (
               <li key={feature.title} className="app-feature">
                 <span className="app-feature__icon" aria-hidden="true">
                   ✓
@@ -355,14 +247,11 @@ export function NoorPage() {
 
         <section className="app-section" aria-labelledby="noor-screens-title">
           <h2 className="app-section__title" id="noor-screens-title">
-            شاشات التطبيق
+            {copy.screensTitle}
           </h2>
-          <p className="app-section__note">
-            يعرض تطبيق NOOR في الإصدار {noorRelease.version} الشاشات التالية،
-            جميعها بالتصميم الزجاجي الجديد:
-          </p>
+          <p className="app-section__note">{fillTemplate(copy.screensNote, values)}</p>
           <ul className="noor-screen-list">
-            {SCREENS.map((screen) => (
+            {copy.screens.map((screen) => (
               <li key={screen} className="noor-screen-list__item">
                 {screen}
               </li>
@@ -372,10 +261,10 @@ export function NoorPage() {
 
         <section className="app-section" aria-labelledby="noor-notes-title">
           <h2 className="app-section__title" id="noor-notes-title">
-            ما الجديد في {noorRelease.version}
+            {fillTemplate(copy.whatsNewTitle, values)}
           </h2>
           <ul className="app-check-list">
-            {RELEASE_HIGHLIGHTS.map((highlight) => (
+            {copy.highlights.map((highlight) => (
               <li key={highlight}>
                 <span className="app-check-list__icon" aria-hidden="true">
                   ✓
@@ -390,69 +279,69 @@ export function NoorPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              ملاحظات الإصدار الكاملة
+              {copy.fullNotes}
             </a>
           </p>
         </section>
 
         <section className="app-section" aria-labelledby="noor-info-title">
           <h2 className="app-section__title" id="noor-info-title">
-            معلومات التطبيق
+            {copy.infoTitle}
           </h2>
           <dl className="app-spec">
             <div className="app-spec__row">
-              <dt>اسم التطبيق</dt>
+              <dt>{copy.specLabels.appName}</dt>
               <dd>NOOR</dd>
             </div>
             <div className="app-spec__row">
-              <dt>المنصة</dt>
+              <dt>{copy.specLabels.platform}</dt>
               <dd>Android</dd>
             </div>
             <div className="app-spec__row">
-              <dt>الإصدار</dt>
+              <dt>{copy.specLabels.version}</dt>
               <dd dir="ltr">{noorRelease.version}</dd>
             </div>
             <div className="app-spec__row">
-              <dt>رقم النسخة (Version Code)</dt>
+              <dt>{copy.specLabels.versionCode}</dt>
               <dd dir="ltr">{noorRelease.versionCode}</dd>
             </div>
             <div className="app-spec__row">
-              <dt>الحد الأدنى لنظام أندرويد</dt>
+              <dt>{copy.specLabels.minAndroid}</dt>
               <dd dir="ltr">
                 {noorRelease.minAndroid} (API {noorRelease.minSdk})
               </dd>
             </div>
             <div className="app-spec__row">
-              <dt>الفئة</dt>
-              <dd>القرآن والأذكار</dd>
+              <dt>{copy.specLabels.category}</dt>
+              <dd>{copy.categoryValue}</dd>
             </div>
             <div className="app-spec__row">
-              <dt>المطوّر الرسمي</dt>
+              <dt>{copy.specLabels.provider}</dt>
               <dd>TECH VISION DZ</dd>
             </div>
             <div className="app-spec__row">
-              <dt>اسم الحزمة</dt>
+              <dt>{copy.specLabels.packageName}</dt>
               <dd dir="ltr">
                 <code>{noorRelease.packageName}</code>
               </dd>
             </div>
             <div className="app-spec__row">
-              <dt>صيغة الملف</dt>
+              <dt>{copy.specLabels.fileFormat}</dt>
               <dd dir="ltr">APK</dd>
             </div>
             <div className="app-spec__row">
-              <dt>اسم ملف APK</dt>
+              <dt>{copy.specLabels.apkFileName}</dt>
               <dd dir="ltr">{noorRelease.apkAssetName}</dd>
             </div>
             <div className="app-spec__row">
-              <dt>حجم ملف APK</dt>
+              <dt>{copy.specLabels.apkSize}</dt>
               <dd dir="ltr">
-                {noorRelease.apkSizeBytes.toLocaleString('en-US')} بايت (
-                {noorRelease.apkSizeLabel})
+                {noorRelease.apkSizeBytes.toLocaleString('en-US')} {copy.bytesUnit} (
+                {apkSize})
               </dd>
             </div>
             <div className="app-spec__row">
-              <dt>تاريخ النشر</dt>
+              <dt>{copy.specLabels.publishedAt}</dt>
               <dd dir="ltr">{RELEASE_DATE}</dd>
             </div>
           </dl>
@@ -460,96 +349,79 @@ export function NoorPage() {
 
         <section className="app-section" aria-labelledby="noor-download-title">
           <h2 className="app-section__title" id="noor-download-title">
-            التحميل
+            {copy.downloadTitle}
           </h2>
           <div className="app-download">
-            <p className="app-download__lead">
-              الإصدار الحالي ({noorRelease.version}) متاح للتحميل مباشرة من
-              صفحة الإصدارات الرسمية على GitHub، وهي المصدر الرسمي الموصى به.
-              الملف هو حزمة التثبيت الرسمية الموقّعة من TECH VISION DZ، ولا
-              يتضمن التطبيق أي أداة تحديث تلقائي.
-            </p>
+            <p className="app-download__lead">{fillTemplate(copy.downloadLead, values)}</p>
             <dl className="app-download__spec">
               <div>
-                <dt>الإصدار</dt>
+                <dt>{copy.downloadSpecLabels.version}</dt>
                 <dd dir="ltr">{noorRelease.version}</dd>
               </div>
               <div>
-                <dt>رقم النسخة</dt>
+                <dt>{copy.downloadSpecLabels.versionCode}</dt>
                 <dd dir="ltr">{noorRelease.versionCode}</dd>
               </div>
               <div>
-                <dt>الحجم</dt>
-                <dd dir="ltr">{noorRelease.apkSizeLabel}</dd>
+                <dt>{copy.downloadSpecLabels.size}</dt>
+                <dd dir="ltr">{apkSize}</dd>
               </div>
             </dl>
-                        <div className="app-download__actions">
+            <div className="app-download__actions">
               <button type="button" className="button button--primary button--lg" onClick={() => { void handleNoorDownload() }} disabled={noorBusy}>
-                التحميل الرسمي — GitHub ({noorRelease.version})
+                {fillTemplate(copy.downloadPrimary, values)}
               </button>
               <ButtonLink variant="secondary" size="lg" to="/go/release/noor-android">
-                عرض الإصدار على GitHub
+                {copy.downloadRelease}
               </ButtonLink>
-              <ButtonLink variant="secondary" size="lg" to={APKPURE_URL} target="_blank" rel="noopener noreferrer" aria-label="التحميل البديل عبر APKPure">
-                التحميل البديل — APKPure
+              <ButtonLink variant="secondary" size="lg" to={APKPURE_URL} target="_blank" rel="noopener noreferrer" aria-label={copy.apkpureAria}>
+                {copy.downloadApkPure}
               </ButtonLink>
             </div>
-            <p className="app-download__note">
-              تُوزَّع تحديثات NOOR يدويًا: تنزّل الإصدار الجديد من هذه الصفحة أو
-              من صفحة الإصدارات الرسمية وتثبّته بنفسك. أُزيل نظام التحديث
-              الداخلي في الإصدار {noorRelease.version}، فلم يبقَ في التطبيق أي
-              فحص تحديثات أو تنزيل أو تثبيت تلقائي.
-            </p>
+            <p className="app-download__note">{fillTemplate(copy.downloadNote, values)}</p>
           </div>
 
           <div className="app-sha">
-            <h3 className="app-sha__title">بصمة ملف APK (SHA-256)</h3>
-            <p className="app-sha__text">
-              قارن بصمة الملف بعد التنزيل للتأكد من أن ملف APK أصلي ولم يتم
-              التلاعب به. هذه بصمة ملف APK وليست بصمة شهادة التوقيع.
-            </p>
+            <h3 className="app-sha__title">{copy.shaTitle}</h3>
+            <p className="app-sha__text">{copy.shaText}</p>
             <code className="app-sha__value" dir="ltr">
               {noorRelease.sha256}
             </code>
             <CopyValueButton
               value={noorRelease.sha256}
-              ariaLabel="نسخ بصمة ملف APK (SHA-256)"
-              label="نسخ البصمة"
+              ariaLabel={copy.copyAria}
+              copyLabel={copy.copyLabel}
+              copiedLabel={copy.copied}
+              copiedNote={copy.copyNote}
+              failedNote={copy.copyFailed}
             />
           </div>
 
           <div className="app-sha noor-signing">
-            <h3 className="app-sha__title">
-              شهادة التوقيع الإنتاجية (بصمة الشهادة)
-            </h3>
-            <p className="app-sha__text">
-              هذه بصمة شهادة التوقيع التي وُقّع بها الإصدار الإنتاجي، وهي
-              مختلفة عن بصمة ملف APK أعلاه. تُستخدم للتحقق من أن الإصدارات
-              القادمة موقّعة بالشهادة نفسها.
-            </p>
+            <h3 className="app-sha__title">{copy.certTitle}</h3>
+            <p className="app-sha__text">{copy.certText}</p>
             <code className="app-sha__value" dir="ltr">
               {noorRelease.signingCertificateSha256}
             </code>
             <CopyValueButton
               value={noorRelease.signingCertificateSha256}
-              ariaLabel="نسخ بصمة شهادة التوقيع"
-              label="نسخ البصمة"
+              ariaLabel={copy.certCopyAria}
+              copyLabel={copy.copyLabel}
+              copiedLabel={copy.copied}
+              copiedNote={copy.copyNote}
+              failedNote={copy.copyFailed}
             />
           </div>
         </section>
 
         <section className="app-section" aria-labelledby="noor-security-title">
           <h2 className="app-section__title" id="noor-security-title">
-            الأمان والأصالة
+            {copy.securityTitle}
           </h2>
           <div className="app-card app-card--auth">
-            <p className="app-card__lead">
-              نزّل NOOR من صفحة الإصدارات الرسمية على GitHub أو من هذه الصفحة.
-              قبل التثبيت، تحقّق من اسم التطبيق واسم الحزمة ورقم النسخة، ولا
-              تثبّت نسخًا مخترقة أو معدّلة.
-            </p>
+            <p className="app-card__lead">{copy.securityLead}</p>
             <ul className="app-check-list">
-              {SECURITY_POINTS.map((point) => (
+              {copy.securityPoints.map((point) => (
                 <li key={point}>
                   <span className="app-check-list__icon" aria-hidden="true">
                     ✓
@@ -558,21 +430,18 @@ export function NoorPage() {
                 </li>
               ))}
             </ul>
-            <p className="app-card__note">
-              بعد التحميل، احسب SHA-256 للملف وقارنه بالقيمة أعلاه للتأكد من
-              سلامته. لا تثبّت ملفات APK من مصادر غير موثوقة.
-            </p>
+            <p className="app-card__note">{copy.securityNote}</p>
           </div>
         </section>
 
         <section className="app-section" aria-labelledby="noor-install-title">
           <h2 className="app-section__title" id="noor-install-title">
-            طريقة التثبيت
+            {copy.installTitle}
           </h2>
           <ol className="app-steps">
-            {INSTALL_STEPS.map((step, index) => (
-              <li key={index} className="app-steps__item">
-                {step}
+            {copy.installSteps.map((step) => (
+              <li key={step} className="app-steps__item">
+                {fillTemplate(step, values)}
               </li>
             ))}
           </ol>
@@ -580,48 +449,41 @@ export function NoorPage() {
 
         <section className="app-section" aria-labelledby="noor-privacy-title">
           <h2 className="app-section__title" id="noor-privacy-title">
-            الخصوصية
+            {copy.privacyTitle}
           </h2>
-          <p className="app-section__note">
-            يعمل NOOR دون حساب ولا إعلانات ولا تحليلات. تُحفظ إعدادات التطبيق
-            والعلامات وتقدّم القراءة وعدّادات الأذكار والتسبيح ومواقيت الصلاة
-            على جهازك، ويتصل التطبيق بخدمات خارجية محدّدة فقط: Aladhan لمواقيت
-            الصلاة، وEveryAyah لبثّ التلاوة، وخدمات موقع Google Play لحساب
-            الموقع عند تفعيل الموقع التلقائي. لا يتضمن التطبيق أي فحص تحديثات
-            ولا إبلاغ عن الحساب.
-          </p>
+          <p className="app-section__note">{copy.privacyNote}</p>
           <p>
             <a className="button button--secondary" href={NOOR_PRIVACY_PATH}>
-              سياسة خصوصية NOOR
+              {copy.privacyButton}
             </a>
           </p>
         </section>
 
         <section className="app-section" aria-labelledby="noor-links-title">
           <h2 className="app-section__title" id="noor-links-title">
-            روابط مفيدة
+            {copy.linksTitle}
           </h2>
           <ul className="app-links">
-            {RESOURCE_LINKS.map((link) => (
+            {copy.links.map((link) => (
               <li key={link.label} className="app-links__item">
                 <a
                   className="app-links__link"
-                  href={link.href}
+                  href={fillTemplate(link.href, values)}
                   {...(link.external
                     ? { target: '_blank', rel: 'noopener noreferrer' }
                     : {})}
                 >
                   {link.label}
                 </a>
-                <p className="app-links__note">{link.note}</p>
+                <p className="app-links__note">{fillTemplate(link.note, values)}</p>
               </li>
             ))}
           </ul>
         </section>
 
         <p className="app-privacy-link">
-          لمعرفة كيفية تعامل التطبيق مع بياناتك، اقرأ{' '}
-          <a href={NOOR_PRIVACY_PATH}>سياسة خصوصية NOOR</a>.
+          {copy.privacyLead}{' '}
+          <a href={NOOR_PRIVACY_PATH}>{copy.privacyLink}</a>.
         </p>
       </Container>
     </div>
