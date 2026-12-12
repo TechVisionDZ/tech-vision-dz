@@ -143,9 +143,9 @@ describe('HomePage pagination', () => {
   it('requests only one page of articles instead of the whole corpus', async () => {
     renderHome()
     expect(await screen.findByText('عنوان art-1')).toBeInTheDocument()
-    expect(getPageMock).toHaveBeenCalledWith('arq', 1, 12)
+    expect(getPageMock).toHaveBeenCalledWith('arq', 1, 18)
     expect(getPageMock).toHaveBeenCalledTimes(1)
-    expect(screen.queryByText('عنوان art-13')).not.toBeInTheDocument()
+    expect(screen.queryByText('عنوان art-19')).not.toBeInTheDocument()
   })
 
   it('keeps the prerendered lead until the featured request settles', async () => {
@@ -211,7 +211,7 @@ describe('HomePage pagination', () => {
       }
       return Promise.resolve({
         items: [article('new-page', 'new-page-article')],
-        total: 13,
+        total: 24,
       })
     })
 
@@ -289,9 +289,9 @@ describe('HomePage pagination', () => {
 
   it('loads the page requested in the URL', async () => {
     renderHome('/?page=2')
-    expect(await screen.findByText('عنوان art-13')).toBeInTheDocument()
-    expect(screen.queryByText('عنوان art-12')).not.toBeInTheDocument()
-    expect(getPageMock).toHaveBeenCalledWith('arq', 2, 12)
+    expect(await screen.findByText('عنوان art-19')).toBeInTheDocument()
+    expect(screen.queryByText('عنوان art-18')).not.toBeInTheDocument()
+    expect(getPageMock).toHaveBeenCalledWith('arq', 2, 18)
   })
 
   it.each(['/?lang=en', '/?lang=fr'])(
@@ -315,7 +315,7 @@ describe('HomePage pagination', () => {
     renderHome()
     await screen.findByText('عنوان art-1')
     fireEvent.click(await screen.findByRole('button', { name: '2' }))
-    expect(await screen.findByText('عنوان art-13')).toBeInTheDocument()
+    expect(await screen.findByText('عنوان art-19')).toBeInTheDocument()
     expect(getCategoriesMock).toHaveBeenCalledTimes(1)
     expect(getFeaturedMock).toHaveBeenCalledTimes(1)
   })
@@ -357,7 +357,7 @@ describe('HomePage pagination', () => {
     renderHome()
 
     expect(await screen.findByText('عنوان art-1')).toBeInTheDocument()
-    for (let index = 1; index <= 12; index += 1) {
+    for (let index = 1; index <= 18; index += 1) {
       expect(screen.getAllByText(`عنوان art-${index}`)).toHaveLength(1)
     }
   })
@@ -379,7 +379,7 @@ describe('HomePage pagination', () => {
 
   it('clamps an out-of-range page to the last valid page', async () => {
     renderHome('/?page=99')
-    expect(await screen.findByText('عنوان art-25')).toBeInTheDocument()
-    expect(getPageMock).toHaveBeenLastCalledWith('arq', 3, 12)
+    expect(await screen.findByText('عنوان art-19')).toBeInTheDocument()
+    expect(getPageMock).toHaveBeenLastCalledWith('arq', 2, 18)
   })
 })

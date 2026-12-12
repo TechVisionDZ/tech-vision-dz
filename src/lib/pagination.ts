@@ -2,6 +2,11 @@
 // usePagedList hook and the Pagination component.
 export const PAGE_SIZE = 12
 
+// The homepage asks for more stories per request so visitors can discover more
+// content before they page. Pagination (?page=) is unchanged: this only changes
+// how many cards one homepage page holds.
+export const HOME_PAGE_SIZE = 18
+
 export const PAGINATION_ELLIPSIS = '…'
 
 // Collapses a large page range into a compact window: full numbering up to 7

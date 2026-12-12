@@ -1092,6 +1092,46 @@
   padding-block-start: var(--space-3);
 }
 
+/* ==== Circular thumbnail (homepage horizontal cards) ==== */
+/* A round crop suits the small thumbnail beside a headline. The wide lead and
+   featured cards keep the full frame, so screenshots and product shots stay
+   readable. The box is square and the image keeps object-fit: cover, so it is
+   never stretched. */
+.article-card[data-image-shape='circle'] .article-card__media {
+  inline-size: 6.5rem;
+  block-size: 6.5rem;
+  min-block-size: 0;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  align-self: center;
+  justify-self: center;
+}
+
+.article-card[data-image-shape='circle'] .article-card__media img {
+  object-position: center;
+}
+
+@media (min-width: 36rem) {
+  .article-card[data-image-shape='circle'] {
+    grid-template-columns: 6.5rem 1fr;
+    align-items: center;
+  }
+
+  .article-card[data-image-shape='circle'] .article-card__media {
+    block-size: 6.5rem;
+    min-block-size: 0;
+  }
+}
+
+@media (max-width: 35.999rem) {
+  .article-card[data-image-shape='circle'] .article-card__media {
+    inline-size: 5.5rem;
+    block-size: 5.5rem;
+    justify-self: center;
+    margin-block-end: var(--space-2);
+  }
+}
+
 /* ==== Header user actions ==== */
 .user-actions {
   display: inline-flex;

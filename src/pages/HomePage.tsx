@@ -6,7 +6,7 @@ import { Container } from '../components/Container'
 import { Button } from '../components/Button'
 import { Pagination } from '../components/Pagination'
 import { usePagedList } from '../hooks/usePagedList'
-import { PAGE_SIZE } from '../lib/pagination'
+import { HOME_PAGE_SIZE } from '../lib/pagination'
 import type { Article, Category } from '../types'
 import {
   getFeaturedArticles,
@@ -190,9 +190,9 @@ export function HomePage() {
     let active = true
     async function load() {
       try {
-        const { items, total } = await getHomepageArticlesPage(lang, page, PAGE_SIZE)
+        const { items, total } = await getHomepageArticlesPage(lang, page, HOME_PAGE_SIZE)
         if (!active) return
-        const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+        const pages = Math.max(1, Math.ceil(total / HOME_PAGE_SIZE))
         if (page > pages) {
           setPage(pages)
           return
@@ -386,11 +386,15 @@ export function HomePage() {
           {mixed.length > 0 ? (
             <div className="editorial-mix">
               {mixed.map((article, index) => {
-                const variant = index === 0 ? 'standard-wide' : index % 5 === 4 ? 'horizontal' : 'default'
-                const spanClass = index === 0 ? 'editorial-mix__item editorial-mix__item--lead' : index % 5 === 4 ? 'editorial-mix__item editorial-mix__item--wide' : 'editorial-mix__item'
+                const variant = index === 0 ? 'standard-wide' : index % 4 === 3 ? 'horizontal' : 'default'
+                const spanClass = index === 0 ? 'editorial-mix__item editorial-mix__item--lead' : 'editorial-mix__item'
                 return (
                   <div key={article.slug} className={spanClass}>
-                    <ArticleCard article={article} variant={variant} />
+                    <ArticleCard
+                      article={article}
+                      variant={variant}
+                      imageShape={variant === 'horizontal' ? 'circle' : 'wide'}
+                    />
                   </div>
                 )
               })}
