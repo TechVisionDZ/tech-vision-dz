@@ -272,7 +272,11 @@ export function HomePage() {
   const articlePool = articles.filter((article) => !pinnedSlugs.has(article.slug))
   const hero = featuredPool[0] ?? articlePool[0]
   const picks = featuredPool.filter((article) => article.slug !== hero?.slug)
-  const pickSlugs = new Set(picks.map((article) => article.slug))
+  // Only the picked stories that the section actually renders are removed from
+  // the latest feed. Featured stories beyond these three stay in the feed, so a
+  // larger homepage page really shows more articles instead of dropping them.
+  const shownPicks = picks.slice(0, 3)
+  const pickSlugs = new Set(shownPicks.map((article) => article.slug))
   const latestPool = articlePool.filter(
     (article) => article.slug !== hero?.slug && !pickSlugs.has(article.slug),
   )
@@ -356,21 +360,21 @@ export function HomePage() {
         </Container>
       </section>
 
-      {picks.length > 0 && (
+      {shownPicks.length > 0 && (
         <section className="page-section page-section--alt">
           <Container>
             <SectionHeading title="مختارات التحرير" description="قصص مختارة بعناية من فريق التحرير" />
-            {picks.length > 1 ? (
+            {shownPicks.length > 1 ? (
               <div className="featured-grid">
-                <ArticleCard article={picks[0]} variant="standard-wide" />
+                <ArticleCard article={shownPicks[0]} variant="standard-wide" />
                 <div className="featured-grid__stack">
-                  {picks.slice(1, 3).map((article) => (
+                  {shownPicks.slice(1, 3).map((article) => (
                     <ArticleCard key={article.slug} article={article} />
                   ))}
                 </div>
               </div>
             ) : (
-              <ArticleCard article={picks[0]} variant="standard-wide" />
+              <ArticleCard article={shownPicks[0]} variant="standard-wide" />
             )}
           </Container>
         </section>
