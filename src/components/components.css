@@ -750,7 +750,10 @@
     var(--color-surface-2),
     var(--color-surface-hover)
   );
-  aspect-ratio: 16 / 9;
+  /* Square thumbnail: the image is cropped with object-fit: cover, never
+     stretched. */
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-lg);
 }
 
 .article-card__media img {
@@ -974,6 +977,12 @@
   -webkit-line-clamp: 3;
 }
 
+/* The lead keeps its full editorial frame instead of a square crop. */
+.article-card[data-variant='standard-wide'] .article-card__media {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+}
+
 /* ==== Standard-wide variant ==== */
 .article-card[data-variant='standard-wide'] {
   display: grid;
@@ -1063,24 +1072,19 @@
 }
 
 /* ==== Horizontal variant ==== */
-.article-card[data-variant='horizontal'] {
-  display: grid;
-  grid-template-columns: 1fr;
-}
-
+/* Same square thumbnail treatment as a standard card, so every variant shares
+   one image shape. Kept for callers that still ask for it. */
 .article-card[data-variant='horizontal'] .article-card__media {
-  aspect-ratio: 16 / 7;
+  aspect-ratio: 1 / 1;
 }
 
-@media (min-width: 36rem) {
-  .article-card[data-variant='horizontal'] {
-    grid-template-columns: 12rem 1fr;
-  }
-
-  .article-card[data-variant='horizontal'] .article-card__media {
-    aspect-ratio: auto;
-    min-block-size: 100%;
-  }
+/* Square cards inset their cover so the rounded corners stay visible inside
+   the card border. */
+.article-card[data-variant='default'] .article-card__media,
+.article-card[data-variant='compact'] .article-card__media,
+.article-card[data-variant='horizontal'] .article-card__media {
+  margin: var(--space-3) var(--space-3) 0;
+  border-radius: var(--radius-md);
 }
 
 /* ==== Compact variant ==== */
@@ -1090,46 +1094,6 @@
 
 .article-card[data-variant='compact'] .article-card__body {
   padding-block-start: var(--space-3);
-}
-
-/* ==== Circular thumbnail (homepage horizontal cards) ==== */
-/* A round crop suits the small thumbnail beside a headline. The wide lead and
-   featured cards keep the full frame, so screenshots and product shots stay
-   readable. The box is square and the image keeps object-fit: cover, so it is
-   never stretched. */
-.article-card[data-image-shape='circle'] .article-card__media {
-  inline-size: 6.5rem;
-  block-size: 6.5rem;
-  min-block-size: 0;
-  aspect-ratio: 1;
-  border-radius: var(--radius-full);
-  align-self: center;
-  justify-self: center;
-}
-
-.article-card[data-image-shape='circle'] .article-card__media img {
-  object-position: center;
-}
-
-@media (min-width: 36rem) {
-  .article-card[data-image-shape='circle'] {
-    grid-template-columns: 6.5rem 1fr;
-    align-items: center;
-  }
-
-  .article-card[data-image-shape='circle'] .article-card__media {
-    block-size: 6.5rem;
-    min-block-size: 0;
-  }
-}
-
-@media (max-width: 35.999rem) {
-  .article-card[data-image-shape='circle'] .article-card__media {
-    inline-size: 5.5rem;
-    block-size: 5.5rem;
-    justify-self: center;
-    margin-block-end: var(--space-2);
-  }
 }
 
 /* ==== Header user actions ==== */

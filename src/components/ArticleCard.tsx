@@ -29,15 +29,10 @@ interface ArticleCardProps {
    * jumps from its H1 to an H3 before any H2.
    */
   headingLevel?: 2 | 3
-  /**
-   * Cover shape. "circle" is only for compact horizontal cards, where a round
-   * crop keeps the image readable; wide editorial cards keep the full frame so
-   * technical details stay visible.
-   */
-  imageShape?: 'wide' | 'circle'
 }
 
-// Intrinsic ratio of every card media box (`.article-card__media` is 16 / 9).
+// Intrinsic ratio of the source images. The media box crops them with
+// `object-fit: cover`, so this attribute only reserves space before load.
 const CARD_IMAGE_WIDTH = 640
 const CARD_IMAGE_HEIGHT = 360
 
@@ -176,7 +171,6 @@ export function ArticleCard({
   variant = 'default',
   priority = false,
   headingLevel = 3,
-  imageShape = 'wide',
 }: ArticleCardProps) {
   const textOnly = variant === 'text'
   const titleAlt = article.title || article.excerpt || 'صورة المقال'
@@ -213,7 +207,6 @@ export function ArticleCard({
     <article
       className="article-card"
       data-variant={variant}
-      data-image-shape={imageShape === 'circle' ? 'circle' : undefined}
     >
       {variant === 'featured' || variant === 'standard-wide' ? (
         <>

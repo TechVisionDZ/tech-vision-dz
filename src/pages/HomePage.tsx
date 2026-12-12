@@ -390,15 +390,11 @@ export function HomePage() {
           {mixed.length > 0 ? (
             <div className="editorial-mix">
               {mixed.map((article, index) => {
-                const variant = index === 0 ? 'standard-wide' : index % 4 === 3 ? 'horizontal' : 'default'
+                const variant = index === 0 ? 'standard-wide' : 'default'
                 const spanClass = index === 0 ? 'editorial-mix__item editorial-mix__item--lead' : 'editorial-mix__item'
                 return (
                   <div key={article.slug} className={spanClass}>
-                    <ArticleCard
-                      article={article}
-                      variant={variant}
-                      imageShape={variant === 'horizontal' ? 'circle' : 'wide'}
-                    />
+                    <ArticleCard article={article} variant={variant} />
                   </div>
                 )
               })}
