@@ -2,7 +2,10 @@ import { useSearchParams } from 'react-router-dom'
 import { LegalPage, type LegalSection } from '../components/LegalPage'
 import { usePageMeta } from '../lib/usePageMeta'
 import {
-  LEGAL_LAST_UPDATED,
+  PRIVACY_LAST_UPDATED,
+  withAccountDeletion,
+} from '../lib/privacy-account-deletion'
+import {
   legalAlternates,
   legalPath,
   resolveLegalLanguage,
@@ -296,7 +299,10 @@ const sectionsAr: LegalSection[] = [
           <li>تعديل رسائل الدردشة أو حذفها.</li>
           <li>تسجيل الخروج.</li>
         </ul>
-        <p>لا يوفّر الموقع حاليًا حذفًا ذاتيًا كاملًا للحساب من الواجهة.</p>
+        <p>
+          يمكنك طلب حذف حسابك من صفحة حسابك، ويُشرح ذلك في قسم «حذف الحساب»
+          أدناه.
+        </p>
       </>
     ),
   },
@@ -437,8 +443,8 @@ const sectionsEn: LegalSection[] = [
           <li>Sign out of your account.</li>
         </ul>
         <p>
-          The website does not currently offer full self-service account deletion
-          from within the interface.
+          You can request account deletion from your account page; the “Account
+          Deletion” section below explains how it works.
         </p>
       </>
     ),
@@ -582,8 +588,9 @@ const sectionsFr: LegalSection[] = [
           <li>Vous déconnecter.</li>
         </ul>
         <p>
-          Le site ne propose pas encore la suppression complète du compte en
-          libre-service depuis l’interface.
+          Vous pouvez demander la suppression de votre compte depuis votre page
+          de compte ; la section « Suppression du compte » ci-dessous explique
+          son fonctionnement.
         </p>
       </>
     ),
@@ -723,8 +730,8 @@ const sectionsRu: LegalSection[] = [
           <li>Выйти из аккаунта.</li>
         </ul>
         <p>
-          Сайт пока не предлагает полное самостоятельное удаление аккаунта через
-          интерфейс.
+          Вы можете запросить удаление аккаунта на странице аккаунта; раздел
+          «Удаление аккаунта» ниже объясняет, как это работает.
         </p>
       </>
     ),
@@ -838,12 +845,12 @@ export function PrivacyPolicyPage() {
       eyebrow={labels.eyebrow}
       intro={<p>{labels.intro}</p>}
       lastUpdatedLabel={labels.updated}
-      lastUpdatedIso={LEGAL_LAST_UPDATED.iso}
-      lastUpdatedText={LEGAL_LAST_UPDATED[language]}
+      lastUpdatedIso={PRIVACY_LAST_UPDATED.iso}
+      lastUpdatedText={PRIVACY_LAST_UPDATED[language]}
       tocLabel={labels.toc}
       relatedTitle={labels.related}
       relatedLinks={[...labels.links]}
-      sections={sections}
+      sections={withAccountDeletion(sections, language)}
     />
   )
 }
