@@ -1,10 +1,10 @@
 {
-  "version": "1.3.3",
-  "versionCode": 35,
-  "releaseTag": "v1.3.3",
-  "apkSizeBytes": 6139364,
-  "apkSizeLabel": "~5.85 م.ب",
-  "sha256": "7F334ABD9CE6882718A2F8BB91BF06D225A147C27493EB13637E1A25987C6D49",
+  "version": "1.5.0",
+  "versionCode": 38,
+  "releaseTag": "v1.5.0",
+  "apkSizeBytes": 6515895,
+  "apkSizeLabel": "~6.21 م.ب",
+  "sha256": "83DCA85BA3B1AC41F51D98E3C5A07D90832EF1430D628AB98D71D38127CAD1FC",
   "downloadUrl": "https://github.com/TechVisionDZ/tech-vision-dz-android/releases/latest/download/app-release.apk",
-  "releaseUrl": "https://github.com/TechVisionDZ/tech-vision-dz-android/releases/tag/v1.3.3"
+  "releaseUrl": "https://github.com/TechVisionDZ/tech-vision-dz-android/releases/tag/v1.5.0"
 }
