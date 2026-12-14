@@ -2278,6 +2278,17 @@ a.article__tag:hover {
   width: 100%;
 }
 
+.auth-social-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2);
+}
+
+.auth-social-grid .auth-social {
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+}
+
 .auth-social__icon {
   width: 1.25rem;
   height: 1.25rem;
@@ -5813,4 +5824,277 @@ a.article__tag:hover {
 
 .home-poll-section:not(:has(.poll-widget)) {
   display: none;
+}
+
+/* ==== Prayer times ==== */
+.prayer-page {
+  min-block-size: 60vh;
+}
+
+.prayer-hero {
+  max-inline-size: 46rem;
+  margin-inline: auto;
+  margin-block-end: var(--space-6);
+  text-align: center;
+}
+
+.prayer-eyebrow {
+  display: inline-block;
+  margin-block-end: var(--space-2);
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--gradient-brand-soft);
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.prayer-title {
+  margin-block: 0 var(--space-3);
+  color: var(--color-heading);
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+  line-height: 1.2;
+}
+
+.prayer-subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.85;
+}
+
+.prayer-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-block-end: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 48rem) {
+  .prayer-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.prayer-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.prayer-field__label {
+  color: var(--color-heading);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.prayer-field__input {
+  inline-size: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.prayer-field__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.prayer-field__hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.prayer-status {
+  margin-block-end: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.prayer-status--error {
+  border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-border));
+  color: var(--color-danger);
+}
+
+.prayer-status__title {
+  margin-block: 0 var(--space-2);
+  color: var(--color-heading);
+  font-size: 1.125rem;
+}
+
+.prayer-status__hint {
+  font-size: 0.8125rem;
+}
+
+.prayer-summary {
+  position: relative;
+  margin-block-end: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(38rem 14rem at 82% -30%, var(--color-primary-soft), transparent 70%),
+    var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.prayer-summary__location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+
+.prayer-summary__city {
+  color: var(--color-heading);
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.prayer-summary__country {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.prayer-summary__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0 0 var(--space-3);
+}
+
+.prayer-summary__meta dt {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.prayer-summary__meta dd {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.875rem;
+}
+
+.prayer-summary__note {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.prayer-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.prayer-next__label {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.prayer-next__name {
+  color: var(--color-primary);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.prayer-next__time {
+  color: var(--color-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  direction: ltr;
+  unicode-bidi: plaintext;
+}
+
+.prayer-next__countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--radius-full);
+  background: var(--gradient-brand-soft);
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  direction: ltr;
+}
+
+.prayer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.prayer-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  text-align: center;
+}
+
+.prayer-card__name {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.prayer-card__time {
+  color: var(--color-heading);
+  font-size: 1.375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+
+.prayer-card--next {
+  border-color: var(--color-primary);
+  background: var(--color-accent-soft);
+  box-shadow: var(--shadow-md);
+}
+
+.prayer-card--next .prayer-card__time {
+  color: var(--color-primary);
+}
+
+.prayer-footnote {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+@media (max-width: 30rem) {
+  .prayer-next__countdown {
+    margin-inline-start: 0;
+  }
 }

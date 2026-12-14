@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
-import { loginUser, signInWithGoogle } from '../lib/user-auth'
+import { loginUser, signInWithGoogle, signInWithProvider } from '../lib/user-auth'
 
 // Mock the Supabase client so the OAuth helpers can be exercised without any
 // real provider credentials or a live backend. The mock records every
@@ -53,6 +53,26 @@ describe('social login helpers', () => {
     oauthMock.mockResolvedValue({ data: { url: null }, error: { message: 'provider disabled' } })
     const { error } = await signInWithGoogle()
     expect(error).toBe('provider disabled')
+  })
+
+  it.each([
+    ['google', 'google'],
+    ['github', 'github'],
+    ['twitter', 'twitter'],
+    ['custom:vk', 'custom:vk'],
+    ['facebook', 'facebook'],
+  ] as const)('starts an OAuth flow for %s', async (provider, expected) => {
+    oauthMock.mockResolvedValue({ data: { url: 'https://example.com' }, error: null })
+    const { error } = await signInWithProvider(provider)
+    expect(error).toBeNull()
+    expect(oauthMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: expected,
+        options: expect.objectContaining({
+          redirectTo: expect.stringMatching(/\/auth\/login$/),
+        }),
+      }),
+    )
   })
 })
 

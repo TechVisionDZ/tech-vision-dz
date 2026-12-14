@@ -133,10 +133,11 @@ describe('production CSP (public/_headers)', () => {
     expect(parseDirective('style-src')).toContain("'unsafe-inline'")
   })
 
-  it('keeps connect-src limited to first-party and Supabase', () => {
+  it('keeps connect-src limited to first-party, Supabase and the prayer-times API', () => {
     expect(parseDirective('connect-src')).toEqual([
       "'self'",
       'https://cjkfpnblatwnuqfwabwm.supabase.co',
+      'https://api.aladhan.com',
     ])
   })
 
@@ -197,6 +198,12 @@ describe('hardened response headers (public/_headers)', () => {
     expect(headersText).toContain('X-Content-Type-Options: nosniff')
     expect(headersText).toContain('X-Frame-Options: SAMEORIGIN')
     expect(headersText).toMatch(/Permissions-Policy:.*notifications=\(\)/)
+    // Geolocation is allowed for this origin only, so the optional "use my
+    // location" button on /prayer-times can prompt; every other policy stays
+    // denied and no wildcard is permitted.
+    expect(headersText).toMatch(/Permissions-Policy:.*geolocation=\(self\)/)
+    expect(headersText).not.toMatch(/geolocation=\(\)/)
+    expect(headersText).not.toMatch(/geolocation=\*/)
     expect(headersText).toContain('Cross-Origin-Opener-Policy: same-origin')
     expect(headersText).toContain('Cross-Origin-Resource-Policy: same-origin')
     expect(headersText).toContain(

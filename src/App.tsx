@@ -29,6 +29,10 @@ const NoteyPage = lazy(() => import('./pages/NoteyPage').then((m) => ({ default:
 const NoteyPrivacyPage = lazy(() =>
   import('./pages/NoteyPrivacyPage').then((m) => ({ default: m.NoteyPrivacyPage })),
 )
+const PrayerTimesPage = lazy(() =>
+  import('./pages/PrayerTimesPage').then((m) => ({ default: m.PrayerTimesPage })),
+)
+
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
 )
@@ -219,6 +223,7 @@ function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/app" element={<AppPage />} />
               <Route path="/app/privacy" element={<AppPrivacyPage />} />
+              <Route path="/prayer-times" element={<PrayerTimesPage />} />
               <Route path="/Noor" element={<NoorPage />} />
               <Route path="/Noor/Privacy" element={<NoorPrivacyPage />} />
               <Route path="/Notey" element={<NoteyPage />} />

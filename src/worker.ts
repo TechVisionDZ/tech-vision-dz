@@ -33,6 +33,26 @@ export interface CountryRequest extends Request {
   cf?: { country?: string | null }
 }
 
+export interface GeoRequest extends Request {
+  cf?: {
+    country?: string | null
+    city?: string | null
+    region?: string | null
+    latitude?: string | number | null
+    longitude?: string | number | null
+    timezone?: string | null
+  }
+}
+
+export interface VisitorGeo {
+  country: string | null
+  city: string | null
+  region: string | null
+  latitude: number | null
+  longitude: number | null
+  timezone: string | null
+}
+
 export interface AssetsEnv {
   ASSETS: {
     fetch(input: Request): Promise<Response>
@@ -45,6 +65,46 @@ export function normalizeCountryCode(value: unknown): string | null {
   }
   const code = value.trim().toUpperCase()
   return /^[A-Z]{2}$/.test(code) ? code : null
+}
+
+function normalizePlaceName(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null
+  }
+  const name = value.trim()
+  return name.length > 0 && name.length <= 120 ? name : null
+}
+
+function normalizeCoordinate(
+  value: unknown,
+  min: number,
+  max: number,
+): number | null {
+  const parsed =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim() !== ''
+        ? Number(value)
+        : Number.NaN
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+    return null
+  }
+  // ~110 m precision is plenty for prayer-time calculation and avoids
+  // shipping a precise home address back to the browser.
+  return Math.round(parsed * 1000) / 1000
+}
+
+function normalizeTimeZone(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null
+  }
+  const zone = value.trim()
+  if (zone.length === 0 || zone.length > 64) {
+    return null
+  }
+  return /^UTC$|^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)+$/.test(zone)
+    ? zone
+    : null
 }
 
 // Exact public routes from src/App.tsx. '/privacy' is the legacy client-side
@@ -69,6 +129,7 @@ const EXACT_APP_PATHS = new Set([
   '/copyright-policy',
   '/search',
   '/chat',
+  '/prayer-times',
   '/404',
   '/newsletter/unsubscribe',
   '/auth/login',
@@ -132,8 +193,33 @@ function countryResponse(country: string | null): Response {
   })
 }
 
+export function buildVisitorGeo(cf: GeoRequest['cf']): VisitorGeo {
+  return {
+    country: normalizeCountryCode(cf?.country),
+    city: normalizePlaceName(cf?.city),
+    region: normalizePlaceName(cf?.region),
+    latitude: normalizeCoordinate(cf?.latitude, -90, 90),
+    longitude: normalizeCoordinate(cf?.longitude, -180, 180),
+    timezone: normalizeTimeZone(cf?.timezone),
+  }
+}
+
+function geoResponse(geo: VisitorGeo): Response {
+  return new Response(JSON.stringify(geo), {
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
+}
+
 function isCountryRequest(request: Request, url: URL): boolean {
   return request.method === 'GET' && url.pathname === '/country'
+}
+
+function isGeoRequest(request: Request, url: URL): boolean {
+  return request.method === 'GET' && url.pathname === '/geo'
 }
 
 function isHtmlResponse(response: Response): boolean {
@@ -197,6 +283,10 @@ export function handleRequest(
   if (isCountryRequest(request, url)) {
     const cf = (request as CountryRequest).cf
     return Promise.resolve(countryResponse(normalizeCountryCode(cf?.country)))
+  }
+  if (isGeoRequest(request, url)) {
+    const cf = (request as GeoRequest).cf
+    return Promise.resolve(geoResponse(buildVisitorGeo(cf)))
   }
   return assetResponse(request, env, url)
 }

@@ -65,8 +65,6 @@ export function isValidCountryCode(code: string): boolean {
   return ISO_COUNTRY_CODES.includes(code.toUpperCase());
 }
 
-export const EXCLUDED_REGISTRATION_COUNTRIES = ['IL', 'AE', 'MA', 'EH'];
-
 function getPalestineName(locale: string): string {
   const norm = locale.toLowerCase().split('-')[0];
   switch (norm) {
@@ -86,9 +84,9 @@ function getPalestineName(locale: string): string {
 export function getRegistrationCountryOptions(locale = 'ar'): CountryOption[] {
   const effectiveLocale = locale === 'arq' ? 'ar' : locale;
   const options = getCountryOptions(effectiveLocale);
-  const filtered = options.filter(
-    (c) => !EXCLUDED_REGISTRATION_COUNTRIES.includes(c.code.toUpperCase())
-  );
+  // Clone so the Palestine label below never mutates the shared country cache
+  // that getCountryOptions() hands to profile editing.
+  const filtered = options.map((c) => ({ ...c }));
 
   const psName = getPalestineName(effectiveLocale);
   const psFlag = flagEmoji('PS');

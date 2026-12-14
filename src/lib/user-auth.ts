@@ -75,17 +75,23 @@ export async function loginUser(
   return error ? { ok: false, error: error.message } : { ok: true, error: null }
 }
 
-export type SocialProvider = 'google'
+export type SocialProvider =
+  | 'google'
+  | 'github'
+  | 'twitter'
+  | 'custom:vk'
+  | 'facebook'
 
 export interface SocialLoginResult {
   error: string | null
 }
 
-// Starts a Supabase OAuth (PKCE) flow for the given provider. The provider
-// identifier ('google') matches the installed supabase-js SDK. Provider
-// credentials are configured on the Supabase dashboard, never in this
-// codebase. The browser is redirected to the provider and back; the existing
-// session handling then takes over.
+// Starts a Supabase OAuth flow for the given provider. supabase-js defaults to
+// the implicit flow; the browser is redirected to the provider and back, and
+// the existing session handling then takes over. Provider identifiers match
+// the installed supabase-js SDK; VK is a Supabase custom OAuth2 provider
+// (`custom:vk`) because it is not built in. Provider credentials are
+// configured on the Supabase dashboard, never in this codebase.
 async function startOAuth(
   provider: SocialProvider,
 ): Promise<SocialLoginResult> {
@@ -96,6 +102,12 @@ async function startOAuth(
     },
   })
   return { error: error ? error.message : null }
+}
+
+export async function signInWithProvider(
+  provider: SocialProvider,
+): Promise<SocialLoginResult> {
+  return startOAuth(provider)
 }
 
 export async function signInWithGoogle(): Promise<SocialLoginResult> {

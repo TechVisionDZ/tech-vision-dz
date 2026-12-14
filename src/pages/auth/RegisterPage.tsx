@@ -7,6 +7,7 @@ import {
   registerUser,
   resendConfirmationEmail,
 } from '../../lib/user-auth'
+import type { SocialProvider } from '../../lib/user-auth'
 import { validateSignUp } from '../../lib/user-auth-utils'
 import { validateRegistrationProfile } from '../../lib/registration-profile'
 import { getRegistrationCountryOptions, type CountryOption } from '../../lib/countries'
@@ -16,6 +17,7 @@ import { resolveLanguage } from '../../lib/locale'
 import { toArabicAuthError } from '../../lib/auth-error-messages'
 import { uploadUserAvatar, validateAvatarFile, ALLOWED_AVATAR_MIME_TYPES } from '../../lib/avatar'
 import { stashPendingRegistration } from '../../lib/registration-pending'
+import { SocialAuthButtons } from '../../components/SocialAuthButtons'
 
 export function RegisterPage() {
   usePageMeta({ title: 'إنشاء حساب', robots: 'noindex,follow' })
@@ -39,6 +41,7 @@ export function RegisterPage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [socialPending, setSocialPending] = useState<SocialProvider | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [requiresConfirmation, setRequiresConfirmation] = useState(false)
   const [resending, setResending] = useState(false)
@@ -79,7 +82,7 @@ export function RegisterPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (submitting) {
+    if (submitting || socialPending !== null) {
       return
     }
     const accountValidation = validateSignUp({
@@ -356,12 +359,22 @@ export function RegisterPage() {
             <button
               type="submit"
               className="button button--primary auth-form__submit"
-              disabled={submitting}
+              disabled={submitting || socialPending !== null}
               aria-busy={submitting}
             >
               {submitting ? 'جارٍ إنشاء الحساب...' : 'إنشاء الحساب'}
             </button>
           </form>
+
+          <div className="auth-card__divider">
+            <span>أو</span>
+          </div>
+
+          <SocialAuthButtons
+            disabled={submitting}
+            onError={(message) => setError(message || null)}
+            onPendingChange={setSocialPending}
+          />
 
           <p className="auth-card__switch">
             لديك حساب بالفعل؟{' '}

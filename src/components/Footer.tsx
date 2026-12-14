@@ -3,6 +3,7 @@ import { footerNav } from '../lib/nav'
 import { useSite } from '../lib/site'
 import { SocialIcon } from './SocialIcon'
 import { BrandLogo } from './BrandLogo'
+import { FooterApps } from './FooterApps'
 
 // Official Trustpilot review page for the site. Kept as a fixed external link
 // (no widget, script, or rating data) per the review-link integration scope.
@@ -84,6 +85,7 @@ export function Footer() {
             ) : (
               <p className="footer__tagline">لا توجد روابط تواصل بعد</p>
             )}
+            <FooterApps />
           </div>
         </div>
 

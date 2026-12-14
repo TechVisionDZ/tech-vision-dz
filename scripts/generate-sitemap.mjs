@@ -107,6 +107,7 @@ const STATIC_ROUTES = [
   { path: '/sources', changefreq: 'monthly', priority: '0.5' },
   { path: '/app', changefreq: 'monthly', priority: '0.5' },
   { path: '/app/privacy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/prayer-times', changefreq: 'daily', priority: '0.6' },
   // NOOR is a separate Android app. These canonical paths are intentionally
   // capitalised and mirror src/lib/noor-routes.ts; do not normalise them.
   { path: '/Noor', changefreq: 'monthly', priority: '0.6' },

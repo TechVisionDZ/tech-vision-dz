@@ -1,10 +1,10 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-iwjIpPay9eVwXTGYjVql2ch3SWDAlfiB2yhS5McXPQE=' 'sha256-Yod2e1uf/7pvrzKz2PfD1v3vE+9L4RpX93xlnVTrawk='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://cjkfpnblatwnuqfwabwm.supabase.co ; img-src 'self' data: https://cjkfpnblatwnuqfwabwm.supabase.co https://img.youtube.com; media-src 'self' https://cjkfpnblatwnuqfwabwm.supabase.co https://www.youtube.com; frame-src 'self' https://www.youtube.com https://www.facebook.com https://platform.twitter.com https://www.instagram.com https://www.tiktok.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-iwjIpPay9eVwXTGYjVql2ch3SWDAlfiB2yhS5McXPQE=' 'sha256-Yod2e1uf/7pvrzKz2PfD1v3vE+9L4RpX93xlnVTrawk='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://cjkfpnblatwnuqfwabwm.supabase.co https://api.aladhan.com ; img-src 'self' data: https://cjkfpnblatwnuqfwabwm.supabase.co https://img.youtube.com; media-src 'self' https://cjkfpnblatwnuqfwabwm.supabase.co https://www.youtube.com; frame-src 'self' https://www.youtube.com https://www.facebook.com https://platform.twitter.com https://www.instagram.com https://www.tiktok.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   X-Permitted-Cross-Domain-Policies: none
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), notifications=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=(), notifications=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains

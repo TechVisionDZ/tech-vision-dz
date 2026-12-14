@@ -76,15 +76,20 @@ describe('countries', () => {
     expect(dz?.flag).toBeTruthy()
   })
 
-  it('registration country list excludes IL, AE, MA, EH and includes Palestine PS in all languages', () => {
+  it('registration country list includes AE, MA, IL, EH and keeps Palestine PS in all languages', () => {
     for (const lang of ['arq', 'ar', 'en', 'fr', 'ru'] as const) {
       const regCountries = getRegistrationCountryOptions(lang)
       const codes = regCountries.map((c) => c.code)
-      expect(codes).not.toContain('IL')
-      expect(codes).not.toContain('AE')
-      expect(codes).not.toContain('MA')
-      expect(codes).not.toContain('EH')
+      for (const code of ['AE', 'MA', 'IL', 'EH']) {
+        expect(codes).toContain(code)
+        const country = regCountries.find((c) => c.code === code)
+        expect(country?.name).toBeTruthy()
+        expect(country?.name).not.toBe(code)
+        expect(country?.flag).toBeTruthy()
+      }
       expect(codes).toContain('PS')
+      expect(new Set(codes).size).toBe(codes.length)
+      expect(codes.length).toBe(ISO_COUNTRY_CODES.length)
 
       const ps = regCountries.find((c) => c.code === 'PS')
       expect(ps).toBeDefined()
@@ -96,6 +101,13 @@ describe('countries', () => {
         expect(ps?.name).toBe('Палестина')
       }
     }
+  })
+
+  it('does not mutate the shared country cache when building registration options', () => {
+    const before = getCountryOptions('ar').find((c) => c.code === 'PS')?.name
+    getRegistrationCountryOptions('ar')
+    const after = getCountryOptions('ar').find((c) => c.code === 'PS')?.name
+    expect(after).toBe(before)
   })
 })
 
