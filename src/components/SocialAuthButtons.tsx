@@ -129,22 +129,23 @@ export function SocialAuthButtons({
   }
 
   return (
-    <div className="auth-social-grid">
+    <div className="auth-social-row" aria-label="Social sign in">
       {PROVIDERS.map(({ provider, label, icon }) => {
         const busy = pending === provider
         return (
           <button
             key={provider}
             type="button"
-            className="button button--secondary auth-social"
+            className="auth-social-icon-btn"
             onClick={() => void handleClick(provider)}
             disabled={disabled || pending !== null}
             aria-busy={busy}
+            aria-label={label}
+            title={label}
+            data-provider={provider}
           >
-            {icon}
-            {busy
-              ? `جاري التوجيه إلى ${label}...`
-              : `المتابعة باستخدام ${label}`}
+            <span className="auth-social-icon-btn__inner">{icon}</span>
+            {busy && <span className="auth-social-icon-btn__spinner" aria-hidden="true" />}
           </button>
         )
       })}

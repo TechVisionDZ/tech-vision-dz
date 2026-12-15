@@ -133,7 +133,7 @@ describe('LoginPage Passkey sign-in', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /المتابعة باستخدام Google/ }),
+      screen.getByRole('button', { name: 'Google' }),
     ).toBeInTheDocument()
   })
 
@@ -188,7 +188,7 @@ describe('LoginPage Passkey sign-in', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeEnabled()
     expect(
-      screen.getByRole('button', { name: /المتابعة باستخدام Google/ }),
+      screen.getByRole('button', { name: 'Google' }),
     ).toBeEnabled()
   })
 })

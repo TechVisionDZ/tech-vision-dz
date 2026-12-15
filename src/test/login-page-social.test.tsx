@@ -74,7 +74,7 @@ describe('LoginPage social login buttons', () => {
     for (const label of PROVIDER_LABELS) {
       expect(
         screen.getByRole('button', {
-          name: new RegExp(`المتابعة باستخدام ${label}`),
+          name: label,
         }),
       ).toBeInTheDocument()
     }
@@ -93,7 +93,7 @@ describe('LoginPage social login buttons', () => {
     renderPage()
     fireEvent.click(
       screen.getByRole('button', {
-        name: new RegExp(`المتابعة باستخدام ${label}`),
+        name: label,
       }),
     )
     await waitFor(() => expect(socialMock).toHaveBeenCalledTimes(1))
@@ -110,18 +110,18 @@ describe('LoginPage social login buttons', () => {
     )
     renderPage()
     fireEvent.click(
-      screen.getByRole('button', { name: /المتابعة باستخدام Google/ }),
+      screen.getByRole('button', { name: 'Google' }),
     )
     for (const label of PROVIDER_LABELS) {
       const button = screen.getByRole('button', {
-        name: new RegExp(`(${label}|جاري التوجيه إلى ${label})`),
+        name: label,
       })
       expect(button).toBeDisabled()
     }
     resolveOAuth?.({ error: null })
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: /المتابعة باستخدام Google/ }),
+        screen.getByRole('button', { name: 'Google' }),
       ).not.toBeDisabled(),
     )
   })
@@ -130,7 +130,7 @@ describe('LoginPage social login buttons', () => {
     socialMock.mockResolvedValue({ error: 'provider disabled' })
     renderPage()
     fireEvent.click(
-      screen.getByRole('button', { name: /المتابعة باستخدام Google/ }),
+      screen.getByRole('button', { name: 'Google' }),
     )
     await waitFor(() =>
       expect(

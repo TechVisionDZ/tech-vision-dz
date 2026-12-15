@@ -29,6 +29,8 @@ interface ArticleCardProps {
    * jumps from its H1 to an H3 before any H2.
    */
   headingLevel?: 2 | 3
+  /** Show a clamped excerpt to keep homepage grids visually consistent. */
+  showExcerpt?: boolean
 }
 
 // Intrinsic ratio of the source images. The media box crops them with
@@ -171,11 +173,14 @@ export function ArticleCard({
   variant = 'default',
   priority = false,
   headingLevel = 3,
+  showExcerpt = false,
 }: ArticleCardProps) {
   const textOnly = variant === 'text'
   const titleAlt = article.title || article.excerpt || 'صورة المقال'
   const sizes = CARD_SIZES[variant]
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
+  const withExcerpt = showExcerpt || variant === 'featured' || variant === 'standard-wide'
+  const compactMeta = variant === 'compact'
   // Canonical/prerendered article URLs end with a slash; linking to the
   // no-slash form made every card click a directory-index redirect.
   const articleHref = `/article/${article.slug}/`
@@ -208,52 +213,26 @@ export function ArticleCard({
       className="article-card"
       data-variant={variant}
     >
-      {variant === 'featured' || variant === 'standard-wide' ? (
-        <>
-          <Link
-            to={articleHref}
-            className="article-card__media"
-            aria-label={titleAlt}
-          >
-            {media}
-          </Link>
-          <div className="article-card__body">
-            <Link
-              className="article-card__category"
-              to={`/category/${article.category.slug}`}
-            >
-              {article.category.name}
-            </Link>
-            <Heading className="article-card__title">
-              <Link to={articleHref}>{article.title}</Link>
-            </Heading>
-            <p className="article-card__excerpt">{article.excerpt}</p>
-            <ArticleMeta article={article} />
-          </div>
-        </>
-      ) : (
-        <>
-          <Link
-            to={articleHref}
-            className="article-card__media"
-            aria-label={titleAlt}
-          >
-            {media}
-          </Link>
-          <div className="article-card__body">
-            <Link
-              className="article-card__category"
-              to={`/category/${article.category.slug}`}
-            >
-              {article.category.name}
-            </Link>
-            <Heading className="article-card__title">
-              <Link to={articleHref}>{article.title}</Link>
-            </Heading>
-            <ArticleMeta article={article} compact={variant === 'compact'} />
-          </div>
-        </>
-      )}
+      <Link
+        to={articleHref}
+        className="article-card__media"
+        aria-label={titleAlt}
+      >
+        {media}
+      </Link>
+      <div className="article-card__body">
+        <Link
+          className="article-card__category"
+          to={`/category/${article.category.slug}`}
+        >
+          {article.category.name}
+        </Link>
+        <Heading className="article-card__title">
+          <Link to={articleHref}>{article.title}</Link>
+        </Heading>
+        {withExcerpt && <p className="article-card__excerpt">{article.excerpt}</p>}
+        <ArticleMeta article={article} compact={compactMeta} />
+      </div>
     </article>
   )
 }

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArticleCard } from '../components/ArticleCard'
 import { SectionHeading } from '../components/SectionHeading'
@@ -29,6 +29,9 @@ import { useSite } from '../lib/site'
 import { webSiteSchema, organizationSchema } from '../lib/seo'
 import { absoluteUrl } from '../lib/origin'
 import { PollWidget } from '../components/PollWidget'
+import { OurAppsSection } from '../components/OurAppsSection'
+import { PrayerTimesWidget } from '../components/PrayerTimesWidget'
+import { TrustpilotCta } from '../components/TrustpilotCta'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -131,15 +134,95 @@ export function HomePage() {
     text: string
   } | null>(null)
 
+  const newsletterCopy = ({
+    arq: {
+      title: 'خليك قريب من TECH VISION',
+      description: 'يوصلك جديد التكنولوجيا والأخبار المختارة مباشرة على بريدك الإلكتروني.',
+      placeholder: 'بريدك الإلكتروني',
+      submit: 'اشترك الآن',
+      busy: 'جارٍ الاشتراك...',
+      invalid: 'أدخل بريدًا إلكترونيًا صحيحًا.',
+      wait: 'تمت محاولة اشتراك مؤخرًا. حاول مجددًا بعد قليل.',
+      already: 'هذا البريد الإلكتروني مسجل بالفعل في القائمة.',
+      success: 'تم تسجيل اشتراكك بنجاح. شكرًا لمتابعتك.',
+      error: 'تعذّر تسجيل الاشتراك حاليًا. حاول مجددًا لاحقًا.',
+      eyebrow: 'كن على اطلاع',
+    },
+    ar: {
+      title: 'ابقَ قريبًا من TECH VISION',
+      description: 'يصلك جديد التكنولوجيا والأخبار المختارة مباشرة إلى بريدك الإلكتروني.',
+      placeholder: 'بريدك الإلكتروني',
+      submit: 'اشترك الآن',
+      busy: 'جارٍ الاشتراك...',
+      invalid: 'أدخل بريدًا إلكترونيًا صحيحًا.',
+      wait: 'تمت محاولة اشتراك مؤخرًا. حاول مجددًا بعد قليل.',
+      already: 'هذا البريد الإلكتروني مسجل بالفعل في القائمة.',
+      success: 'تم تسجيل اشتراكك بنجاح. شكرًا لمتابعتك.',
+      error: 'تعذّر تسجيل الاشتراك حاليًا. حاول مجددًا لاحقًا.',
+      eyebrow: 'كن على اطلاع',
+    },
+    en: {
+      title: 'Stay close to TECH VISION',
+      description: 'Get selected technology news and updates delivered to your inbox.',
+      placeholder: 'Your email address',
+      submit: 'Subscribe',
+      busy: 'Subscribing...',
+      invalid: 'Enter a valid email address.',
+      wait: 'A subscription attempt was made recently. Please try again shortly.',
+      already: 'This email is already on the list.',
+      success: 'Your subscription was confirmed. Thank you for following.',
+      error: 'Could not subscribe right now. Please try again later.',
+      eyebrow: 'Stay informed',
+    },
+    fr: {
+      title: 'Restez proche de TECH VISION',
+      description: 'Recevez les actualités tech sélectionnées directement dans votre boîte mail.',
+      placeholder: 'Votre adresse e-mail',
+      submit: "S'abonner",
+      busy: 'Inscription...',
+      invalid: 'Saisissez une adresse e-mail valide.',
+      wait: 'Une tentative récente a déjà été faite. Réessayez dans un instant.',
+      already: 'Cette adresse est déjà inscrite.',
+      success: 'Votre inscription est confirmée. Merci de nous suivre.',
+      error: "Impossible de vous inscrire pour le moment. Réessayez plus tard.",
+      eyebrow: 'Restez informé',
+    },
+    ru: {
+      title: 'Будьте рядом с TECH VISION',
+      description: 'Получайте отобранные новости технологий прямо на вашу почту.',
+      placeholder: 'Ваш email',
+      submit: 'Подписаться',
+      busy: 'Подписка...',
+      invalid: 'Введите корректный email-адрес.',
+      wait: 'Попытка подписки уже была недавно. Попробуйте чуть позже.',
+      already: 'Этот email уже есть в списке.',
+      success: 'Подписка оформлена. Спасибо, что вы с нами.',
+      error: 'Не удалось оформить подписку. Попробуйте позже.',
+      eyebrow: 'Будьте в курсе',
+    },
+  } as const)[lang] ?? {
+    title: 'Stay close to TECH VISION',
+    description: 'Get selected technology news and updates delivered to your inbox.',
+    placeholder: 'Your email address',
+    submit: 'Subscribe',
+    busy: 'Subscribing...',
+    invalid: 'Enter a valid email address.',
+    wait: 'A subscription attempt was made recently. Please try again shortly.',
+    already: 'This email is already on the list.',
+    success: 'Your subscription was confirmed. Thank you for following.',
+    error: 'Could not subscribe right now. Please try again later.',
+    eyebrow: 'Stay informed',
+  }
+
   const handleNewsletterSubmit = async () => {
     if (newsletterBusy) return
     if (!isValidEmail(newsletterEmail)) {
-      setNewsletterMessage({ type: 'error', text: 'يرجى إدخال بريد إلكتروني صحيح.' })
+      setNewsletterMessage({ type: 'error', text: newsletterCopy.invalid })
       return
     }
     const waitMs = newsletterCooldownRemaining(newsletterEmail)
     if (waitMs > 0) {
-      setNewsletterMessage({ type: 'info', text: 'لقد أرسلت طلب اشتراك مؤخراً. يرجى المحاولة بعد قليل.' })
+      setNewsletterMessage({ type: 'info', text: newsletterCopy.wait })
       return
     }
     setNewsletterBusy(true)
@@ -148,13 +231,13 @@ export function HomePage() {
       markNewsletterAttempt(newsletterEmail)
       const result = await subscribeNewsletter(newsletterEmail)
       if (result === 'already') {
-        setNewsletterMessage({ type: 'info', text: 'هذا البريد الإلكتروني مشترك بالفعل في نشرتنا.' })
+        setNewsletterMessage({ type: 'info', text: newsletterCopy.already })
       } else {
-        setNewsletterMessage({ type: 'success', text: 'تم تسجيل اشتراكك بنجاح. شكراً لانضمامك إلينا.' })
+        setNewsletterMessage({ type: 'success', text: newsletterCopy.success })
         setNewsletterEmail('')
       }
     } catch {
-      setNewsletterMessage({ type: 'error', text: 'تعذر تسجيل الاشتراك حالياً. يرجى المحاولة لاحقاً.' })
+      setNewsletterMessage({ type: 'error', text: newsletterCopy.error })
     } finally {
       setNewsletterBusy(false)
     }
@@ -333,18 +416,12 @@ export function HomePage() {
               description="مختارات مثبتة من فريق التحرير"
             />
             <div className="pinned-grid">
-              {pinnedArticles.map((article, index) => (
-                <div
-                  key={article.slug}
-                  className={`pinned-grid__item pinned-grid__item--${index === 0 ? 'lead' : 'card'}`}
-                >
+              {pinnedArticles.map((article) => (
+                <div key={article.slug} className="pinned-grid__item">
                   <span className="pinned-grid__badge">
                     <span aria-hidden="true">📌</span> مثبت
                   </span>
-                  <ArticleCard
-                    article={article}
-                    variant={index === 0 ? 'standard-wide' : 'default'}
-                  />
+                  <ArticleCard article={article} variant="default" showExcerpt />
                 </div>
               ))}
             </div>
@@ -352,30 +429,15 @@ export function HomePage() {
         </section>
       )}
 
-      <section className="home-poll-section" aria-label="استطلاع الرأي">
-        <Container>
-          <div className="home-poll-section__rail">
-            <PollWidget language={lang} />
-          </div>
-        </Container>
-      </section>
-
       {shownPicks.length > 0 && (
         <section className="page-section page-section--alt">
           <Container>
             <SectionHeading title="مختارات التحرير" description="قصص مختارة بعناية من فريق التحرير" />
-            {shownPicks.length > 1 ? (
-              <div className="featured-grid">
-                <ArticleCard article={shownPicks[0]} variant="standard-wide" />
-                <div className="featured-grid__stack">
-                  {shownPicks.slice(1, 3).map((article) => (
-                    <ArticleCard key={article.slug} article={article} />
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <ArticleCard article={shownPicks[0]} variant="standard-wide" />
-            )}
+            <div className="featured-grid">
+              {shownPicks.map((article) => (
+                <ArticleCard key={article.slug} article={article} variant="default" showExcerpt />
+              ))}
+            </div>
           </Container>
         </section>
       )}
@@ -389,15 +451,11 @@ export function HomePage() {
           />
           {mixed.length > 0 ? (
             <div className="editorial-mix">
-              {mixed.map((article, index) => {
-                const variant = index === 0 ? 'standard-wide' : 'default'
-                const spanClass = index === 0 ? 'editorial-mix__item editorial-mix__item--lead' : 'editorial-mix__item'
-                return (
-                  <div key={article.slug} className={spanClass}>
-                    <ArticleCard article={article} variant={variant} />
-                  </div>
-                )
-              })}
+              {mixed.map((article) => (
+                <div key={article.slug} className="editorial-mix__item">
+                  <ArticleCard article={article} variant="default" showExcerpt />
+                </div>
+              ))}
             </div>
           ) : (
             <p className="empty-state">لا توجد مقالات منشورة بعد.</p>
@@ -434,15 +492,27 @@ export function HomePage() {
         </Container>
       </section>
 
-      <section className="newsletter">
+      <OurAppsSection lang={lang} />
+
+      <section className="home-poll-section" aria-label="استطلاع الرأي">
+        <Container>
+          <div className="home-poll-section__rail">
+            <PollWidget language={lang} />
+          </div>
+        </Container>
+      </section>
+
+      <PrayerTimesWidget key={lang} lang={lang} />
+
+      <TrustpilotCta lang={lang} />
+
+      <section className="newsletter" aria-labelledby="newsletter-title">
         <Container>
           <div className="newsletter__card">
             <div className="newsletter__text">
-              <span className="section-eyebrow">كن على اطلاع</span>
-              <h2 className="newsletter__title">اشترك في نشرة TECH VISION</h2>
-              <p className="newsletter__description">
-                يصلك الجديد من أخبار التكنولوجيا والتحليل مباشرة إلى بريدك الإلكتروني.
-              </p>
+              <span className="section-eyebrow">{newsletterCopy.eyebrow}</span>
+              <h2 className="newsletter__title" id="newsletter-title">{newsletterCopy.title}</h2>
+              <p className="newsletter__description">{newsletterCopy.description}</p>
             </div>
             <div className="newsletter__form-wrap">
               <form
@@ -456,13 +526,15 @@ export function HomePage() {
                   type="email"
                   value={newsletterEmail}
                   onChange={(e) => setNewsletterEmail(e.target.value)}
-                  aria-label="البريد الإلكتروني"
-                  placeholder="بريدك الإلكتروني"
+                  aria-label={newsletterCopy.placeholder}
+                  placeholder={newsletterCopy.placeholder}
                   className="newsletter__input"
                   dir="ltr"
+                  autoComplete="email"
+                  inputMode="email"
                 />
                 <Button type="submit" disabled={newsletterBusy}>
-                  {newsletterBusy ? 'جارٍ الاشتراك...' : 'اشترك الآن'}
+                  {newsletterBusy ? newsletterCopy.busy : newsletterCopy.submit}
                 </Button>
               </form>
               {newsletterMessage && (

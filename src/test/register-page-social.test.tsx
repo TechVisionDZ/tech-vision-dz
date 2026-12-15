@@ -52,7 +52,7 @@ describe('RegisterPage social login buttons', () => {
     for (const label of ['Google', 'GitHub', 'X', 'VK', 'Facebook']) {
       expect(
         screen.getByRole('button', {
-          name: new RegExp(`المتابعة باستخدام ${label}`),
+          name: label,
         }),
       ).toBeInTheDocument()
     }
@@ -61,7 +61,7 @@ describe('RegisterPage social login buttons', () => {
   it('starts an OAuth flow from the registration page', async () => {
     renderPage()
     fireEvent.click(
-      screen.getByRole('button', { name: /المتابعة باستخدام GitHub/ }),
+      screen.getByRole('button', { name: 'GitHub' }),
     )
     await waitFor(() => expect(socialMock).toHaveBeenCalledTimes(1))
     expect(socialMock.mock.calls[0][0]).toBe('github')
