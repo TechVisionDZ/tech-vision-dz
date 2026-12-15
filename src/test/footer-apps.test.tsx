@@ -9,7 +9,7 @@ import { noteyRelease } from '../lib/notey-release'
 
 function renderFooter() {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/news']}>
       <Footer />
     </MemoryRouter>,
   )

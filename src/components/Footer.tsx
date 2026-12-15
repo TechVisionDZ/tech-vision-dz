@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { footerNav } from '../lib/nav'
 import { useSite } from '../lib/site'
 import { SocialIcon } from './SocialIcon'
@@ -12,6 +12,8 @@ const TRUSTPILOT_REVIEW_URL =
 
 export function Footer() {
   const { settings, socialLinks, categories } = useSite()
+  const { pathname } = useLocation()
+  const isHomePage = pathname === '/'
 
   return (
     <footer className="footer">
@@ -28,23 +30,25 @@ export function Footer() {
             {settings.tagline && (
               <p className="footer__tagline">{settings.tagline}</p>
             )}
-            <a
-              href={TRUSTPILOT_REVIEW_URL}
-              className="footer__trustpilot"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="شارك تجربتك على Trustpilot (يفتح في نافذة جديدة)"
-            >
-              <svg
-                className="footer__trustpilot-icon"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                focusable="false"
+            {!isHomePage && (
+              <a
+                href={TRUSTPILOT_REVIEW_URL}
+                className="footer__trustpilot"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="شارك تجربتك على Trustpilot (يفتح في نافذة جديدة)"
               >
-                <path d="M12 1.6l3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.35 5.82 20.6 7 13.73l-5-4.87 6.91-1L12 1.6z" />
-              </svg>
-              <span>شارك تجربتك على Trustpilot</span>
-            </a>
+                <svg
+                  className="footer__trustpilot-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M12 1.6l3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.35 5.82 20.6 7 13.73l-5-4.87 6.91-1L12 1.6z" />
+                </svg>
+                <span>شارك تجربتك على Trustpilot</span>
+              </a>
+            )}
           </div>
 
           <nav className="footer__nav" aria-label="روابط الصفحة">
@@ -85,7 +89,7 @@ export function Footer() {
             ) : (
               <p className="footer__tagline">لا توجد روابط تواصل بعد</p>
             )}
-            <FooterApps />
+            {!isHomePage && <FooterApps />}
           </div>
         </div>
 
