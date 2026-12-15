@@ -686,6 +686,18 @@ export function AppPrivacyPage() {
               <PolicySectionList sections={languageSections ?? appPrivacyFr} />
             )}
           </div>
+
+          <p className="app-policy__version">
+            <a href="/app/terms">
+              {language === 'ar'
+                ? 'شروط استخدام تطبيق TECH VISION DZ'
+                : language === 'en'
+                  ? 'TECH VISION DZ App Terms of Service'
+                  : language === 'fr'
+                    ? 'Conditions d’utilisation de l’application TECH VISION DZ'
+                    : 'Условия использования приложения TECH VISION DZ'}
+            </a>
+          </p>
         </article>
       </Container>
     </div>

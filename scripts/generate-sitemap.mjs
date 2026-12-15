@@ -107,15 +107,18 @@ const STATIC_ROUTES = [
   { path: '/sources', changefreq: 'monthly', priority: '0.5' },
   { path: '/app', changefreq: 'monthly', priority: '0.5' },
   { path: '/app/privacy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/app/terms', changefreq: 'yearly', priority: '0.3' },
   { path: '/prayer-times', changefreq: 'daily', priority: '0.6' },
   // NOOR is a separate Android app. These canonical paths are intentionally
   // capitalised and mirror src/lib/noor-routes.ts; do not normalise them.
   { path: '/Noor', changefreq: 'monthly', priority: '0.6' },
   { path: '/Noor/Privacy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/Noor/Terms', changefreq: 'yearly', priority: '0.3' },
   // Notey is the newest official Android app. Capitalised paths mirror
   // src/lib/notey-routes.ts; do not normalise them.
   { path: '/Notey', changefreq: 'monthly', priority: '0.6' },
   { path: '/Notey/Privacy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/Notey/Terms', changefreq: 'yearly', priority: '0.3' },
   { path: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },
   { path: '/copyright-policy', changefreq: 'yearly', priority: '0.3' },

@@ -21,13 +21,22 @@ const AppPage = lazy(() => import('./pages/AppPage').then((m) => ({ default: m.A
 const AppPrivacyPage = lazy(() =>
   import('./pages/AppPrivacyPage').then((m) => ({ default: m.AppPrivacyPage })),
 )
+const AppTermsPage = lazy(() =>
+  import('./pages/AppTermsPage').then((m) => ({ default: m.AppTermsPage })),
+)
 const NoorPage = lazy(() => import('./pages/NoorPage').then((m) => ({ default: m.NoorPage })))
 const NoorPrivacyPage = lazy(() =>
   import('./pages/NoorPrivacyPage').then((m) => ({ default: m.NoorPrivacyPage })),
 )
+const NoorTermsPage = lazy(() =>
+  import('./pages/NoorTermsPage').then((m) => ({ default: m.NoorTermsPage })),
+)
 const NoteyPage = lazy(() => import('./pages/NoteyPage').then((m) => ({ default: m.NoteyPage })))
 const NoteyPrivacyPage = lazy(() =>
   import('./pages/NoteyPrivacyPage').then((m) => ({ default: m.NoteyPrivacyPage })),
+)
+const NoteyTermsPage = lazy(() =>
+  import('./pages/NoteyTermsPage').then((m) => ({ default: m.NoteyTermsPage })),
 )
 const PrayerTimesPage = lazy(() =>
   import('./pages/PrayerTimesPage').then((m) => ({ default: m.PrayerTimesPage })),
@@ -223,11 +232,14 @@ function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/app" element={<AppPage />} />
               <Route path="/app/privacy" element={<AppPrivacyPage />} />
+              <Route path="/app/terms" element={<AppTermsPage />} />
               <Route path="/prayer-times" element={<PrayerTimesPage />} />
               <Route path="/Noor" element={<NoorPage />} />
               <Route path="/Noor/Privacy" element={<NoorPrivacyPage />} />
+              <Route path="/Noor/Terms" element={<NoorTermsPage />} />
               <Route path="/Notey" element={<NoteyPage />} />
               <Route path="/Notey/Privacy" element={<NoteyPrivacyPage />} />
+              <Route path="/Notey/Terms" element={<NoteyTermsPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/sources" element={<SourcesPage />} />
               <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />

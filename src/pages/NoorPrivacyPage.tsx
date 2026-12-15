@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Container } from '../components/Container'
 import { noorRelease } from '../lib/noor-release'
-import { NOOR_HOME_PATH, NOOR_PRIVACY_PATH } from '../lib/noor-routes'
+import { NOOR_HOME_PATH, NOOR_PRIVACY_PATH, NOOR_TERMS_PATH } from '../lib/noor-routes'
 import { breadcrumbSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
 import { PolicySectionList } from '../components/PolicySectionList'
@@ -936,6 +936,18 @@ export function NoorPrivacyPage() {
               <PolicySectionList sections={languageSections ?? noorPrivacyFr} />
             )}
           </div>
+
+          <p className="app-policy__version">
+            <a href={NOOR_TERMS_PATH}>
+              {language === 'ar'
+                ? 'شروط استخدام NOOR'
+                : language === 'en'
+                  ? 'NOOR Terms of Service'
+                  : language === 'fr'
+                    ? 'Conditions d’utilisation de NOOR'
+                    : 'Условия использования NOOR'}
+            </a>
+          </p>
         </article>
       </Container>
     </div>

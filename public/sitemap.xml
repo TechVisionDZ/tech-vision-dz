@@ -36,6 +36,11 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://techvisiondz.com/app/terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://techvisiondz.com/prayer-times</loc>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -51,12 +56,22 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://techvisiondz.com/Noor/Terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://techvisiondz.com/Notey</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://techvisiondz.com/Notey/Privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://techvisiondz.com/Notey/Terms</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

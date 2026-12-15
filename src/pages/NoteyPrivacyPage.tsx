@@ -7,7 +7,7 @@ import {
   type NoteyPolicySection,
 } from '../lib/notey-privacy-content'
 import { noteyRelease } from '../lib/notey-release'
-import { NOTEY_HOME_PATH, NOTEY_PRIVACY_PATH } from '../lib/notey-routes'
+import { NOTEY_HOME_PATH, NOTEY_PRIVACY_PATH, NOTEY_TERMS_PATH } from '../lib/notey-routes'
 import { breadcrumbSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
 
@@ -19,6 +19,13 @@ const EFFECTIVE_DATES: Record<NoteyLanguage, string> = {
   en: 'December 10, 2026',
   fr: '10 décembre 2026',
   ru: '10 декабря 2026',
+}
+
+const TERMS_LABELS: Record<NoteyLanguage, string> = {
+  ar: 'شروط استخدام Notey',
+  en: 'Notey Terms of Service',
+  fr: 'Conditions d’utilisation de Notey',
+  ru: 'Условия использования Notey',
 }
 
 // Renders `code` tokens inside policy prose without exposing raw backticks.
@@ -145,6 +152,8 @@ export function NoteyPrivacyPage() {
 
           <p className="notey-policy__contact">
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+            {' · '}
+            <a href={NOTEY_TERMS_PATH}>{TERMS_LABELS[language]}</a>
             {' · '}
             <a href={NOTEY_HOME_PATH}>{content.backLabel}</a>
           </p>
