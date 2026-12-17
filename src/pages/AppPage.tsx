@@ -119,7 +119,7 @@ export function AppPage() {
         <section className="app-hero app-hero--aurora">
           <img
             className="app-hero__icon"
-            src="/images/app-icon-tech-vision-dz.png"
+            src="/images/app-icon-tech-vision-dz.jpeg"
             width={512}
             height={512}
             alt={ICON_ALT[language]}
@@ -139,9 +139,11 @@ export function AppPage() {
               {copy.releaseCta}
             </ButtonLink>
           </div>
-          <p className="app-hero__meta" dir="ltr">
-            v{appRelease.version} ({appRelease.versionCode}) • APK •{' '}
-            {appRelease.minAndroid} • {apkSize}
+          <p className="app-hero__meta">
+            <bdi dir="ltr">
+              v{appRelease.version} ({appRelease.versionCode})
+            </bdi>{' '}
+            • APK • {appRelease.minAndroid} • <bdi>{apkSize}</bdi>
           </p>
           <p className="app-hero__download-count" aria-live="polite">
             <strong>{count.toLocaleString('en-US')}</strong> {copy.downloadsLabel}
@@ -299,6 +301,9 @@ export function AppPage() {
                 {copy.downloadApkPure}
               </ButtonLink>
             </div>
+            <p className="app-download__note">
+              {fillTemplate(copy.apkpureNote, values)}
+            </p>
             <p className="app-download__note">{copy.downloadNote}</p>
           </div>
 
@@ -308,6 +313,25 @@ export function AppPage() {
             <code className="app-sha__value" dir="ltr">
               {appRelease.sha256}
             </code>
+          </div>
+        </section>
+
+        <section className="app-section" aria-labelledby="app-release-changes-title">
+          <h2 className="app-section__title" id="app-release-changes-title">
+            {fillTemplate(copy.releaseChangesTitle, values)}
+          </h2>
+          <div className="app-card">
+            <ul className="app-check-list">
+              {copy.releaseChanges.map((point) => (
+                <li key={point}>
+                  <span className="app-check-list__icon">
+                    <CheckMark />
+                  </span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <p className="app-card__note">{fillTemplate(copy.aabNote, values)}</p>
           </div>
         </section>
 

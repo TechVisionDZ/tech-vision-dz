@@ -17,7 +17,7 @@ export const appPrivacyFr: PolicyTextSection[] = [
     title: "Champ d'application",
     paragraphs: [
       "Cette politique s'applique uniquement à l'application Android TECH VISION DZ (nom de package, version, code de version et version minimale indiqués en haut de la page). Le développeur officiel est TECH VISION DZ, et cette politique a été préparée à partir du code source de cette version.",
-      "Elle ne s'applique pas au site TECH VISION DZ, qui possède sa propre politique de confidentialité, ni à aucun autre produit ou application. Les pratiques peuvent évoluer dans les versions suivantes, et nous mettrons cette page à jour si nécessaire.",
+      "L'application est en lecture seule : elle n'a ni compte ni connexion, ne demande jamais de mot de passe et ne crée aucune session utilisateur. Cette politique ne s'applique pas au site TECH VISION DZ, qui conserve les comptes utilisateurs et possède sa propre politique de confidentialité, ni à aucun autre produit ou application. Les pratiques peuvent évoluer dans les versions suivantes, et nous mettrons cette page à jour si nécessaire.",
     ],
   },
   {
@@ -29,20 +29,19 @@ export const appPrivacyFr: PolicyTextSection[] = [
     bullets: [
       "Les réglages d'apparence et de langue dans le fichier SharedPreferences techvision_settings_prefs : thème (clair, sombre ou système) et langue de l'interface (arabe, anglais, français ou russe).",
       "Les préférences de notification : commutateur principal, canaux actualités, annonces et alertes urgentes, et indication que l'autorisation a déjà été demandée.",
-      "Le jeton d'enregistrement Firebase Cloud Messaging (FCM), affiché dans l'écran des notifications des réglages.",
-      "Votre session Supabase, que le SDK Supabase stocke dans SharedPreferences pour vous garder connecté entre deux lancements.",
     ],
     after: [
-      "L'application ne conserve aucune copie permanente des articles dans une base locale et aucun historique des pages ou articles ouverts. La sauvegarde Android et le transfert entre appareils sont désactivés : les données et la session ne sont pas copiées par le cloud ni lors d'un changement de téléphone.",
+      "L'application ne stocke aucune session de connexion, aucune donnée de compte et aucun mot de passe. La bibliothèque Firebase Cloud Messaging gère le jeton d'enregistrement de l'installation dans son propre stockage ; l'application ne l'affiche pas et ne l'envoie pas à nos serveurs.",
+      "L'application ne conserve aucune copie permanente des articles dans une base locale et aucun historique des pages ou articles ouverts. La sauvegarde Android et le transfert entre appareils sont désactivés : les données de l'application ne sont pas copiées par le cloud ni lors d'un changement de téléphone.",
     ],
   },
   {
     id: 'our-services',
     title: 'Données envoyées aux services TECH VISION DZ',
     paragraphs: [
-      "Vous pouvez consulter les articles, rechercher et parcourir les catégories, auteurs, étiquettes et le répertoire des sources sans compte. La navigation envoie des requêtes de contenu au projet Supabase de TECH VISION DZ, avec la requête elle-même et les critères de recherche ou de filtre choisis. Les serveurs reçoivent nécessairement des données techniques, comme l'adresse IP et l'heure de la requête.",
-      "Le compte est facultatif et se crée avec un e-mail et un mot de passe via l'authentification Supabase. Lors de la création ou de la connexion, Supabase traite l'identifiant du compte, l'e-mail et les données de session nécessaires. Lorsqu'un profil existe, l'application peut afficher le nom, l'avatar et la date de création. Le mot de passe est géré par Supabase Auth, n'est pas stocké par l'application, et une réinitialisation par e-mail est possible.",
-      "Lorsque vous enregistrez un article, votre identifiant utilisateur et l'identifiant de l'article sont stockés dans la table saved_articles de notre base pour synchroniser vos articles avec votre compte. L'article lui-même n'est pas stocké dans votre compte ; seule la référence l'est.",
+      "Vous pouvez consulter les articles publiés, rechercher et parcourir les catégories, auteurs et étiquettes sans compte. Les requêtes de contenu, en lecture seule, sont envoyées au projet Supabase de TECH VISION DZ via PostgREST, avec la requête elle-même et les critères de recherche ou de filtre choisis. Les serveurs reçoivent nécessairement des données techniques, comme l'adresse IP et l'heure de la requête.",
+      "Les images des articles et les médias pris en charge sont chargés depuis le stockage public du projet (Supabase Storage) par des URL HTTPS.",
+      "L'application n'utilise que la clé publique (anon/publishable), n'inclut jamais la clé secrète de service, ne crée aucune session d'authentification et n'effectue aucune écriture propre à l'utilisateur dans la base. Elle ne contient ni comptes, ni profils, ni avatars, ni demandes de suppression de compte, ni articles enregistrés ou favoris, ni commentaires, mentions J'aime, sondages, votes ou autre interaction sociale.",
       "Nous ne vendons pas vos données personnelles, ne les utilisons pas pour la publicité et ne créons pas de profils publicitaires.",
     ],
   },
@@ -50,8 +49,8 @@ export const appPrivacyFr: PolicyTextSection[] = [
     id: 'third-parties',
     title: 'Tiers',
     paragraphs: [
-      "L'application utilise un seul service tiers pour les notifications : Firebase Cloud Messaging de Google. Si vous autorisez les notifications, le SDK Firebase crée un identifiant d'enregistrement auprès de Google et le conserve localement. Nous ne le stockons pas dans notre base et ne le lions pas à votre compte ; Google traite les données de livraison selon ses propres politiques.",
-      "Les images des articles sont chargées par la bibliothèque Coil depuis les URL HTTPS du stockage du projet. Les liens vidéo et les téléchargements de logiciels s'ouvrent dans votre navigateur ou une application adaptée, hors de l'application. L'application ouvre aussi les sites de sources technologiques et les articles publiés sur techvisiondz.com/article/ ; les articles s'ouvrent dans l'application, qui ne garde aucun historique.",
+      "L'application utilise un seul service tiers pour les notifications : Firebase Cloud Messaging de Google. Si vous autorisez les notifications, l'application obtient un jeton d'enregistrement pour cette installation et s'abonne au sujet FCM public news, afin qu'un message atteigne tous les abonnés. Le jeton reste sur votre appareil et n'est envoyé à aucun serveur TECH VISION DZ. Firebase et Google reçoivent le jeton et les données de livraison dans le cadre du service de messagerie et les traitent selon leurs propres politiques.",
+      "Les images des articles sont chargées par la bibliothèque Coil depuis les URL HTTPS du stockage du projet. Les liens vidéo et les téléchargements de logiciels s'ouvrent dans votre navigateur ou une application adaptée, hors de l'application. L'application ouvre aussi les liens externes et les articles publiés sur techvisiondz.com/article/ ; les articles s'ouvrent dans l'application, qui ne garde aucun historique.",
       "Lorsque vous ouvrez un lien externe, le site ou l'application de destination reçoit des données techniques, comme l'adresse IP et l'heure de la requête, selon ses propres politiques. Nous ne contrôlons ni ses journaux ni ses durées de conservation, et cette politique ne définit pas ce qu'il collecte de son côté. Cela vaut aussi pour le téléchargement de l'APK depuis la page officielle des versions sur GitHub.",
       "Le code source de cette version ne contient aucun SDK d'analyse, de publicité, de rapport de plantage ou de réseau social, et nous n'utilisons aucun service de suivi dans l'application.",
     ],
@@ -63,10 +62,12 @@ export const appPrivacyFr: PolicyTextSection[] = [
     bullets: [
       "android.permission.INTERNET : autorisation normale accordée par le système, utilisée pour joindre le backend Supabase de TECH VISION DZ et charger les articles et les images.",
       "android.permission.POST_NOTIFICATIONS : autorisation de notification sur Android 13 et versions ultérieures. Elle est demandée au besoin ; aucune notification n'apparaît sans votre accord, et vous pouvez la retirer dans Android à tout moment.",
-      "android.permission.REQUEST_INSTALL_PACKAGES : déclarée dans le cadre du contrat d'intégrité de la version signée imposé par la compilation officielle. L'application ne l'utilise pas pour télécharger des APK ou installer des mises à jour ; aucun installateur interne ni installation silencieuse n'est présent.",
+      "android.permission.ACCESS_NETWORK_STATE : permet à l'application de connaître l'état de la connexion réseau au besoin, par exemple pour vérifier la connectivité avant de charger du contenu ou de recevoir des notifications.",
+      "android.permission.WAKE_LOCK : permet à l'application de garder l'appareil éveillé brièvement pendant un traitement en arrière-plan, par exemple pour gérer une notification entrante ou terminer un téléchargement.",
     ],
     after: [
-      "L'application déclare aussi la visibilité du package de l'installateur système (<queries>) pour transmettre un APK téléchargé par l'utilisateur à l'installateur officiel ; ce n'est pas une autorisation d'accès aux données.",
+      "La bibliothèque Firebase Cloud Messaging exige ces deux dernières autorisations pour que les notifications fonctionnent. Aucune ne collecte ni ne transmet de données personnelles par elle-même.",
+      "L'application ne déclare pas l'autorisation d'installation de paquets et ne contient ni installateur d'APK intégré ni mécanisme de mise à jour automatique d'APK. Vous obtenez les mises à jour officielles de l'APK depuis les sources officielles et vous les installez vous-même via Android.",
       "L'application ne déclare aucune autorisation de localisation, caméra, microphone, contacts, messages ou stockage externe, et n'accède ni à vos fichiers ni à vos photos.",
     ],
   },
@@ -74,16 +75,17 @@ export const appPrivacyFr: PolicyTextSection[] = [
     id: 'notifications',
     title: 'Notifications',
     paragraphs: [
-      "Si vous autorisez les notifications, l'application crée trois canaux Android : actualités et articles, annonces et mises à jour de l'application, et alertes technologiques urgentes. Vous pouvez désactiver le commutateur principal ou un canal depuis l'écran de l'application ou Android, et l'application continue de fonctionner sans eux.",
-      "Les notifications ne contiennent aucune donnée sur votre comportement dans l'application ; elles affichent un titre et un texte, et un appui ouvre l'article ou l'écran concerné.",
+      "Les notifications sont facultatives. Au premier lancement, la bibliothèque Firebase enregistre cette installation auprès de Google et reçoit un jeton propre à l'appareil, et l'application s'abonne au sujet FCM public news. Le jeton n'est envoyé à aucun serveur TECH VISION DZ ; Firebase et Google le reçoivent pour acheminer les messages. Google traite ces données selon sa propre politique de confidentialité : https://policies.google.com/privacy.",
+      "Sur Android 13 et versions ultérieures, l'application demande une fois l'autorisation de notification, et elle fonctionne pleinement si vous la refusez. Elle crée trois canaux Android locaux : actualités et articles, annonces et mises à jour de l'application, et alertes technologiques urgentes. Vous pouvez désactiver le commutateur principal ou un canal depuis l'écran de l'application ou Android, et l'application continue de fonctionner sans eux.",
+      "Les notifications ne contiennent aucune donnée sur votre comportement dans l'application ; elles affichent un titre et un texte, et un appui ouvre l'article ou l'écran concerné. L'application ne conserve pas le contenu des notifications.",
     ],
   },
   {
     id: 'security',
     title: 'Sécurité et protections techniques',
     paragraphs: [
-      "Toutes les communications réseau utilisent HTTPS uniquement, et l'application bloque les connexions en clair non chiffrées. Elle communique directement avec le projet Supabase de TECH VISION DZ (authentification, base de données et stockage), ne contient que la clé publique (anon/publishable) et n'inclut jamais la clé secrète de service. Les mots de passe sont gérés par Supabase Auth, la session est conservée dans un espace privé exclu de la sauvegarde.",
-      "Nous prenons des mesures raisonnables pour protéger les données, mais aucun système ne garantit une sécurité absolue. Utilisez un mot de passe fort, ne le partagez pas et n'installez pas de versions modifiées de l'application.",
+      "Toutes les communications réseau utilisent HTTPS uniquement, et l'application bloque les connexions en clair non chiffrées. Elle lit le contenu public directement depuis le projet Supabase de TECH VISION DZ, ne contient que la clé publique (anon/publishable) et n'inclut jamais la clé secrète de service. Elle ne crée aucune session de connexion et n'écrit aucune donnée dans la base.",
+      "Nous prenons des mesures raisonnables pour protéger les données, mais aucun système ne garantit une sécurité absolue. N'installez pas de versions modifiées de l'application et vérifiez l'empreinte SHA-256 publiée avant l'installation.",
     ],
   },
   {
@@ -98,8 +100,8 @@ export const appPrivacyFr: PolicyTextSection[] = [
     id: 'retention',
     title: 'Conservation et suppression',
     paragraphs: [
-      "Les données locales restent sur votre appareil jusqu'à ce que vous effaciez les données de l'application ou la désinstalliez. Android peut supprimer des fichiers temporaires ou le cache à tout moment. Comme la sauvegarde est désactivée, Android ne conserve aucune copie des données ni de la session.",
-      "Les données de votre compte, comme l'e-mail, le profil et les articles enregistrés, restent dans notre base jusqu'à votre demande de suppression. Cette version ne comporte pas de bouton de suppression du compte dans l'application. Envoyez une demande depuis l'adresse enregistrée à privacy@techvisiondz.com ; nous pouvons demander une confirmation pour vérifier la propriété du compte. Vous pouvez aussi vous déconnecter et retirer vos articles enregistrés.",
+      "Les données locales restent sur votre appareil jusqu'à ce que vous effaciez les données de l'application ou la désinstalliez. Android peut supprimer des fichiers temporaires ou le cache à tout moment. Comme la sauvegarde est désactivée, Android ne conserve aucune copie des données de l'application.",
+      "L'application ne crée aucun compte et ne stocke aucune donnée personnelle sur nos serveurs : il n'y a donc aucune donnée de compte d'application à supprimer. Un compte du site TECH VISION DZ est distinct de l'application et peut être géré ou supprimé sur le site selon la politique de confidentialité du site. Pour effacer toutes les données locales, effacez les données de l'application ou désinstallez-la.",
     ],
   },
   {
@@ -107,27 +109,27 @@ export const appPrivacyFr: PolicyTextSection[] = [
     title: 'Vos choix',
     paragraphs: [],
     bullets: [
-      "Utiliser l'application sans compte si vous n'avez pas besoin des articles enregistrés.",
-      "Vous déconnecter à tout moment depuis l'écran de compte.",
-      "Retirer les articles enregistrés que vous ne souhaitez plus conserver.",
-      "Effacer les données de l'application ou la désinstaller pour supprimer les données locales et la session de l'appareil.",
+      "Utiliser l'application directement : elle ne demande ni compte ni connexion.",
       "Désactiver les notifications ou un canal dans l'application ou Android.",
+      "Changer la langue ou le thème dans les réglages de l'application à tout moment.",
+      "Effacer les données de l'application ou la désinstaller pour supprimer les données locales.",
       "Éviter d'ouvrir des liens externes si vous ne voulez pas partager de données de requête avec eux.",
-      "Pour supprimer votre compte ou poser une question de confidentialité, écrivez à privacy@techvisiondz.com.",
+      "Consulter la politique de confidentialité de Google pour savoir comment Firebase traite les données de notification.",
+      "Pour toute question de confidentialité, écrivez à privacy@techvisiondz.com.",
     ],
   },
   {
     id: 'changes',
     title: 'Modifications de cette politique',
     paragraphs: [
-      "Nous pouvons mettre à jour cette politique lorsque l'application ou nos pratiques changent. La version mise à jour est publiée sur cette page avec sa date de mise à jour.",
+      "Nous pouvons mettre à jour cette politique lorsque l'application ou nos pratiques changent. La version mise à jour est publiée sur cette page avec sa date de mise à jour. Dernière mise à jour : 15 décembre 2026.",
     ],
   },
   {
     id: 'contact',
     title: 'Contact',
     paragraphs: [
-      "Pour les questions de confidentialité ou les demandes de suppression de compte : privacy@techvisiondz.com. Pour les détails officiels de la version actuelle, consultez la page de l'application.",
+      "Pour les questions de confidentialité ou au sujet de cette politique : privacy@techvisiondz.com. Pour les détails officiels de la version actuelle, consultez la page de l'application.",
     ],
   },
 ]
@@ -138,7 +140,7 @@ export const appPrivacyRu: PolicyTextSection[] = [
     title: 'Область действия',
     paragraphs: [
       'Эта политика относится только к приложению TECH VISION DZ для Android (имя пакета, версия, код версии и минимальная версия указаны вверху страницы). Официальный разработчик — TECH VISION DZ, политика составлена по исходному коду этой версии.',
-      'Она не относится к сайту TECH VISION DZ, у которого своя политика конфиденциальности, и к другим продуктам или приложениям. Практики могут меняться в следующих версиях, и мы обновим эту страницу при необходимости.',
+      'Приложение работает только на чтение: в нём нет аккаунтов и входа, оно никогда не запрашивает пароль и не создаёт сессию пользователя. Она не относится к сайту TECH VISION DZ, который сохраняет аккаунты пользователей и имеет свою политику конфиденциальности, и к другим продуктам или приложениям. Практики могут меняться в следующих версиях, и мы обновим эту страницу при необходимости.',
     ],
   },
   {
@@ -150,20 +152,19 @@ export const appPrivacyRu: PolicyTextSection[] = [
     bullets: [
       'Настройки оформления и языка в файле SharedPreferences techvision_settings_prefs: тема (светлая, тёмная или системная) и язык интерфейса (арабский, английский, французский или русский).',
       'Параметры уведомлений: главный переключатель, каналы новостей, объявлений и срочных оповещений, а также признак запроса разрешения.',
-      'Токен регистрации Firebase Cloud Messaging (FCM), показанный на экране уведомлений.',
-      'Сессия Supabase, которую SDK Supabase хранит в SharedPreferences, чтобы вы оставались в системе между запусками.',
     ],
     after: [
-      'Приложение не хранит постоянную копию статей в локальной базе и историю открытых страниц или статей. Резервное копирование Android и перенос между устройствами отключены: данные и сессия не копируются в облако и на новый телефон.',
+      'Приложение не хранит сессию входа, данные аккаунта и пароль. Библиотека Firebase Cloud Messaging управляет регистрационным токеном установки в своём хранилище; приложение не показывает его и не отправляет на наши серверы.',
+      'Приложение не хранит постоянную копию статей в локальной базе и историю открытых страниц или статей. Резервное копирование Android и перенос между устройствами отключены: данные приложения не копируются в облако и на новый телефон.',
     ],
   },
   {
     id: 'our-services',
     title: 'Данные, отправляемые сервисам TECH VISION DZ',
     paragraphs: [
-      'Вы можете просматривать статьи, искать и открывать категории, авторов, теги и каталог источников без аккаунта. Просмотр отправляет запросы контента в проект Supabase TECH VISION DZ, включая сам запрос и выбранные критерии поиска или фильтра. Серверы получают технические данные, например IP-адрес и время запроса.',
-      'Аккаунт необязателен и создаётся по почте и паролю через аутентификацию Supabase. При создании или входе Supabase обрабатывает идентификатор аккаунта, почту и данные сессии. Если профиль доступен, приложение может показать имя, аватар и дату создания. Паролем управляет Supabase Auth, приложение его не хранит, а сброс возможен по почте.',
-      'При сохранении статьи ваш идентификатор пользователя и идентификатор статьи хранятся в таблице saved_articles нашей базы для синхронизации с аккаунтом. Сама статья в аккаунте не хранится, только ссылка на неё.',
+      'Вы можете просматривать опубликованные статьи, искать и открывать категории, авторов и теги без аккаунта. Запросы только на чтение отправляются в проект Supabase TECH VISION DZ через PostgREST, включая сам запрос и выбранные критерии поиска или фильтра. Серверы получают технические данные, например IP-адрес и время запроса.',
+      'Изображения статей и поддерживаемые медиа загружаются из публичного хранилища проекта (Supabase Storage) по HTTPS-ссылкам.',
+      'Приложение использует только публичный ключ (anon/publishable), никогда не включает секретный служебный ключ, не создаёт сессию аутентификации и не выполняет пользовательских операций записи в базу. В приложении нет аккаунтов, профилей, аватаров и запросов на удаление аккаунта, нет сохранённых статей и закладок, а также комментариев, лайков, опросов, голосований и других социальных взаимодействий.',
       'Мы не продаём персональные данные, не используем их для рекламы и не создаём рекламные профили.',
     ],
   },
@@ -171,8 +172,8 @@ export const appPrivacyRu: PolicyTextSection[] = [
     id: 'third-parties',
     title: 'Третьи стороны',
     paragraphs: [
-      'Для уведомлений используется один сторонний сервис: Firebase Cloud Messaging от Google. Если вы разрешите уведомления, SDK Firebase создаст регистрационный идентификатор устройства у Google и сохранит его локально. Мы не храним его в базе и не связываем с аккаунтом; Google обрабатывает данные доставки по своим политикам.',
-      'Изображения статей загружаются библиотекой Coil по HTTPS-ссылкам хранилища проекта. Ссылки на видео и загрузки программ открываются в браузере или подходящем приложении вне приложения. Приложение также открывает сайты технических источников и статьи на techvisiondz.com/article/; статьи открываются внутри приложения, которое не ведёт историю.',
+      'Для уведомлений используется один сторонний сервис: Firebase Cloud Messaging от Google. Если вы разрешите уведомления, приложение получает регистрационный токен этой установки и подписывается на публичный топик FCM news, чтобы одно сообщение доходило до всех подписчиков. Токен остаётся на устройстве и не отправляется ни на один сервер TECH VISION DZ. Firebase и Google получают токен и данные доставки в рамках службы сообщений и обрабатывают их по своим политикам.',
+      'Изображения статей загружаются библиотекой Coil по HTTPS-ссылкам хранилища проекта. Ссылки на видео и загрузки программ открываются в браузере или подходящем приложении вне приложения. Приложение также открывает внешние ссылки и статьи на techvisiondz.com/article/; статьи открываются внутри приложения, которое не ведёт историю.',
       'При открытии внешней ссылки сайт или приложение получает технические данные, например IP-адрес и время запроса, по своим политикам. Мы не контролируем их журналы и сроки хранения, и эта политика не определяет, что они собирают самостоятельно. Это относится и к загрузке APK со страницы официальных версий на GitHub.',
       'Исходный код этой версии не содержит SDK аналитики, рекламы, отчётов о сбоях и социальных сетей, и мы не используем отслеживание внутри приложения.',
     ],
@@ -184,10 +185,12 @@ export const appPrivacyRu: PolicyTextSection[] = [
     bullets: [
       'android.permission.INTERNET: обычное разрешение системы для подключения к серверу Supabase TECH VISION DZ и загрузки статей и изображений.',
       'android.permission.POST_NOTIFICATIONS: разрешение на уведомления в Android 13 и новее. Оно запрашивается при необходимости; без согласия уведомления не показываются, и его можно отозвать в настройках Android.',
-      'android.permission.REQUEST_INSTALL_PACKAGES: объявляется в рамках контракта проверки целостности подписанной версии официальной сборки. Приложение не использует его для загрузки APK или установки обновлений; встроенного установщика и тихой установки нет.',
+      'android.permission.ACCESS_NETWORK_STATE: позволяет приложению знать состояние сетевого подключения при необходимости, например проверять доступность сети перед загрузкой контента или получением уведомлений.',
+      'android.permission.WAKE_LOCK: позволяет приложению кратковременно удерживать устройство в активном состоянии во время фоновой работы, например при обработке входящего уведомления или завершении загрузки.',
     ],
     after: [
-      'Приложение также объявляет видимость пакета системного установщика (<queries>), чтобы передать загруженный пользователем APK официальному установщику; это не разрешение на доступ к данным.',
+      'Библиотека Firebase Cloud Messaging требует эти два последних разрешения для работы уведомлений. Ни одно из них само по себе не собирает и не передаёт персональную информацию.',
+      'Приложение не объявляет разрешение на установку пакетов и не содержит встроенного установщика APK или механизма автоматического обновления APK. Вы получаете официальные обновления APK из официальных источников и устанавливаете их сами через Android.',
       'Приложение не объявляет разрешения на геолокацию, камеру, микрофон, контакты, сообщения или внешнее хранилище и не получает доступ к файлам и фотографиям.',
     ],
   },
@@ -195,16 +198,17 @@ export const appPrivacyRu: PolicyTextSection[] = [
     id: 'notifications',
     title: 'Уведомления',
     paragraphs: [
-      'Если вы разрешите уведомления, приложение создаст три канала Android: новости и статьи, объявления и обновления приложения, срочные технические оповещения. Главный переключатель и любой канал можно отключить в приложении или Android, и приложение продолжит работать.',
-      'Уведомления не содержат данных о вашем поведении в приложении; они показывают заголовок и текст, а нажатие открывает связанную статью или экран.',
+      'Уведомления необязательны. При первом запуске библиотека Firebase регистрирует установку у Google и получает токен, связанный с устройством, а приложение подписывается на публичный топик FCM news. Токен не отправляется ни на один сервер TECH VISION DZ; Firebase и Google получают его для доставки сообщений. Google обрабатывает эти данные по своей политике конфиденциальности: https://policies.google.com/privacy.',
+      'В Android 13 и новее приложение один раз запрашивает разрешение на уведомления и полностью работает, если вы откажете. Оно создаёт три локальных канала Android: новости и статьи, объявления и обновления приложения, срочные технические оповещения. Главный переключатель и любой канал можно отключить в приложении или Android, и приложение продолжит работать.',
+      'Уведомления не содержат данных о вашем поведении в приложении; они показывают заголовок и текст, а нажатие открывает связанную статью или экран. Приложение не хранит содержимое уведомлений.',
     ],
   },
   {
     id: 'security',
     title: 'Безопасность и технические меры',
     paragraphs: [
-      'Все сетевые соединения используют только HTTPS, незашифрованные соединения блокируются. Приложение напрямую работает с проектом Supabase TECH VISION DZ (аутентификация, база данных и хранилище), содержит только публичный ключ (anon/publishable) и никогда не включает секретный служебный ключ. Пароли управляются Supabase Auth, сессия хранится в приватном хранилище, исключённом из резервной копии.',
-      'Мы принимаем разумные меры защиты, но ни одна система не гарантирует абсолютную безопасность. Используйте надёжный пароль, не передавайте его и не устанавливайте изменённые сборки.',
+      'Все сетевые соединения используют только HTTPS, незашифрованные соединения блокируются. Приложение читает публичный контент напрямую из проекта Supabase TECH VISION DZ, содержит только публичный ключ (anon/publishable) и никогда не включает секретный служебный ключ. Оно не создаёт сессию входа и не записывает данные в базу.',
+      'Мы принимаем разумные меры защиты, но ни одна система не гарантирует абсолютную безопасность. Не устанавливайте изменённые сборки приложения и проверяйте опубликованный отпечаток SHA-256 перед установкой.',
     ],
   },
   {
@@ -219,8 +223,8 @@ export const appPrivacyRu: PolicyTextSection[] = [
     id: 'retention',
     title: 'Хранение и удаление',
     paragraphs: [
-      'Локальные данные остаются на устройстве, пока вы не очистите данные приложения или не удалите его. Android может удалить временные файлы или кэш в любое время. Поскольку резервное копирование отключено, Android не хранит копию данных или сессии.',
-      'Данные аккаунта, например почта, профиль и сохранённые статьи, остаются в нашей базе до вашего запроса на удаление. В этой версии нет кнопки удаления аккаунта. Отправьте запрос с зарегистрированного адреса на privacy@techvisiondz.com; может потребоваться подтверждение владения аккаунтом. Вы также можете выйти и удалить сохранённые статьи.',
+      'Локальные данные остаются на устройстве, пока вы не очистите данные приложения или не удалите его. Android может удалить временные файлы или кэш в любое время. Поскольку резервное копирование отключено, Android не хранит копию данных приложения.',
+      'Приложение не создаёт аккаунт и не хранит персональные данные на наших серверах, поэтому данных аккаунта приложения для удаления нет. Аккаунт сайта TECH VISION DZ отделён от приложения, и им можно управлять или удалить его на сайте по политике конфиденциальности сайта. Чтобы стереть все локальные данные, очистите данные приложения или удалите его.',
     ],
   },
   {
@@ -228,27 +232,27 @@ export const appPrivacyRu: PolicyTextSection[] = [
     title: 'Ваши возможности',
     paragraphs: [],
     bullets: [
-      'Пользоваться приложением без аккаунта, если сохранённые статьи не нужны.',
-      'Выйти из аккаунта в любое время на экране аккаунта.',
-      'Удалить сохранённые статьи, которые больше не нужны.',
-      'Очистить данные приложения или удалить его, чтобы стереть локальные данные и сессию с устройства.',
+      'Пользоваться приложением сразу: аккаунт и вход не нужны.',
       'Отключить уведомления или отдельный канал в приложении или Android.',
+      'Изменить язык или тему в настройках приложения в любое время.',
+      'Очистить данные приложения или удалить его, чтобы стереть локальные данные.',
       'Не открывать внешние ссылки, если не хотите передавать им данные запроса.',
-      'Для удаления аккаунта или вопроса о конфиденциальности напишите на privacy@techvisiondz.com.',
+      'Прочитать политику конфиденциальности Google, чтобы узнать, как Firebase обрабатывает данные уведомлений.',
+      'По вопросам конфиденциальности напишите на privacy@techvisiondz.com.',
     ],
   },
   {
     id: 'changes',
     title: 'Изменения политики',
     paragraphs: [
-      'Мы можем обновлять политику при изменении приложения или практик. Обновлённая версия публикуется на этой странице с датой обновления.',
+      'Мы можем обновлять политику при изменении приложения или практик. Обновлённая версия публикуется на этой странице с датой обновления. Последнее обновление: 15 декабря 2026 года.',
     ],
   },
   {
     id: 'contact',
     title: 'Контакты',
     paragraphs: [
-      'По вопросам конфиденциальности и удаления аккаунта: privacy@techvisiondz.com. Официальные сведения о текущей версии — на странице приложения.',
+      'По вопросам конфиденциальности и об этой политике: privacy@techvisiondz.com. Официальные сведения о текущей версии — на странице приложения.',
     ],
   },
 ]

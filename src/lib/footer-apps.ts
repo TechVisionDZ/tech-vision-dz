@@ -21,7 +21,7 @@ export const FOOTER_APPS: FooterApp[] = [
   {
     id: 'tech-vision-dz',
     name: 'TECH VISION DZ',
-    icon: '/images/app-icon-tech-vision-dz.png',
+    icon: '/images/app-icon-tech-vision-dz.jpeg',
     downloadUrl: appRelease.apkDownloadUrl,
   },
   {

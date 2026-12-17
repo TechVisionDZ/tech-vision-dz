@@ -44,6 +44,18 @@ describe('AppPage (official /app landing page)', () => {
       .toHaveAttribute('href', '/go/release/tech-vision-dz-android')
   })
 
+  it('describes the read-only reader without removed account features', () => {
+    renderPage()
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('للقراءة فقط')
+    expect(text).toContain('أربع لغات')
+    expect(text).toContain('السمة الفاتحة والداكنة')
+    expect(text).not.toMatch(/Google Sign-In|Passkey|تسجيل الدخول بـ Google/i)
+    expect(text).not.toContain('حفظ المقالات')
+    expect(text).not.toContain('المفضّلة')
+    expect(text).not.toContain('استخدم حسابك')
+  })
+
   it('shows the APK file format and size on the page', () => {
     renderPage()
     expect(screen.getByText('صيغة الملف')).toBeTruthy()
@@ -60,7 +72,7 @@ describe('AppPage (official /app landing page)', () => {
       name: 'أيقونة تطبيق TECH VISION DZ',
     })
     expect(icon.getAttribute('src')).toBe(
-      '/images/app-icon-tech-vision-dz.png',
+      '/images/app-icon-tech-vision-dz.jpeg',
     )
     expect(icon.getAttribute('width')).toBe('512')
     expect(icon.getAttribute('height')).toBe('512')
@@ -115,6 +127,12 @@ describe('AppPage (official /app landing page)', () => {
     )
     expect(apkpure.getAttribute('target')).toBe('_blank')
     expect(apkpure.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(document.body.textContent).toContain(
+      'قد يعرض APKPure إصدارًا أقدم من التطبيق',
+    )
+    expect(document.body.textContent).toContain(
+      `المصدر المضمون للإصدار ${appRelease.version}`,
+    )
   })
 
   it('omits direct APK download metadata while keeping app and breadcrumb structured data', () => {
@@ -159,6 +177,27 @@ describe('AppPage (official /app landing page)', () => {
     expect(screen.queryByText('…')).toBeNull()
     expect(screen.queryByRole('heading', { name: /المتاجر الرسمية/ })).toBeNull()
     expect(screen.queryByText('Google Play')).toBeNull()
+  })
+
+  it('renders the French and Russian landing pages', () => {
+    const french = render(
+      <MemoryRouter initialEntries={['/app?lang=fr']}>
+        <AppPage />
+      </MemoryRouter>,
+    )
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'TECH VISION DZ pour Android' }),
+    ).toBeInTheDocument()
+    french.unmount()
+
+    render(
+      <MemoryRouter initialEntries={['/app?lang=ru']}>
+        <AppPage />
+      </MemoryRouter>,
+    )
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'TECH VISION DZ для Android' }),
+    ).toBeInTheDocument()
   })
 
   it('sets the canonical path for /app', () => {

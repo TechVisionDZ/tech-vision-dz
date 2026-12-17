@@ -57,7 +57,11 @@ export interface AppLandingCopy {
   downloadRelease: string
   downloadApkPure: string
   downloadNote: string
+  apkpureNote: string
   shaTitle: string
+  releaseChangesTitle: string
+  releaseChanges: string[]
+  aabNote: string
   shaText: string
   authTitle: string
   authLead: string
@@ -86,12 +90,12 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
   ar: {
     metaTitle: 'التطبيق',
     metaDescription:
-      'احصل على تطبيق TECH VISION DZ الرسمي لأندرويد: تصفّح المقالات التقنية، ابحث في المحتوى، واحفظ ما يهمّك. تحقّق من الإصدار وحجم الملف وبصمة SHA-256 قبل التثبيت.',
+      'تطبيق TECH VISION DZ الرسمي لأندرويد للقراءة فقط: تصفّح أخبار التقنية والمقالات المنشورة، وابحث في المحتوى، واقرأ بالعربية أو الإنجليزية أو الفرنسية أو الروسية. لا يحتاج التطبيق إلى حساب أو تسجيل دخول. تحقّق من الإصدار وحجم الملف وبصمة SHA-256 قبل التثبيت.',
     languageLabel: 'اختر اللغة',
     badge: 'التطبيق الرسمي — Aurora Glass',
     title: 'تطبيق TECH VISION DZ لأندرويد',
     subtitle:
-      'تجربة عربية لمتابعة المحتوى والأخبار والتحليل، مع تصميم Aurora Glass الهادئ وهوية مميّزة على جهازك.',
+      'تطبيق للقراءة فقط لمتابعة أخبار التقنية والمقالات المنشورة، مع تصميم Aurora Glass الهادئ وهوية TECH VISION DZ على جهازك، دون حساب أو تسجيل دخول.',
     downloadCta: 'تحميل APK الرسمي ({version})',
     releaseCta: 'عرض الإصدار على GitHub',
     downloadsLabel: 'تحميل',
@@ -99,6 +103,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
       'المنصة: Android',
       'الفئة: التقنية والتقنيات',
       'الموفّر: TECH VISION DZ',
+      'للقراءة فقط: لا حساب ولا تسجيل دخول',
       'تحديثات يدوية عبر الإصدارات الرسمية',
     ],
     auroraTitle: 'تصميم Aurora Glass',
@@ -127,44 +132,48 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     featuresTitle: 'مميزات التطبيق',
     features: [
       {
-        title: 'تصفّح المقالات التقنية',
-        body: 'تابع آخر المقالات المنشورة في التقنية والأمن والتحليل والهواتف والبرمجيات.',
+        title: 'قراءة الأخبار والمقالات المنشورة',
+        body: 'تصفّح المقالات المنشورة في التقنية والأمن والتحليل والهواتف والبرمجيات.',
       },
       {
-        title: 'بحث في المحتوى',
-        body: 'ابحث في المقالات بالعنوان والمحتوى وتوصّل إلى ما يهمّك بسرعة.',
+        title: 'الأقسام',
+        body: 'استكشف المحتوى حسب الأقسام التقنية.',
       },
       {
-        title: 'الأقسام والمفضّلة والوسوم',
-        body: 'استكشف حسب الأقسام، واحفظ المقالات، وتابع المقالات عبر الوسوم.',
+        title: 'المؤلفون',
+        body: 'تعرّف على كتّاب المقالات وتابع ما ينشرونه.',
       },
       {
-        title: 'دليل أدوات الذكاء',
-        body: 'دليل مرتّب لأدوات ومواقع الذكاء الاصطناعي المتوفّرة واللغات التي تدعمها.',
+        title: 'الوسوم',
+        body: 'تابع الموضوعات التي تهمّك عبر الوسوم.',
       },
       {
-        title: 'حفظ المقالات لوقت لاحق',
-        body: 'احفظ ما تريد قراءته لاحقاً من أخبار وتحليلات ومقالات تقنية.',
+        title: 'البحث',
+        body: 'ابحث في المقالات بالعنوان والمحتوى وتوصّل إلى ما تريد بسرعة.',
       },
       {
-        title: 'تفضيلات شخصية',
-        body: 'غيّر اللغة أو السمة، واستخدم حسابك لمتابعة ما حفظته.',
+        title: 'تفاصيل المقال والنسخ اللغوية',
+        body: 'اقرأ المقال كاملاً وبدّل بين النسخ اللغوية المتاحة له.',
       },
       {
-        title: 'مشاركة المقالات',
-        body: 'افتح المقالات وشاركها بسهولة من هاتفك.',
+        title: 'الصور والوسائط المدعومة',
+        body: 'اعرض صور المقالات والوسائط المدعومة داخل التطبيق.',
       },
       {
-        title: 'تحديثات عبر GitHub',
-        body: 'واجهة واضحة للتنزيل والتحقّق من التفاصيل الرسمية من المصدر الرسمي.',
+        title: 'الروابط الخارجية والمشاركة',
+        body: 'افتح الروابط الخارجية وشارك المقالات من هاتفك.',
       },
       {
-        title: 'المصدر والأمان',
-        body: 'ملف أصلي موقّع من TECH VISION DZ، مع بصمة SHA-256 منشورة للتحقّق.',
+        title: 'الإشعارات الفورية',
+        body: 'استقبل إشعارات الأخبار والتنبيهات العاجلة عبر Firebase Cloud Messaging.',
       },
       {
-        title: 'هوية TECH VISION DZ',
-        body: 'واجهة عربية تحمل هوية TECH VISION DZ وتعرض روابط المصادر الرسمية.',
+        title: 'أربع لغات',
+        body: 'واجهة بالعربية والإنجليزية والفرنسية والروسية.',
+      },
+      {
+        title: 'السمة الفاتحة والداكنة',
+        body: 'اختر المظهر الفاتح أو الداكن أو ما يحدّده النظام.',
       },
     ],
     infoTitle: 'معلومات التطبيق',
@@ -183,7 +192,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     categoryValue: 'التقنية والتقنيات',
     downloadTitle: 'التحميل',
     downloadLead:
-      'الإصدار الكامل متاح للتحميل مباشرة من صفحة الإصدارات الرسمية على GitHub. الملف هو حزمة التثبيت الرسمية الموثّقة من TECH VISION DZ، ولا يتضمن التطبيق أي مصدر خارجي. GitHub هو المصدر الرسمي الموصى به، ويوفّر APKPure خياراً بديلاً للتحميل.',
+      'أحدث إصدار رسمي متاح للتحميل مباشرة من صفحة الإصدارات الرسمية على GitHub. الملف هو حزمة التثبيت الرسمية الموثّقة من TECH VISION DZ، ولا يتضمن التطبيق أي حزمة خارجية. GitHub هو المصدر الرسمي الموصى به، ويوفّر APKPure خياراً بديلاً للتحميل.',
     downloadSpecLabels: {
       version: 'الإصدار',
       versionCode: 'رقم البناء',
@@ -194,7 +203,20 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     downloadApkPure: 'التحميل البديل — APKPure',
     downloadNote:
       'ملاحظة: تحديثات التطبيق يدوية. نزّل الإصدار الجديد من الصفحة الرسمية وثبّته بنفسك. لا يفرض التطبيق تحديثات، ولا ينزّل ملفات APK، ولا يستبدل أي مصدر خارجي.',
+    apkpureNote:
+      'قد يعرض APKPure إصدارًا أقدم من التطبيق. التحميل الرسمي من GitHub هو المصدر المضمون للإصدار {version}.',
     shaTitle: 'التحقّق من بصمة الملف (SHA-256)',
+    releaseChangesTitle: 'ما الجديد في الإصدار {version}',
+    releaseChanges: [
+      'أُزيل إذن تثبيت APK القديم الذي لم يعد التطبيق يحتاج إليه.',
+      'أُزيلت مكوّنات تحديث غير مستخدمة كانت تخفي إصدارات الحزم.',
+      'تحسينات في التحقّق من سلامة الإصدار والتوقيع الرقمي.',
+      'إضافة إنشاء حزمة AAB موقّعة إلى جانب ملف APK.',
+      'تحقّق مستقل من توافق حزمة AAB مع متطلبات النشر.',
+      'توافق أفضل مع متطلبات التوزيع عبر Google Play في المستقبل.',
+    ],
+    aabNote:
+      'ملف AAB هو حزمة Android App Bundle المعدّة للتوزيع المستقبلي عبر Google Play، وليس ملف تثبيت عاديًا على الهاتف. التطبيق غير منشور على Google Play حاليًا؛ حمّل ملف APK من هذه الصفحة أو من صفحة الإصدارات الرسمية على GitHub.',
     shaText:
       'قارن بصمة الملف بعد التحميل للتأكد من أن الملف سليم ولم يتم التلاعب به:',
     authTitle: 'الأصالة والأمان',
@@ -222,7 +244,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
       {
         label: 'سياسة خصوصية التطبيق',
         href: '/app/privacy',
-        note: 'تفاصيل البيانات والصلاحيات والأذونات الرسمية في التطبيق الكامل.',
+        note: 'تفاصيل البيانات والصلاحيات والأذونات الرسمية في التطبيق.',
         external: false,
       },
       {
@@ -250,12 +272,12 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
   en: {
     metaTitle: 'The App',
     metaDescription:
-      'Get the official TECH VISION DZ Android app: read technology articles, search the content and save what matters. Check the version, file size and SHA-256 fingerprint before you install.',
+      'The official TECH VISION DZ Android app is a read-only reader: browse published technology news and articles, search the content and read in Arabic, English, French or Russian. It needs no account and no sign-in. Check the version, file size and SHA-256 fingerprint before you install.',
     languageLabel: 'Choose language',
     badge: 'Official app — Aurora Glass',
     title: 'TECH VISION DZ for Android',
     subtitle:
-      'An Arabic experience for following news, analysis and technology stories, with the calm Aurora Glass design and its own visual identity on your phone.',
+      'A read-only app for published technology news and articles, with the calm Aurora Glass design and the TECH VISION DZ identity on your phone, with no account and no sign-in.',
     downloadCta: 'Download the official APK ({version})',
     releaseCta: 'View the release on GitHub',
     downloadsLabel: 'downloads',
@@ -263,6 +285,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
       'Platform: Android',
       'Category: Technology',
       'Provider: TECH VISION DZ',
+      'Read-only: no account and no sign-in',
       'Manual updates through the official releases',
     ],
     auroraTitle: 'Aurora Glass design',
@@ -291,44 +314,48 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     featuresTitle: 'App features',
     features: [
       {
-        title: 'Browse technology articles',
-        body: 'Follow the latest articles on technology, security, analysis, phones and software.',
+        title: 'Read published news and articles',
+        body: 'Browse published articles on technology, security, analysis, phones and software.',
       },
       {
-        title: 'Search the content',
-        body: 'Search articles by title and body and reach what matters quickly.',
+        title: 'Categories',
+        body: 'Explore the content by technology category.',
       },
       {
-        title: 'Categories, saved items and tags',
-        body: 'Explore by category, save articles and follow stories through their tags.',
+        title: 'Authors',
+        body: 'See the article authors and follow what they publish.',
       },
       {
-        title: 'AI tools directory',
-        body: 'An organised directory of AI tools and sites, with the languages each one supports.',
+        title: 'Tags',
+        body: 'Follow the topics you care about through their tags.',
       },
       {
-        title: 'Save articles for later',
-        body: 'Keep the news, analysis and technology articles you want to read later.',
+        title: 'Search',
+        body: 'Search articles by title and body and reach what you want quickly.',
       },
       {
-        title: 'Personal preferences',
-        body: 'Change the language or theme and use your account to keep what you saved.',
+        title: 'Article details and language versions',
+        body: 'Read the full article and switch between its available language versions.',
       },
       {
-        title: 'Share articles',
-        body: 'Open articles and share them easily from your phone.',
+        title: 'Images and supported media',
+        body: 'View article images and supported media inside the app.',
       },
       {
-        title: 'Updates through GitHub',
-        body: 'A clear place to download and check the official release details at the official source.',
+        title: 'External links and sharing',
+        body: 'Open external links and share articles from your phone.',
       },
       {
-        title: 'Source and safety',
-        body: 'An original file signed by TECH VISION DZ, with a published SHA-256 fingerprint you can check.',
+        title: 'Push notifications',
+        body: 'Receive news notifications and breaking alerts through Firebase Cloud Messaging.',
       },
       {
-        title: 'TECH VISION DZ identity',
-        body: 'An Arabic interface that carries the TECH VISION DZ identity and links to the official sources.',
+        title: 'Four languages',
+        body: 'An interface in Arabic, English, French and Russian.',
+      },
+      {
+        title: 'Light and dark themes',
+        body: 'Choose the light theme, the dark theme, or follow the system setting.',
       },
     ],
     infoTitle: 'App information',
@@ -347,7 +374,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     categoryValue: 'Technology',
     downloadTitle: 'Download',
     downloadLead:
-      'The full release is available directly from the official GitHub releases page. The file is the official installer published by TECH VISION DZ, and the app contains no third-party bundle. GitHub is the recommended official source, and APKPure offers an alternative download.',
+      'The latest official release is available directly from the official GitHub releases page. The file is the official installer published by TECH VISION DZ, and the app contains no third-party bundle. GitHub is the recommended official source, and APKPure offers an alternative download.',
     downloadSpecLabels: {
       version: 'Version',
       versionCode: 'Version code',
@@ -358,7 +385,20 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     downloadApkPure: 'Alternative download — APKPure',
     downloadNote:
       'Note: app updates are manual. Download the new release from the official page and install it yourself. The app does not force updates, does not download APK files and does not replace any external source.',
+    apkpureNote:
+      'APKPure may list an older app version. The official GitHub download is the guaranteed source for version {version}.',
     shaTitle: 'Check the file fingerprint (SHA-256)',
+    releaseChangesTitle: 'What is new in version {version}',
+    releaseChanges: [
+      'Removed the obsolete APK installation permission the app no longer needs.',
+      'Removed unused updater components that queried installer packages.',
+      'Improved release integrity and signature verification.',
+      'Added signed AAB generation alongside the APK.',
+      'Added independent AAB manifest compliance verification.',
+      'Improved compatibility with future Google Play distribution requirements.',
+    ],
+    aabNote:
+      'The AAB file is the Android App Bundle prepared for future Google Play distribution. It is not a normal phone installation file. The app is not published on Google Play yet; download the APK from this page or from the official GitHub releases page.',
     shaText:
       'Compare the file fingerprint after the download to confirm the file is intact and was not modified:',
     authTitle: 'Authenticity and safety',
@@ -386,7 +426,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
       {
         label: 'App privacy policy',
         href: '/app/privacy',
-        note: 'Details of the data, permissions and official authorisations in the full app.',
+        note: 'Details of the data, permissions and official authorisations in the app.',
         external: false,
       },
       {
@@ -414,12 +454,12 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
   fr: {
     metaTitle: 'L’application',
     metaDescription:
-      'Téléchargez l’application Android officielle TECH VISION DZ : lisez les articles technologiques, recherchez le contenu et enregistrez ce qui compte. Vérifiez la version, la taille du fichier et l’empreinte SHA-256 avant l’installation.',
+      'L’application Android officielle TECH VISION DZ est un lecteur en lecture seule : parcourez les actualités et articles technologiques publiés, recherchez le contenu et lisez en arabe, anglais, français ou russe. Elle ne demande ni compte ni connexion. Vérifiez la version, la taille du fichier et l’empreinte SHA-256 avant l’installation.',
     languageLabel: 'Choisir la langue',
     badge: 'Application officielle — Aurora Glass',
     title: 'TECH VISION DZ pour Android',
     subtitle:
-      'Une expérience arabe pour suivre l’actualité, les analyses et la technologie, avec le design calme Aurora Glass et son identité visuelle sur votre téléphone.',
+      'Une application en lecture seule pour les actualités et articles technologiques publiés, avec le design calme Aurora Glass et l’identité TECH VISION DZ sur votre téléphone, sans compte ni connexion.',
     downloadCta: 'Télécharger l’APK officiel ({version})',
     releaseCta: 'Voir la version sur GitHub',
     downloadsLabel: 'téléchargements',
@@ -427,6 +467,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
       'Plateforme : Android',
       'Catégorie : Technologie',
       'Fournisseur : TECH VISION DZ',
+      'Lecture seule : sans compte ni connexion',
       'Mises à jour manuelles via les versions officielles',
     ],
     auroraTitle: 'Design Aurora Glass',
@@ -455,44 +496,48 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     featuresTitle: 'Fonctionnalités',
     features: [
       {
-        title: 'Parcourir les articles technologiques',
-        body: 'Suivez les derniers articles sur la technologie, la sécurité, les analyses, les téléphones et les logiciels.',
+        title: 'Lire les actualités et articles publiés',
+        body: 'Parcourez les articles publiés sur la technologie, la sécurité, les analyses, les téléphones et les logiciels.',
       },
       {
-        title: 'Rechercher dans le contenu',
-        body: 'Recherchez les articles par titre et par contenu et trouvez vite ce qui compte.',
+        title: 'Catégories',
+        body: 'Explorez le contenu par catégorie technologique.',
       },
       {
-        title: 'Catégories, favoris et tags',
-        body: 'Explorez par catégorie, enregistrez des articles et suivez les sujets par leurs tags.',
+        title: 'Auteurs',
+        body: 'Découvrez les auteurs des articles et suivez leurs publications.',
       },
       {
-        title: 'Annuaire d’outils IA',
-        body: 'Un annuaire organisé des outils et sites d’IA, avec les langues prises en charge par chacun.',
+        title: 'Tags',
+        body: 'Suivez les sujets qui vous intéressent par leurs tags.',
       },
       {
-        title: 'Enregistrer des articles pour plus tard',
-        body: 'Gardez les actualités, analyses et articles technologiques que vous voulez lire plus tard.',
+        title: 'Recherche',
+        body: 'Recherchez les articles par titre et par contenu et trouvez vite ce que vous voulez.',
       },
       {
-        title: 'Préférences personnelles',
-        body: 'Changez la langue ou le thème et utilisez votre compte pour conserver vos enregistrements.',
+        title: 'Détails de l’article et versions linguistiques',
+        body: 'Lisez l’article complet et passez d’une version linguistique disponible à l’autre.',
       },
       {
-        title: 'Partager des articles',
-        body: 'Ouvrez des articles et partagez-les facilement depuis votre téléphone.',
+        title: 'Images et médias pris en charge',
+        body: 'Affichez les images des articles et les médias pris en charge dans l’application.',
       },
       {
-        title: 'Mises à jour via GitHub',
-        body: 'Un endroit clair pour télécharger et vérifier les détails officiels à la source officielle.',
+        title: 'Liens externes et partage',
+        body: 'Ouvrez les liens externes et partagez les articles depuis votre téléphone.',
       },
       {
-        title: 'Source et sécurité',
-        body: 'Un fichier original signé par TECH VISION DZ, avec une empreinte SHA-256 publiée pour vérification.',
+        title: 'Notifications push',
+        body: 'Recevez les notifications d’actualité et les alertes urgentes via Firebase Cloud Messaging.',
       },
       {
-        title: 'Identité TECH VISION DZ',
-        body: 'Une interface arabe qui porte l’identité TECH VISION DZ et renvoie aux sources officielles.',
+        title: 'Quatre langues',
+        body: 'Une interface en arabe, anglais, français et russe.',
+      },
+      {
+        title: 'Thèmes clair et sombre',
+        body: 'Choisissez le thème clair, le thème sombre, ou suivez le réglage du système.',
       },
     ],
     infoTitle: 'Informations de l’application',
@@ -511,7 +556,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     categoryValue: 'Technologie',
     downloadTitle: 'Téléchargement',
     downloadLead:
-      'La version complète est disponible directement depuis la page des versions officielles sur GitHub. Le fichier est l’installateur officiel publié par TECH VISION DZ, et l’application n’inclut aucun paquet tiers. GitHub est la source officielle recommandée, et APKPure propose un téléchargement alternatif.',
+      'La dernière version officielle est disponible directement depuis la page des versions officielles sur GitHub. Le fichier est l’installateur officiel publié par TECH VISION DZ, et l’application n’inclut aucun paquet tiers. GitHub est la source officielle recommandée, et APKPure propose un téléchargement alternatif.',
     downloadSpecLabels: {
       version: 'Version',
       versionCode: 'Code de version',
@@ -522,7 +567,20 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     downloadApkPure: 'Téléchargement alternatif — APKPure',
     downloadNote:
       'Remarque : les mises à jour sont manuelles. Téléchargez la nouvelle version depuis la page officielle et installez-la vous-même. L’application n’impose pas de mises à jour, ne télécharge pas de fichiers APK et ne remplace aucune source externe.',
+    apkpureNote:
+      'APKPure peut afficher une version plus ancienne de l’application. Le téléchargement officiel depuis GitHub est la source garantie pour la version {version}.',
     shaTitle: 'Vérifier l’empreinte du fichier (SHA-256)',
+    releaseChangesTitle: 'Nouveautés de la version {version}',
+    releaseChanges: [
+      'Suppression de l’ancienne autorisation d’installation d’APK, devenue inutile.',
+      'Suppression des composants de mise à jour inutilisés qui interrogeaient les installateurs.',
+      'Amélioration de l’intégrité de la version et de la vérification de la signature.',
+      'Ajout de la génération d’un AAB signé en plus de l’APK.',
+      'Ajout d’une vérification indépendante de la conformité du manifeste AAB.',
+      'Meilleure compatibilité avec les futures exigences de distribution Google Play.',
+    ],
+    aabNote:
+      'Le fichier AAB est le bundle Android App Bundle préparé pour une future distribution sur Google Play. Ce n’est pas un fichier d’installation normal pour téléphone. L’application n’est pas encore publiée sur Google Play ; téléchargez l’APK depuis cette page ou depuis la page officielle des versions sur GitHub.',
     shaText:
       'Comparez l’empreinte du fichier après le téléchargement pour confirmer qu’il est intact et n’a pas été modifié :',
     authTitle: 'Authenticité et sécurité',
@@ -550,7 +608,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
       {
         label: 'Politique de confidentialité de l’application',
         href: '/app/privacy',
-        note: 'Détails des données, autorisations et permissions officielles de l’application complète.',
+        note: 'Détails des données, autorisations et permissions officielles de l’application.',
         external: false,
       },
       {
@@ -578,12 +636,12 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
   ru: {
     metaTitle: 'Приложение',
     metaDescription:
-      'Скачайте официальное приложение TECH VISION DZ для Android: читайте статьи о технологиях, ищите по материалам и сохраняйте нужное. Перед установкой проверьте версию, размер файла и отпечаток SHA-256.',
+      'Официальное приложение TECH VISION DZ для Android работает только на чтение: просматривайте опубликованные новости и статьи о технологиях, ищите по материалам и читайте на арабском, английском, французском или русском. Аккаунт и вход не нужны. Перед установкой проверьте версию, размер файла и отпечаток SHA-256.',
     languageLabel: 'Выберите язык',
     badge: 'Официальное приложение — Aurora Glass',
     title: 'TECH VISION DZ для Android',
     subtitle:
-      'Арабский опыт для чтения новостей, аналитики и материалов о технологиях, со спокойным дизайном Aurora Glass и собственной визуальной идентичностью на вашем телефоне.',
+      'Приложение только для чтения опубликованных новостей и статей о технологиях, со спокойным дизайном Aurora Glass и идентичностью TECH VISION DZ на вашем телефоне, без аккаунта и входа.',
     downloadCta: 'Скачать официальный APK ({version})',
     releaseCta: 'Открыть релиз на GitHub',
     downloadsLabel: 'загрузок',
@@ -591,6 +649,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
       'Платформа: Android',
       'Категория: Технологии',
       'Поставщик: TECH VISION DZ',
+      'Только чтение: без аккаунта и входа',
       'Ручные обновления через официальные релизы',
     ],
     auroraTitle: 'Дизайн Aurora Glass',
@@ -619,44 +678,48 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     featuresTitle: 'Возможности приложения',
     features: [
       {
-        title: 'Чтение статей о технологиях',
-        body: 'Следите за последними статьями о технологиях, безопасности, аналитике, телефонах и программах.',
+        title: 'Чтение опубликованных новостей и статей',
+        body: 'Просматривайте опубликованные статьи о технологиях, безопасности, аналитике, телефонах и программах.',
       },
       {
-        title: 'Поиск по материалам',
+        title: 'Категории',
+        body: 'Смотрите материалы по технологическим категориям.',
+      },
+      {
+        title: 'Авторы',
+        body: 'Знакомьтесь с авторами статей и следите за их публикациями.',
+      },
+      {
+        title: 'Теги',
+        body: 'Следите за интересными темами по их тегам.',
+      },
+      {
+        title: 'Поиск',
         body: 'Ищите статьи по заголовку и тексту и быстро находите нужное.',
       },
       {
-        title: 'Категории, избранное и теги',
-        body: 'Смотрите материалы по категориям, сохраняйте статьи и следите за темами по тегам.',
+        title: 'Детали статьи и языковые версии',
+        body: 'Читайте статью полностью и переключайтесь между доступными языковыми версиями.',
       },
       {
-        title: 'Каталог инструментов ИИ',
-        body: 'Упорядоченный каталог инструментов и сайтов ИИ с указанием поддерживаемых языков.',
+        title: 'Изображения и поддерживаемые медиа',
+        body: 'Смотрите изображения статей и поддерживаемые медиа в приложении.',
       },
       {
-        title: 'Сохранение статей на потом',
-        body: 'Сохраняйте новости, аналитику и статьи о технологиях, которые хотите прочитать позже.',
+        title: 'Внешние ссылки и отправка',
+        body: 'Открывайте внешние ссылки и делитесь статьями с телефона.',
       },
       {
-        title: 'Личные настройки',
-        body: 'Меняйте язык или тему и используйте аккаунт, чтобы сохранять избранное.',
+        title: 'Push-уведомления',
+        body: 'Получайте уведомления о новостях и срочные оповещения через Firebase Cloud Messaging.',
       },
       {
-        title: 'Отправка статей',
-        body: 'Открывайте статьи и делитесь ими с телефона.',
+        title: 'Четыре языка',
+        body: 'Интерфейс на арабском, английском, французском и русском.',
       },
       {
-        title: 'Обновления через GitHub',
-        body: 'Понятное место для загрузки и проверки официальных данных у официального источника.',
-      },
-      {
-        title: 'Источник и безопасность',
-        body: 'Оригинальный файл, подписанный TECH VISION DZ, с опубликованным отпечатком SHA-256.',
-      },
-      {
-        title: 'Идентичность TECH VISION DZ',
-        body: 'Арабский интерфейс с идентичностью TECH VISION DZ и ссылками на официальные источники.',
+        title: 'Светлая и тёмная темы',
+        body: 'Выберите светлую тему, тёмную тему или следование системной настройке.',
       },
     ],
     infoTitle: 'Сведения о приложении',
@@ -675,7 +738,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     categoryValue: 'Технологии',
     downloadTitle: 'Загрузка',
     downloadLead:
-      'Полная версия доступна напрямую со страницы официальных релизов на GitHub. Файл — официальный установщик, опубликованный TECH VISION DZ, и приложение не содержит сторонних пакетов. GitHub — рекомендуемый официальный источник, а APKPure даёт альтернативную загрузку.',
+      'Последняя официальная версия доступна напрямую со страницы официальных релизов на GitHub. Файл — официальный установщик, опубликованный TECH VISION DZ, и приложение не содержит сторонних пакетов. GitHub — рекомендуемый официальный источник, а APKPure даёт альтернативную загрузку.',
     downloadSpecLabels: {
       version: 'Версия',
       versionCode: 'Код версии',
@@ -686,7 +749,20 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
     downloadApkPure: 'Альтернативная загрузка — APKPure',
     downloadNote:
       'Примечание: обновления устанавливаются вручную. Скачайте новый релиз с официальной страницы и установите его сами. Приложение не навязывает обновления, не скачивает APK-файлы и не заменяет внешний источник.',
+    apkpureNote:
+      'В APKPure может быть указана более старая версия приложения. Официальная загрузка с GitHub гарантирует версию {version}.',
     shaTitle: 'Проверка отпечатка файла (SHA-256)',
+    releaseChangesTitle: 'Что нового в версии {version}',
+    releaseChanges: [
+      'Удалено устаревшее разрешение на установку APK, которое больше не нужно.',
+      'Удалены неиспользуемые компоненты обновления, запрашивавшие пакеты установщика.',
+      'Улучшена проверка целостности релиза и подписи.',
+      'Добавлена генерация подписанного AAB наряду с APK.',
+      'Добавлена независимая проверка соответствия манифеста AAB требованиям.',
+      'Улучшена совместимость с будущими требованиями распространения через Google Play.',
+    ],
+    aabNote:
+      'Файл AAB — это Android App Bundle, подготовленный для будущего распространения через Google Play. Это не обычный файл для установки на телефон. Приложение пока не опубликовано в Google Play; скачайте APK с этой страницы или с официальной страницы релизов на GitHub.',
     shaText:
       'Сравните отпечаток файла после загрузки, чтобы убедиться, что файл цел и не изменён:',
     authTitle: 'Подлинность и безопасность',
@@ -714,7 +790,7 @@ export const APP_LANDING: Record<LegalLanguage, AppLandingCopy> = {
       {
         label: 'Политика конфиденциальности приложения',
         href: '/app/privacy',
-        note: 'Данные, разрешения и официальные права полного приложения.',
+        note: 'Данные, разрешения и официальные права приложения.',
         external: false,
       },
       {

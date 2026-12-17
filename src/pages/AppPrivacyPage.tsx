@@ -45,8 +45,9 @@ const CONTENTS_LABEL: Record<Language, string> = {
 
 const APP_PRIVACY_PATH = '/app/privacy'
 const CONTACT_EMAIL = 'privacy@techvisiondz.com'
-const LAST_UPDATED_AR = '6 ديسمبر 2026'
-const LAST_UPDATED_EN = 'December 6, 2026'
+const GOOGLE_PRIVACY_URL = 'https://policies.google.com/privacy'
+const LAST_UPDATED_AR = '15 ديسمبر 2026'
+const LAST_UPDATED_EN = 'December 15, 2026'
 
 const SECTIONS = [
   { id: 'scope', ar: 'نطاق السياسة', en: 'Scope' },
@@ -59,6 +60,7 @@ const SECTIONS = [
   { id: 'updates', ar: 'تحديثات التطبيق', en: 'App updates' },
   { id: 'retention', ar: 'الاحتفاظ والحذف', en: 'Retention and deletion' },
   { id: 'choices', ar: 'خياراتك', en: 'Your choices' },
+  { id: 'changes', ar: 'التغييرات على هذه السياسة', en: 'Changes to this policy' },
   { id: 'contact', ar: 'التواصل', en: 'Contact' },
 ]
 
@@ -76,9 +78,11 @@ function AppPolicyAr() {
           لهذا الإصدار.
         </p>
         <p>
-          لا تنطبق هذه السياسة على موقع TECH VISION DZ الإلكتروني، الذي له سياسة
-          خصوصية منفصلة، ولا على أي منتج أو تطبيق آخر. قد تتغير الممارسات في
-          إصدارات لاحقة، وسنحدّث هذه الصفحة عند الحاجة.
+          التطبيق للقراءة فقط: لا يحتوي على حسابات ولا تسجيل دخول، ولا يطلب كلمة
+          مرور ولا ينشئ جلسة مستخدم. لا تنطبق هذه السياسة على موقع TECH VISION DZ
+          الإلكتروني، الذي يحتفظ بحسابات المستخدمين وله سياسة خصوصية منفصلة، ولا
+          على أي منتج أو تطبيق آخر. قد تتغير الممارسات في إصدارات لاحقة، وسنحدّث
+          هذه الصفحة عند الحاجة.
         </p>
       </section>
 
@@ -99,45 +103,39 @@ function AppPolicyAr() {
             تفضيلات الإشعارات: المفتاح الرئيسي، ومفاتيح قنوات الأخبار والإعلانات
             والتنبيهات العاجلة، وما إذا كان التطبيق قد طلب إذن الإشعارات من قبل.
           </li>
-          <li>
-            رمز تسجيل Firebase Cloud Messaging (FCM) الخاص بالجهاز، ويُعرض داخل
-            شاشة الإشعارات في الإعدادات.
-          </li>
-          <li>
-            جلسة Supabase، التي يحفظها SDK الخاص بـ Supabase في SharedPreferences
-            على الجهاز لتبقى مسجّل الدخول بين عمليات تشغيل التطبيق.
-          </li>
         </ul>
         <p>
-          لا يحفظ التطبيق نسخة دائمة من المقالات في قاعدة بيانات محلية، ولا يحتفظ
-          بسجل للصفحات أو المقالات التي فتحتها. كما أن النسخ الاحتياطي ونقل
-          البيانات إلى جهاز جديد معطّلان في التطبيق، فلا تُنقل بيانات التطبيق أو
-          جلسة الدخول عبر النسخ الاحتياطي السحابي أو نقل الجهاز.
+          لا يحفظ التطبيق أي جلسة دخول أو بيانات حساب أو كلمة مرور. وتدير مكتبة
+          Firebase Cloud Messaging رمز تسجيل التثبيت في تخزينها الخاص، ولا يعرضه
+          التطبيق ولا يرسله إلى خوادمنا.
+        </p>
+        <p>
+          لا يحفظ التطبيق نسخة دائمة من المقالات في قاعدة بيانات محلية، ولا
+          يحتفظ بسجل للصفحات أو المقالات التي فتحتها. كما أن النسخ الاحتياطي
+          ونقل البيانات إلى جهاز جديد معطّلان في التطبيق، فلا تُنقل بيانات
+          التطبيق عبر النسخ الاحتياطي السحابي أو نقل الجهاز.
         </p>
       </section>
 
       <section id="our-services">
         <h2>البيانات المرسلة إلى خدمات TECH VISION DZ</h2>
         <p>
-          يمكنك تصفح المقالات والبحث والأقسام والمؤلفين والوسوم ودليل المصادر دون
-          إنشاء حساب. عند التصفح تُرسل طلبات المحتوى إلى مشروع Supabase الخاص بـ
-          TECH VISION DZ، وتشمل الطلب نفسه ومعايير البحث أو التصنيف التي اخترتها.
-          وتتلقى الخوادم بطبيعة الحال بيانات تقنية عن الطلب، مثل عنوان IP ووقت
-          الطلب، وذلك لتقديم الاستجابة.
+          يمكنك تصفح المقالات المنشورة والبحث والأقسام والمؤلفين والوسوم دون
+          إنشاء حساب. تُرسل طلبات القراءة فقط إلى مشروع Supabase الخاص بـ TECH
+          VISION DZ عبر PostgREST، وتشمل الطلب نفسه ومعايير البحث أو التصنيف التي
+          اخترتها. وتتلقى الخوادم بطبيعة الحال بيانات تقنية عن الطلب، مثل عنوان
+          IP ووقت الطلب، وذلك لتقديم الاستجابة.
         </p>
         <p>
-          الحساب اختياري، ويُنشأ بالبريد الإلكتروني وكلمة المرور عبر خدمة المصادقة
-          في Supabase. عند إنشاء حساب أو تسجيل الدخول، يعالج Supabase معرّف
-          الحساب والبريد الإلكتروني وبيانات الجلسة اللازمة للمصادقة. وإذا توفّر
-          ملف شخصي، قد يعرض التطبيق الاسم المعروض والصورة الرمزية وتاريخ إنشاء
-          الحساب. تُدار كلمة المرور بواسطة Supabase Auth، ولا يحتفظ التطبيق بها،
-          ويمكنك طلب إعادة تعيينها عبر البريد الإلكتروني.
+          تُحمَّل صور المقالات والوسائط المدعومة من مساحة التخزين العامة للمشروع
+          (Supabase Storage) عبر روابط HTTPS.
         </p>
         <p>
-          عند حفظ مقال، يُخزَّن معرّف المستخدم ومعرّف المقال في جدول{' '}
-          <code dir="ltr">saved_articles</code> في قاعدة بياناتنا لمزامنة المقالات
-          المحفوظة مع حسابك. لا تُحفظ المقالات نفسها في حسابك؛ بل تُحفظ الإشارة
-          إلى المقال.
+          يستخدم التطبيق المفتاح العام القابل للنشر (anon) فقط، ولا يضمّن مفتاح
+          الخدمة السرّي، ولا ينشئ جلسة مصادقة، ولا ينفّذ أي عملية كتابة خاصة
+          بالمستخدم في قاعدة البيانات. لا توجد في التطبيق حسابات ولا ملفات
+          شخصية ولا صور رمزية ولا طلبات حذف حساب، ولا حفظ للمقالات أو إشارات
+          مرجعية، ولا تعليقات أو إعجابات أو تصويت أو أي تفاعل اجتماعي آخر.
         </p>
         <p>
           لا نبيع بياناتك الشخصية، ولا نستخدمها للإعلانات، ولا نستخدمها لبناء
@@ -149,17 +147,18 @@ function AppPolicyAr() {
         <h2>الجهات الخارجية</h2>
         <p>
           يستخدم التطبيق خدمة واحدة من طرف ثالث لتوصيل الإشعارات: Firebase Cloud
-          Messaging من Google. وعند السماح بالإشعارات، تنشئ مكتبة Firebase معرّف
-          تسجيل للجهاز لدى Google لتوصيل الإشعار، ويُحفظ هذا المعرّف محليًا على
-          جهازك. لا نحتفظ بهذا المعرّف في قاعدة بياناتنا ولا نربطه بحسابك،
-          وتُعالج Google بيانات توصيل الإشعار وفق سياساتها الخاصة.
+          Messaging من Google. عند السماح بالإشعارات، يحصل التطبيق على رمز تسجيل
+          خاص بهذا التثبيت، ويشترك في موضوع FCM العام <code dir="ltr">news</code>{' '}
+          لتصل رسالة واحدة إلى كل المشتركين. يُحفظ الرمز على جهازك ولا يُرسل إلى
+          أي خادم تابع لـ TECH VISION DZ، وتتلقى Firebase وGoogle الرمز وبيانات
+          التوصيل كجزء من خدمة المراسلة، وتعالجهما وفق سياساتهما الخاصة.
         </p>
         <p>
           تُحمَّل صور المقالات عبر مكتبة Coil من روابط HTTPS تابعة لتخزين المشروع،
           وتُفتح روابط الفيديو وتنزيل البرامج في المتصفح أو التطبيق المناسب خارج
-          التطبيق. كما يفتح التطبيق صفحات المصادر التقنية وروابط المقالات المنشورة
-          على <code dir="ltr">techvisiondz.com/article/</code>؛ وتُفتح روابط
-          المقالات داخله دون الاحتفاظ بسجل لما فتحته.
+          التطبيق. كما يفتح التطبيق الروابط الخارجية والمقالات المنشورة على{' '}
+          <code dir="ltr">techvisiondz.com/article/</code>؛ وتُفتح روابط المقالات
+          داخله دون الاحتفاظ بسجل لما فتحته.
         </p>
         <p>
           عند فتح رابط خارج التطبيق، يتلقى الموقع أو التطبيق المستقبل بيانات تقنية
@@ -189,17 +188,24 @@ function AppPolicyAr() {
             أي وقت.
           </li>
           <li>
-            <code dir="ltr">android.permission.REQUEST_INSTALL_PACKAGES</code>:
-            يُعلن التطبيق هذا الإذن كجزء من عقد التحقق من سلامة الإصدار الموقّع
-            الذي يفرضه بناء الإصدار الرسمي. لا يستخدمه التطبيق لتنزيل ملفات APK
-            أو تثبيت تحديثات، ولا يتضمن أي أداة تحديث داخلية أو تثبيت صامت؛ فأنت
-            من ينزّل التحديث ويثبّته من صفحة الإصدارات الرسمية.
+            <code dir="ltr">android.permission.ACCESS_NETWORK_STATE</code>:
+            يسمح للتطبيق بمعرفة حالة الاتصال بالشبكة عند الحاجة، مثل التحقق من
+            توفر الاتصال قبل تحميل المحتوى أو استلام الإشعارات.
+          </li>
+          <li>
+            <code dir="ltr">android.permission.WAKE_LOCK</code>: يسمح للتطبيق
+            بالحفاظ على تشغيل الجهاز لفترة قصيرة أثناء العمليات الخلفية، مثل
+            معالجة إشعار وارد أو إكمال تنزيل.
           </li>
         </ul>
         <p>
-          يعلن التطبيق أيضًا عن إمكانية رؤية معالج تثبيت الحزم في النظام{' '}
-          (<code dir="ltr">&lt;queries&gt;</code>) ليتمكن من فتح حزمة APK محمّلة
-          بواسطة المستخدم عبر المثبّت الرسمي، وذلك ليس إذنًا للوصول إلى بيانات.
+          تتطلب مكتبة Firebase Cloud Messaging هذين الإذنين الأخيرين لعمل
+          الإشعارات. لا يجمع أيٌّ منهما معلومات شخصية ولا يرسلها بشكل مستقل.
+        </p>
+        <p>
+          لا يعلن التطبيق عن إذن تثبيت الحزم، ولا يتضمن أداة تثبيت APK داخلية أو
+          نظام تحديث تلقائي. تحصل على تحديثات APK الرسمية من المصادر الرسمية
+          وتثبّتها بنفسك عبر Android.
         </p>
         <p>
           لا يعلن التطبيق عن أذونات الموقع الجغرافي أو الكاميرا أو الميكروفون أو
@@ -210,14 +216,27 @@ function AppPolicyAr() {
       <section id="notifications">
         <h2>الإشعارات</h2>
         <p>
-          إذا سمحت بالإشعارات، ينشئ التطبيق ثلاث قنوات داخل نظام Android: الأخبار
-          والمقالات، وإعلانات التطبيق والتحديثات، والتنبيهات التقنية العاجلة. ويمكنك
-          تعطيل المفتاح الرئيسي أو أي قناة من شاشة الإشعارات داخل التطبيق أو من
-          إعدادات Android، ويستمر التطبيق في العمل دونها.
+          الإشعارات اختيارية. عند أول تشغيل تسجّل مكتبة Firebase التثبيت لدى Google
+          وتحصل على رمز تسجيل خاص بالجهاز، ويشترك التطبيق في موضوع FCM العام{' '}
+          <code dir="ltr">news</code>. لا يُرسل الرمز إلى أي خادم تابع لـ TECH
+          VISION DZ، بل تتلقاه Firebase وGoogle لتوصيل الرسائل. تتم معالجة هذه
+          البيانات لدى Google وفق سياسة الخصوصية الخاصة بها:{' '}
+          <a href={GOOGLE_PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+            policies.google.com/privacy
+          </a>
+          .
+        </p>
+        <p>
+          على Android 13 وما بعده يطلب التطبيق إذن الإشعارات مرة واحدة، ويعمل
+          بكامل وظائفه إذا رفضته. ينشئ التطبيق ثلاث قنوات محلية في نظام Android:
+          الأخبار والمقالات، وإعلانات التطبيق والتحديثات، والتنبيهات التقنية
+          العاجلة. ويمكنك تعطيل المفتاح الرئيسي أو أي قناة من شاشة الإشعارات داخل
+          التطبيق أو من إعدادات Android، ويستمر التطبيق في العمل دونها.
         </p>
         <p>
           لا يتضمن الإشعار بيانات عن سلوكك داخل التطبيق، ويُعرض عنوان الإشعار
-          ونصه فقط، ويفتح عند النقر عليه المقال أو الشاشة المرتبطة به.
+          ونصه فقط، ويفتح عند النقر عليه المقال أو الشاشة المرتبطة به، ولا يحتفظ
+          التطبيق بمحتوى الإشعارات.
         </p>
       </section>
 
@@ -226,15 +245,14 @@ function AppPolicyAr() {
         <p>
           تستخدم جميع اتصالات الشبكة HTTPS فقط، ويمنع التطبيق الاتصالات النصية غير
           المشفرة. ويتصل التطبيق مباشرة بمشروع Supabase الخاص بـ TECH VISION DZ
-          (المصادقة وقاعدة البيانات والتخزين)، ولا يحمل إلا المفتاح العام القابل
-          للنشر (anon / publishable)، ولا يُضمَّن مفتاح الخدمة السرّي في التطبيق.
-          تُدار كلمات المرور بواسطة Supabase Auth ولا يحتفظ بها التطبيق، وتُحفظ
-          جلسة الدخول في تخزين خاص بالتطبيق ومستبعد من النسخ الاحتياطي.
+          لقراءة المحتوى العام، ولا يحمل إلا المفتاح العام القابل للنشر (anon /
+          publishable)، ولا يُضمَّن مفتاح الخدمة السرّي في التطبيق. لا ينشئ
+          التطبيق جلسة دخول ولا يكتب أي بيانات في قاعدة البيانات.
         </p>
         <p>
           نتخذ إجراءات معقولة لحماية البيانات، لكن لا يمكن لأي نظام أن يضمن أمانًا
-          مطلقًا. احتفظ بكلمة مرور قوية ولا تشاركها، ولا تثبّت نسخًا معدّلة من
-          التطبيق.
+          مطلقًا. لا تثبّت نسخًا معدّلة من التطبيق، وتحقق من بصمة SHA-256 المنشورة
+          قبل التثبيت.
         </p>
       </section>
 
@@ -258,36 +276,31 @@ function AppPolicyAr() {
         <p>
           تبقى البيانات المحلية على جهازك حتى تمسح بيانات التطبيق أو تزيله. قد يحذف
           نظام Android الملفات المؤقتة أو ذاكرة التخزين المؤقت في أي وقت. وبما أن
-          النسخ الاحتياطي معطّل، لا يحتفظ Android بنسخة احتياطية من بيانات التطبيق
-          أو جلسة الدخول.
+          النسخ الاحتياطي معطّل، لا يحتفظ Android بنسخة احتياطية من بيانات التطبيق.
         </p>
         <p>
-          تبقى بيانات حسابك، مثل البريد الإلكتروني والملف الشخصي والمقالات
-          المحفوظة، في قاعدة بياناتنا إلى أن تطلب حذفها. لا تتضمن نسخة التطبيق
-          الحالية زرًا لحذف الحساب داخل التطبيق. لحذف حسابك والبيانات المرتبطة به،
-          أرسل طلبًا من عنوان البريد الإلكتروني المسجّل إلى{' '}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>، وقد نطلب تأكيدًا
-          للتحقق من ملكية الحساب. ويمكنك أيضًا تسجيل الخروج وإزالة المقالات
-          المحفوظة من داخل التطبيق.
+          لا ينشئ التطبيق حسابًا ولا يخزّن بيانات شخصية على خوادمنا، لذلك لا توجد
+          في التطبيق بيانات حساب يمكن حذفها. حساب موقع TECH VISION DZ منفصل عن
+          التطبيق، ويمكن إدارته أو حذفه من الموقع وفق سياسة خصوصية الموقع. لمسح كل
+          البيانات المحلية، امسح بيانات التطبيق أو أزله.
         </p>
       </section>
 
       <section id="choices">
         <h2>خياراتك</h2>
         <ul>
-          <li>استخدم التطبيق دون حساب إذا كنت لا تحتاج إلى حفظ المقالات.</li>
-          <li>سجّل الخروج من حسابك في أي وقت من شاشة الحساب.</li>
-          <li>أزل المقالات المحفوظة التي لم تعد تريد الاحتفاظ بها.</li>
-          <li>
-            امسح بيانات التطبيق أو أزله لحذف البيانات المحلية وجلسة الدخول من
-            جهازك.
-          </li>
+          <li>استخدم التطبيق مباشرة، فهو لا يحتاج إلى حساب ولا تسجيل دخول.</li>
           <li>عطّل الإشعارات أو أي قناة منها من إعدادات التطبيق أو Android.</li>
+          <li>غيّر اللغة أو السمة من إعدادات التطبيق في أي وقت.</li>
+          <li>امسح بيانات التطبيق أو أزله لحذف البيانات المحلية من جهازك.</li>
           <li>
             تجنّب فتح الروابط الخارجية إذا لم ترغب في مشاركة بيانات الطلب معها.
           </li>
           <li>
-            لحذف حسابك أو لأسئلة الخصوصية، تواصل معنا على{' '}
+            راجع سياسة خصوصية Google لمعرفة كيف تعالج Firebase بيانات الإشعارات.
+          </li>
+          <li>
+            لأسئلة الخصوصية، تواصل معنا على{' '}
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
           </li>
         </ul>
@@ -304,10 +317,9 @@ function AppPolicyAr() {
       <section id="contact">
         <h2>تواصل معنا</h2>
         <p>
-          لأسئلة الخصوصية أو طلبات حذف الحساب:{' '}
+          لأسئلة الخصوصية أو الاستفسارات حول هذه السياسة:{' '}
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. للاطلاع على
-          التفاصيل الرسمية للإصدار الحالي، راجع{' '}
-          <a href="/app">صفحة التطبيق</a>.
+          التفاصيل الرسمية للإصدار الحالي، راجع <a href="/app">صفحة التطبيق</a>.
         </p>
       </section>
     </>
@@ -328,9 +340,11 @@ function AppPolicyEn() {
           this release.
         </p>
         <p>
-          It does not apply to the TECH VISION DZ website, which has its own
-          privacy policy, or to any other product or app. Practices may change
-          in later releases, and we will update this page when needed.
+          The app is read-only: it has no accounts and no sign-in, never asks for
+          a password, and creates no user session. This policy does not apply to
+          the TECH VISION DZ website, which keeps user accounts and has its own
+          privacy policy, or to any other product or app. Practices may change in
+          later releases, and we will update this page when needed.
         </p>
       </section>
 
@@ -352,49 +366,42 @@ function AppPolicyEn() {
             news, announcements, and breaking-alert channels, and whether the app
             has already asked for the notification permission.
           </li>
-          <li>
-            The device's Firebase Cloud Messaging (FCM) registration token, which
-            is shown on the notifications settings screen.
-          </li>
-          <li>
-            Your Supabase session, which the Supabase SDK stores in
-            SharedPreferences on the device so you stay signed in between app
-            launches.
-          </li>
         </ul>
+        <p>
+          The app stores no sign-in session, account data, or password. The
+          Firebase Cloud Messaging library manages the installation registration
+          token in its own storage; the app does not display it and does not send
+          it to our servers.
+        </p>
         <p>
           The app does not keep a permanent copy of articles in a local database
           and keeps no history of the pages or articles you opened. Android backup
-          and device transfer are also disabled for the app, so app data and the
-          sign-in session are not copied through cloud backup or device transfer.
+          and device transfer are also disabled for the app, so app data is not
+          copied through cloud backup or device transfer.
         </p>
       </section>
 
       <section id="our-services">
         <h2>Data Sent to TECH VISION DZ Services</h2>
         <p>
-          You can browse articles, search, and view categories, authors, tags, and
-          the sources directory without an account. Browsing sends content
-          requests to the TECH VISION DZ Supabase project, including the request
+          You can browse published articles, search, and view categories, authors,
+          and tags without an account. Read-only content requests go to the TECH
+          VISION DZ Supabase project through PostgREST, including the request
           itself and the search or filter criteria you chose. Servers necessarily
           receive technical request data, such as your IP address and request
           time, in order to return a response.
         </p>
         <p>
-          An account is optional and is created with an email address and password
-          through Supabase authentication. When you create an account or sign in,
-          Supabase processes your account identifier, email address, and the
-          session data needed for authentication. When a profile is available, the
-          app may display the display name, avatar, and account creation date. Your
-          password is managed by Supabase Auth and is not stored by the app, and
-          you can request a password reset by email.
+          Article images and supported media are loaded from the project's public
+          storage (Supabase Storage) over HTTPS URLs.
         </p>
         <p>
-          When you save an article, your user identifier and the article
-          identifier are stored in the <code dir="ltr">saved_articles</code>{' '}
-          table in our database so your saved articles stay in sync with your
-          account. The article itself is not stored in your account; only the
-          reference to it is saved.
+          The app uses only the public publishable (anon) key, never includes the
+          secret service-role key, creates no authentication session, and performs
+          no user-specific write operation in the database. The app has no
+          accounts, profiles, avatars, or account deletion requests, no saved
+          articles or bookmarks, and no comments, likes, polls, voting, or other
+          social interaction.
         </p>
         <p>
           We do not sell your personal data, use it for advertising, or use it to
@@ -406,17 +413,19 @@ function AppPolicyEn() {
         <h2>Third Parties</h2>
         <p>
           The app uses one third-party service to deliver notifications: Firebase
-          Cloud Messaging from Google. If you allow notifications, the Firebase
-          SDK creates a device registration identifier with Google to deliver
-          them, and that identifier is stored locally on your device. We do not
-          keep it in our database or link it to your account, and Google processes
-          notification delivery data under its own policies.
+          Cloud Messaging from Google. If you allow notifications, the app
+          obtains a registration token for this installation and subscribes to
+          the public FCM topic <code dir="ltr">news</code>, so that one message
+          reaches every subscriber. The token stays on your device and is not sent
+          to any TECH VISION DZ server. Firebase and Google receive the token and
+          delivery data as part of the messaging service and process them under
+          their own policies.
         </p>
         <p>
           Article images are loaded through the Coil library from HTTPS URLs on
           our project storage. Video links and software downloads open in your
-          browser or a suitable app outside the app. The app also opens technology
-          source websites and article links published on{' '}
+          browser or a suitable app outside the app. The app also opens external
+          links and articles published on{' '}
           <code dir="ltr">techvisiondz.com/article/</code>; article links open
           inside the app, which keeps no history of the pages you opened.
         </p>
@@ -451,19 +460,27 @@ function AppPolicyEn() {
             you can revoke it in Android settings at any time.
           </li>
           <li>
-            <code dir="ltr">android.permission.REQUEST_INSTALL_PACKAGES</code>:
-            declared as part of the signed-release integrity contract enforced by
-            the official release build. The app does not use it to download APK
-            files or install updates, and it contains no in-app updater or silent
-            installation; you download and install updates yourself from the
-            official releases page.
+            <code dir="ltr">android.permission.ACCESS_NETWORK_STATE</code>:
+            lets the app know the network connection state when needed, such as
+            checking connectivity before loading content or receiving
+            notifications.
+          </li>
+          <li>
+            <code dir="ltr">android.permission.WAKE_LOCK</code>: lets the app
+            keep the device awake briefly during background work, such as
+            handling an incoming notification or finishing a download.
           </li>
         </ul>
         <p>
-          The app also declares package-visibility for the system package
-          installer (<code dir="ltr">&lt;queries&gt;</code>) so it can hand a
-          user-downloaded APK to the official installer; that is not a permission
-          to access data.
+          The Firebase Cloud Messaging library requires these last two
+          permissions for notifications to work. Neither permission collects or
+          transmits personal information on its own.
+        </p>
+        <p>
+          The app does not declare the package-install permission and contains no
+          in-app APK installer or automatic APK update mechanism. You obtain the
+          official APK updates from the official release sources and install them
+          yourself through Android.
         </p>
         <p>
           The app does not declare permissions for location, camera, microphone,
@@ -475,16 +492,29 @@ function AppPolicyEn() {
       <section id="notifications">
         <h2>Notifications</h2>
         <p>
-          If you allow notifications, the app creates three Android channels: news
-          and articles, app announcements and updates, and breaking technology
-          alerts. You can turn off the master switch or any channel from the
-          in-app notifications screen or Android settings, and the app keeps
-          working without them.
+          Notifications are optional. On first run, the Firebase library registers
+          this installation with Google and receives a device-specific
+          registration token, and the app subscribes to the public FCM topic{' '}
+          <code dir="ltr">news</code>. The token is not sent to any TECH VISION DZ
+          server; Firebase and Google receive it to route messages. Google
+          processes this data under its own privacy policy:{' '}
+          <a href={GOOGLE_PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+            policies.google.com/privacy
+          </a>
+          .
+        </p>
+        <p>
+          On Android 13 and later, the app asks once for the notification
+          permission, and it works fully if you refuse it. The app creates three
+          local Android channels: news and articles, app announcements and
+          updates, and breaking technology alerts. You can turn off the master
+          switch or any channel from the in-app notifications screen or Android
+          settings, and the app keeps working without them.
         </p>
         <p>
           Notifications contain no information about your behaviour inside the
           app; they show a title and body only, and tapping one opens the related
-          article or screen.
+          article or screen. The app does not store notification content.
         </p>
       </section>
 
@@ -492,17 +522,15 @@ function AppPolicyEn() {
         <h2>Security and Technical Safeguards</h2>
         <p>
           All network communications use HTTPS only, and the app blocks
-          unencrypted cleartext connections. The app communicates directly with
-          the TECH VISION DZ Supabase project (authentication, database, and
-          storage), carries only the publishable (anon) key, and never includes
-          the secret service-role key. Passwords are managed by Supabase Auth and
-          are not stored by the app, and the sign-in session is kept in
-          app-private storage that is excluded from backup.
+          unencrypted cleartext connections. The app reads public content
+          directly from the TECH VISION DZ Supabase project, carries only the
+          publishable (anon) key, and never includes the secret service-role key.
+          It creates no sign-in session and writes no data to the database.
         </p>
         <p>
           We take reasonable measures to protect data, but no system can guarantee
-          absolute security. Use a strong password, do not share it, and do not
-          install modified builds of the app.
+          absolute security. Do not install modified builds of the app, and check
+          the published SHA-256 fingerprint before you install.
         </p>
       </section>
 
@@ -529,39 +557,36 @@ function AppPolicyEn() {
           Local data remains on your device until you clear the app's data or
           uninstall it. Android may delete temporary files or the app cache at any
           time. Because backup is disabled, Android does not keep a backup of app
-          data or the sign-in session.
+          data.
         </p>
         <p>
-          Your account data, such as your email address, profile, and saved
-          articles, remains in our database until you request deletion. The
-          current app release does not include an in-app account deletion control.
-          To delete your account and its associated data, send a request from the
-          registered email address to{' '}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>, and we may ask
-          for confirmation to verify account ownership. You can also sign out and
-          remove saved articles from inside the app.
+          The app creates no account and stores no personal data on our servers,
+          so there is no app account data to delete. A TECH VISION DZ website
+          account is separate from the app and can be managed or deleted on the
+          website under the website privacy policy. To erase all local data, clear
+          the app's data or uninstall the app.
         </p>
       </section>
 
       <section id="choices">
         <h2>Your Choices</h2>
         <ul>
-          <li>Use the app without an account if you do not need saved articles.</li>
-          <li>Sign out of your account at any time from the account screen.</li>
-          <li>Remove saved articles that you no longer want to keep.</li>
-          <li>
-            Clear the app's data or uninstall it to delete local data and the
-            sign-in session from your device.
-          </li>
+          <li>Use the app directly; it needs no account and no sign-in.</li>
           <li>
             Turn notifications or any channel off in the app or Android settings.
           </li>
+          <li>Change the language or theme in the app settings at any time.</li>
+          <li>Clear the app's data or uninstall it to delete local data.</li>
           <li>
             Avoid opening external links if you do not want to share request data
             with those providers.
           </li>
           <li>
-            To delete your account or ask a privacy question, contact us at{' '}
+            Read Google's privacy policy to see how Firebase processes
+            notification data.
+          </li>
+          <li>
+            For privacy questions, contact us at{' '}
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
           </li>
         </ul>
@@ -579,7 +604,7 @@ function AppPolicyEn() {
       <section id="contact">
         <h2>Contact Us</h2>
         <p>
-          For privacy questions or account deletion requests:{' '}
+          For privacy questions or questions about this policy:{' '}
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. For the official
           details of the current release, see the <a href="/app">app page</a>.
         </p>
@@ -613,7 +638,7 @@ export function AppPrivacyPage() {
 
   usePageMeta({
     title: META_TITLE[language],
-    description: `TECH VISION DZ Android app privacy policy (${appRelease.version}, version code ${appRelease.versionCode}): local data, Supabase authentication, permissions, notifications, manual updates, and data deletion.`,
+    description: `TECH VISION DZ Android app privacy policy (${appRelease.version}, version code ${appRelease.versionCode}): read-only browsing, public Supabase reads, local settings, permissions, Firebase notifications, and app updates.`,
     canonicalPath: APP_PRIVACY_PATH,
     ogType: 'website',
     twitterCard: 'summary',

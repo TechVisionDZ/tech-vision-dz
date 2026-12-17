@@ -3004,6 +3004,60 @@ a.article__tag:hover {
   font-weight: 700;
 }
 
+/* App landing and app privacy: keep long labels and identifiers inside their
+   card on narrow screens without changing the desktop layout. */
+.app-page .app-download__actions {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.app-page .app-download__actions > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+
+.app-policy,
+.app-policy__body,
+.app-policy__body section,
+.app-policy__toc {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.app-policy__body p,
+.app-policy__body li,
+.app-policy__body h2,
+.app-policy__body a,
+.app-policy h1 {
+  overflow-wrap: anywhere;
+}
+
+.app-hero__meta bdi {
+  unicode-bidi: isolate;
+}
+
+@media (max-width: 40rem) {
+  .app-page .app-download__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .app-page .app-download__actions > * {
+    inline-size: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .app-policy {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .app-policy h1 {
+    font-size: clamp(1.4rem, 6vw, 1.6rem);
+  }
+}
+
 /* ==== Newsletter unsubscribe page ÔÇö Dynamic Wave ==== */
 .unsubscribe {
   max-inline-size: 30rem;
@@ -3716,6 +3770,15 @@ a.article__tag:hover {
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     0 22px 44px -26px var(--crystal-shadow),
     0 0 0 1px var(--glass-border);
+}
+
+/* TECH VISION DZ app page only (NOOR hero has no --aurora modifier): larger,
+   centered logo. Asset itself is unchanged (512x512); aspect-ratio stays 1. */
+.app-hero--aurora .app-hero__icon {
+  inline-size: clamp(7rem, 26vw, 10rem);
+  align-self: center;
+  border-radius: clamp(1.5rem, 5vw, 2.2rem);
+  margin-block-end: var(--space-2);
 }
 
 
