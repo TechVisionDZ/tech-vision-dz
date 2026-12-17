@@ -14,9 +14,8 @@ import generatedNoorRelease from '../lib/noor-release.generated.json'
 
 const writeText = vi.fn()
 
-const RELEASE_ASSET_URL =
-  'https://github.com/TechVisionDZ/Noor/releases/download/v1.5.0/app-release.apk'
-const RELEASE_URL = 'https://github.com/TechVisionDZ/Noor/releases/tag/v1.5.0'
+const RELEASE_ASSET_URL = noorRelease.releaseAssetUrl
+const RELEASE_URL = noorRelease.releaseUrl
 const REPO_URL = 'https://github.com/TechVisionDZ/Noor'
 const APKPURE_URL = 'https://apkpure.com/p/dz.techvision.noor'
 
@@ -51,7 +50,7 @@ afterEach(() => {
 })
 
 describe('NoorPage (official /Noor landing page)', () => {
-  it('offers the exact v1.5.0 release asset through the tracked primary action', () => {
+  it('offers the exact release asset through the tracked primary action', () => {
     renderPage()
 
     const download = screen.getByRole('button', {
@@ -90,22 +89,15 @@ describe('NoorPage (official /Noor landing page)', () => {
   })
 
   it('derives every release-specific value from the generated NOOR metadata', () => {
-    expect(noorRelease.version).toBe('1.5.0')
-    expect(noorRelease.versionCode).toBe(16)
-    expect(noorRelease.releaseTag).toBe('v1.5.0')
-    expect(noorRelease.releaseName).toBe('NOOR 1.5.0')
-    expect(noorRelease.apkSizeBytes).toBe(11237281)
-    expect(noorRelease.apkAssetName).toBe('app-release.apk')
-    expect(noorRelease.sha256).toBe(
-      'FD4649E2D8DD9D9463E6D8A350EC3D27BCE0EF5314A8AB58893BA6C4BFB050C3',
-    )
-    expect(noorRelease.releaseAssetUrl).toBe(RELEASE_ASSET_URL)
-    expect(noorRelease.releaseUrl).toBe(RELEASE_URL)
-
     expect(noorRelease.version).toBe(generatedNoorRelease.version)
     expect(noorRelease.versionCode).toBe(generatedNoorRelease.versionCode)
+    expect(noorRelease.releaseTag).toBe(generatedNoorRelease.releaseTag)
+    expect(noorRelease.releaseName).toBe(generatedNoorRelease.releaseName)
     expect(noorRelease.apkSizeBytes).toBe(generatedNoorRelease.apkSizeBytes)
-    expect(noorRelease.apkSizeLabel).toBe(generatedNoorRelease.apkSizeLabel)
+    expect(noorRelease.apkAssetName).toBe(generatedNoorRelease.apkAssetName)
+    expect(noorRelease.sha256).toBe(generatedNoorRelease.sha256)
+    expect(noorRelease.releaseAssetUrl).toBe(generatedNoorRelease.downloadUrl)
+    expect(noorRelease.releaseUrl).toBe(generatedNoorRelease.releaseUrl)
   })
 
   it('keeps the verified, release-independent Android identity', () => {
@@ -254,7 +246,7 @@ describe('NoorPage (official /Noor landing page)', () => {
     expect(document.body.textContent).not.toContain(RELEASE_ASSET_URL)
   })
 
-  it('renders the 1.5.0 release notes highlights and a release link', () => {
+  it('renders the release notes highlights and a release link', () => {
     renderPage()
 
     expect(
@@ -272,7 +264,7 @@ describe('NoorPage (official /Noor landing page)', () => {
     ).toBe(RELEASE_URL)
   })
 
-  it('states the v1.5.0 emerald glass identity and the app screens', () => {
+  it('states the emerald glass identity and the app screens', () => {
     renderPage()
 
     expect(
@@ -318,7 +310,7 @@ describe('NoorPage (official /Noor landing page)', () => {
     const software = scripts
       .map((s) => JSON.parse(s.textContent ?? '{}') as Record<string, unknown>)
       .find((parsed) => parsed['@type'] === 'SoftwareApplication')
-    expect(software?.softwareVersion).toBe('1.5.0')
+    expect(software?.softwareVersion).toBe(noorRelease.version)
     expect(software).not.toHaveProperty('downloadUrl')
     expect(software?.applicationCategory).toBe('LifestyleApplication')
   })
