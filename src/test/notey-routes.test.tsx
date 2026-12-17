@@ -53,22 +53,22 @@ afterEach(() => {
 })
 
 describe('Notey release metadata', () => {
-  it('uses the verified 2.0.0 GitHub release identity', () => {
+  it('uses the verified 2.1.1 GitHub release identity', () => {
     expect(NOTEY_HOME_PATH).toBe('/Notey')
     expect(NOTEY_PRIVACY_PATH).toBe('/Notey/Privacy')
-    expect(noteyRelease.version).toBe('2.0.0')
-    expect(noteyRelease.versionCode).toBe(8)
+    expect(noteyRelease.version).toBe('2.1.1')
+    expect(noteyRelease.versionCode).toBe(9)
     expect(noteyRelease.packageName).toBe('com.techvisiondz.notey')
     expect(noteyRelease.minSdk).toBe(36)
-    expect(noteyRelease.apkAssetName).toBe('Notey-v2.0.0-release.apk')
+    expect(noteyRelease.apkAssetName).toBe('Notey-v2.1.1-release.apk')
     expect(noteyRelease.releaseAssetUrl).toBe(
-      'https://github.com/TechVisionDZ/notey/releases/download/v2.0.0/Notey-v2.0.0-release.apk',
+      'https://github.com/TechVisionDZ/notey/releases/download/v2.1.1/Notey-v2.1.1-release.apk',
     )
     expect(noteyRelease.releaseUrl).toBe(
-      'https://github.com/TechVisionDZ/notey/releases/tag/v2.0.0',
+      'https://github.com/TechVisionDZ/notey/releases/tag/v2.1.1',
     )
     expect(noteyRelease.sha256).toBe(
-      'C971521093DEA1B6F309BC6CC9482224DEE8E02606CA3B0BE13D526A9EF40F14',
+      '06F49C685615FD1236FAF9501F32A200B742322513B4FDD3410D28E23C349140',
     )
   })
 })
@@ -89,7 +89,7 @@ describe('App exact Notey routing', () => {
     ).toMatch(/\/Notey$/)
 
     const downloads = screen.getAllByRole('link', {
-      name: 'تحميل Notey 2.0.0 (APK)',
+      name: 'تحميل Notey 2.1.1 (APK)',
     })
     expect(downloads.length).toBeGreaterThanOrEqual(2)
     for (const download of downloads) {
@@ -110,7 +110,7 @@ describe('App exact Notey routing', () => {
     renderAt('/Notey')
 
     const download = (
-      await screen.findAllByRole('link', { name: 'تحميل Notey 2.0.0 (APK)' })
+      await screen.findAllByRole('link', { name: 'تحميل Notey 2.1.1 (APK)' })
     )[0]
     expect(download).toHaveAttribute('href', noteyRelease.releaseAssetUrl)
     expect(download.getAttribute('href')).not.toContain('/go/release/')
@@ -165,7 +165,7 @@ describe('Notey privacy policy', () => {
     )
 
     expect(document.querySelectorAll('div.notey-policy__body > section')).toHaveLength(11)
-    expect(screen.getByText(/10 ديسمبر 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/16 ديسمبر 2026/)).toBeInTheDocument()
     expect(screen.getByText('notey_database')).toBeInTheDocument()
     expect(screen.getByText(/allowBackup/)).toBeInTheDocument()
     expect(screen.getByText(/POST_NOTIFICATIONS/)).toBeInTheDocument()

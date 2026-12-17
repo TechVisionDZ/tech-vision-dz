@@ -18,5 +18,5 @@ export const noteyReleaseConfig: NoteyReleaseConfig = {
   minSdk: 36,
   repoOwner: 'TechVisionDZ',
   repo: 'notey',
-  apkAssetName: 'Notey-v2.0.0-release.apk',
+  apkAssetName: 'Notey-v2.1.1-release.apk',
 }

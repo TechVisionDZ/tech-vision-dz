@@ -1,5 +1,5 @@
 // Localized Notey privacy policy. Every statement mirrors the verified Notey
-// 2.0.0 Android implementation: no INTERNET permission, a local Room database,
+// 2.1.1 Android implementation: no INTERNET permission, a local Room database,
 // private attachments, SharedPreferences, disabled Android backup and in-app
 // ZIP export/restore.
 
@@ -26,7 +26,7 @@ export interface NoteyPrivacyContent {
 const ar: NoteyPrivacyContent = {
   metaTitle: 'سياسة خصوصية Notey',
   metaDescription:
-    'سياسة خصوصية تطبيق Notey لأندرويد 2.0.0: البيانات المحفوظة محليًا، والأذونات، والنسخ الاحتياطي والاستعادة، والجهات الخارجية، وحذف البيانات.',
+    'سياسة خصوصية تطبيق Notey لأندرويد 2.1.1: البيانات المحفوظة محليًا، والأذونات، والنسخ الاحتياطي والاستعادة، والجهات الخارجية، وحذف البيانات.',
   title: 'سياسة خصوصية Notey',
   versionTemplate:
     'تنطبق على تطبيق Notey لأندرويد، الإصدار {version} (رقم النسخة {versionCode})، الحد الأدنى {minAndroid} / API {minSdk}. تاريخ النفاذ: {date}.',
@@ -37,7 +37,7 @@ const ar: NoteyPrivacyContent = {
       id: 'introduction',
       title: 'المقدمة',
       paragraphs: [
-        'تنطبق هذه السياسة على تطبيق Notey لأندرويد فقط، باسم الحزمة `com.techvisiondz.notey`، الإصدار 2.0.0. المطوّر الرسمي هو TECH VISION DZ، وقد أُعدّت هذه السياسة بالاعتماد على الشيفرة المصدرية وملف AndroidManifest لهذا الإصدار.',
+        'تنطبق هذه السياسة على تطبيق Notey لأندرويد فقط، باسم الحزمة `com.techvisiondz.notey`، الإصدار 2.1.1. المطوّر الرسمي هو TECH VISION DZ، وقد أُعدّت هذه السياسة بالاعتماد على الشيفرة المصدرية وملف AndroidManifest لهذا الإصدار.',
         'لا تنطبق هذه السياسة على موقع TECH VISION DZ الإلكتروني ولا على تطبيق TECH VISION DZ لأندرويد ولا على تطبيق NOOR، ولكل منها سياسة منفصلة.',
       ],
     },
@@ -103,40 +103,41 @@ const ar: NoteyPrivacyContent = {
       id: 'retention',
       title: 'الاحتفاظ بالبيانات وحذفها',
       paragraphs: [
-        'تبقى بياناتك على جهازك إلى أن تحذفها أنت. لا نحتفظ بأي نسخة على خوادمنا، ولا توجد فترة احتفاظ تحددها TECH VISION DZ.',
-        'الحذف يبدأ بوضع الملاحظة في سلة المحذوفات (حذف مؤقت)، حيث يمكنك استعادتها. الحذف النهائي يزيلها من قاعدة البيانات، وإفراغ السلة يحذف كل ما فيها. حذف مجلد يترك ملاحظاته دون مجلد، وحذف وسم يفصله عن الملاحظات دون حذفها.',
-        'إلغاء تثبيت Notey يحذف مساحة التطبيق الخاصة وكل الملاحظات والمرفقات والإعدادات نهائيًا. احتفظ بنسخة احتياطية قبل إلغاء التثبيت. لا يمكن لـ TECH VISION DZ حذف بياناتك عن بُعد أو استعادتها، لأنها ليست بحوزتها.',
+        'تبقى بياناتك على جهازك حتى تقرّر حذفها. لا يحتفظ المطوّر بأي نسخة على الخوادم، ولا يفرض سياسة حذف مركزية.',
+        'حذف الملاحظة يبدأ بنقلها إلى سلة المحذوفات (حذف مؤقت) حيث يمكنك استعادتها. الحذف النهائي يزيلها من قاعدة البيانات، وإفراغ السلة يحذف كل محتواها. حذف المجلد يُبقي الملاحظات دونه، وحذف الوسم يفصله عن الملاحظات دون مسحها.',
+        'إلغاء تثبيت Notey يحذف مساحة التطبيق الخاصة وكل ملاحظاتك ومرفقاتك نهائيًا. تأكد من تصدير نسخة احتياطية قبل الإلغاء. لا يستطيع TECH VISION DZ استعادة بياناتك المحذوفة لأنها لا تُرسل إلى أي خادم.',
       ],
     },
     {
       id: 'security',
-      title: 'أمن البيانات',
+      title: 'أمان البيانات والمرفقات',
       paragraphs: [
-        'تُحفظ البيانات داخل العزل الخاص بتطبيقات Android وتستفيد من تشفير الجهاز. لا يستخدم التطبيق طبقة تشفير إضافية خاصة به.',
-        'النسخ الاحتياطية التي تصدّرها ملفات ZIP غير مشفّرة، وأمانها يعتمد على المكان الذي تحفظها فيه. ننصح بتشفيرها قبل نقلها خارج الجهاز.',
-        'قد يظهر عنوان الملاحظة في نص إشعار التذكير وفي معاينة مبدّل التطبيقات، كما في أي تطبيق أندرويد. لا يمكن لأي تطبيق حماية البيانات على جهاز مخترق أو مفتوح، أو من شخص يستطيع فتح قفل شاشتك.',
+        'تُخزن المرفقات (صور وPDF) حصريًا في مساحة التطبيق الداخلية `files/attachments/` ولا يمكن لتطبيق آخر الوصول إليها. لا توجد معالجة سحابية للمرفقات.',
+        'التطبيق محمي بعزل تطبيقات Android وتشفير الجهاز. يُنصح بقفل الشاشة (برمز أو بصمة) لحماية جهازك وبياناتك.',
+        'ملفات النسخ الاحتياطي بصيغة ZIP غير مشفّرة افتراضيًا، وتبقى حمايتها مسؤوليتك عند نقلها أو حفظها خارج الجهاز.',
       ],
     },
     {
       id: 'children',
       title: 'خصوصية الأطفال',
       paragraphs: [
-        'Notey تطبيق عام لا يجمع أي معلومات شخصية من أي مستخدم على أي عمر، ولا يحتوي على حسابات أو إعلانات أو عمليات شراء. وبما أنه لا يجمع بيانات ولا يتصل بالشبكة، فإنه لا يجمع بيانات من الأطفال.',
+        'Notey تطبيق عام ولا يستهدف الأطفال دون سن 13 عامًا بشكل خاص. ونظراً لعدم جمع أي بيانات وعدم الاتصال بالإنترنت، فهو لا يجمع معلومات عن أي مستخدم بغض النظر عن عمره.',
       ],
     },
     {
       id: 'changes',
-      title: 'تحديثات السياسة',
+      title: 'تغييرات سياسة الخصوصية',
       paragraphs: [
-        'قد نحدّث هذه السياسة عند تغيّر التطبيق أو ممارساته. ننشر النسخة المحدّثة على هذه الصفحة مع تاريخ نفاذ جديد، ونحدّث رقم الإصدار المذكور في أعلى الصفحة.',
+        'قد نحدث هذه السياسة عند صدور تحديثات رئيسية للتطبيق تؤثر على الميزات المذكورة. يُنشر تاريخ النفاذ الجديد أعلى هذه الصفحة، وتكون النسخة المحدثة سارية فور نشرها على الموقع الرسمي.',
       ],
     },
     {
       id: 'contact',
-      title: 'معلومات التواصل',
+      title: 'الاتصال بالمطوّر',
       paragraphs: [
-        'لأسئلة الخصوصية أو أي استفسار عن هذه السياسة: `privacy@techvisiondz.com`. للتفاصيل الرسمية للإصدار الحالي، راجع صفحة Notey على هذا الموقع.',
+        'لأي استفسارات حول سياسة الخصوصية أو تطبيق Notey، يمكنك مراسلتنا عبر البريد الإلكتروني المخصص للخصوصية:',
       ],
+      after: ['`privacy@techvisiondz.com`'],
     },
   ],
 }
@@ -144,117 +145,118 @@ const ar: NoteyPrivacyContent = {
 const en: NoteyPrivacyContent = {
   metaTitle: 'Notey Privacy Policy',
   metaDescription:
-    'Privacy policy for the Notey 2.0.0 Android app: local data, permissions, backup and restore, third parties, retention and data deletion.',
+    'Privacy policy for the Notey 2.1.1 Android app: local data, permissions, backup and restore, third parties, data retention and security.',
   title: 'Notey Privacy Policy',
   versionTemplate:
     'Applies to the Notey Android app, version {version} (version code {versionCode}), minimum {minAndroid} / API {minSdk}. Effective date: {date}.',
   tocTitle: 'Contents',
-  backLabel: 'Back to the Notey page',
+  backLabel: 'Back to Notey page',
   sections: [
     {
       id: 'introduction',
       title: 'Introduction',
       paragraphs: [
-        'This policy applies only to the Notey Android app, package name `com.techvisiondz.notey`, version 2.0.0. The official developer is TECH VISION DZ, and this policy is based on the source code and AndroidManifest of that release.',
-        'This policy does not apply to the TECH VISION DZ website, the TECH VISION DZ Android app or the NOOR app; each of those has its own policy.',
+        'This policy applies only to the Notey Android app, package name `com.techvisiondz.notey`, version 2.1.1. The official developer is TECH VISION DZ, and this policy was prepared based on the source code and AndroidManifest of this release.',
+        'This policy does not apply to the TECH VISION DZ website, the TECH VISION DZ Android app or the NOOR app, each of which has its own separate policy.',
       ],
     },
     {
       id: 'collect',
-      title: 'Information we collect',
+      title: 'Data we collect',
       paragraphs: [
-        'Notey collects no personal data and sends none to TECH VISION DZ or anyone else. There is no account, no sign-in and no server, and the app does not ask for your name, email address or phone number.',
-        'The app does not declare `android.permission.INTERNET`, so it cannot open a network connection, upload a note or send a report. There are no analytics, advertising, crash-reporting or social SDKs, no advertising identifiers, no behavioural tracking and no Google Play Services dependency.',
+        'Notey does not collect any personal data and does not send any data to TECH VISION DZ or any other party. The app contains no account, no sign-in and no server, and does not ask for your name, email address or phone number.',
+        'The app does not declare `android.permission.INTERNET`, so it cannot open network connections, upload notes or send reports. There are no analytics, advertising, crash-reporting, advertising identifiers or behavioural tracking SDKs, and the app does not rely on Google Play services.',
       ],
     },
     {
       id: 'local',
-      title: 'Information stored locally',
+      title: 'Locally stored data',
       paragraphs: [
-        'All of your data stays in private app storage on your device and cannot be read by another app without root access:',
+        'All your data stays within the app private storage on your device and cannot be read by another app without root access:',
       ],
       bullets: [
-        'Notes, folders, tags, attachments and their metadata in a Room database named `notey_database` under `databases/`.',
-        'Attached images and PDF files in `files/attachments/` inside the app sandbox.',
-        'The selected theme and language in the preference file `shared_prefs/notey_settings.xml`.',
-        'Reminder scheduling in WorkManager, with the reminder time stored in the local database.',
+        'Notes, folders, tags, attachments and metadata in a Room database named `notey_database` inside `databases/`.',
+        'Images and PDFs added as attachments in `files/attachments/` inside app storage.',
+        'Theme and language choices in the SharedPreferences file `notey_settings.xml`.',
+        'Reminder schedules in WorkManager, with reminder times saved in the local database.',
       ],
       after: [
-        'The app does not add its own encryption layer to this data. It is protected by Android app isolation and device encryption, and no sensitive credentials are stored in it.',
+        'The app does not add its own encryption layer on top of these files; they are protected by Android app isolation and device encryption. No credentials are stored inside the app.',
       ],
     },
     {
       id: 'permissions',
       title: 'Permissions and their purposes',
       paragraphs: [
-        'The app declares the following permissions, and each is used only for the purpose listed. Some of them come from the AndroidX WorkManager library that runs reminders:',
+        'The app declares the following permissions, used strictly for their stated purposes. Some come from the AndroidX WorkManager library that powers reminders:',
       ],
       bullets: [
-        '`POST_NOTIFICATIONS`: to show the note reminders you schedule. If you deny it, the reminder is still stored but no notification appears.',
-        '`WAKE_LOCK`: to keep the device awake while a scheduled job runs.',
-        '`RECEIVE_BOOT_COMPLETED`: to re-register scheduled reminders after a reboot.',
-        '`FOREGROUND_SERVICE`: to support long-running WorkManager jobs.',
-        '`ACCESS_NETWORK_STATE`: to read connectivity state only; it grants no ability to transmit data.',
+        '`POST_NOTIFICATIONS`: to show note reminders you schedule yourself. If declined, reminders remain saved but notifications will not appear.',
+        '`WAKE_LOCK`: to keep the device awake while executing a scheduled task.',
+        '`RECEIVE_BOOT_COMPLETED`: to re-register scheduled reminders after device reboot.',
+        '`FOREGROUND_SERVICE`: to support long-running WorkManager tasks.',
+        '`ACCESS_NETWORK_STATE`: to read connection state only, without granting data transmission capability.',
       ],
       after: [
-        'Notey requests no camera, microphone, location, contacts, messages or broad storage permission. Images and PDFs are chosen through the system picker or the Storage Access Framework, so you decide exactly which files the app receives.',
+        'Notey does not request camera, microphone, location, contacts, messaging, phone or broad external storage permissions. Images and PDFs are selected via system pickers or the Storage Access Framework (SAF), so you choose precisely which files the app receives.',
       ],
     },
     {
       id: 'backup',
       title: 'Backup and restore',
       paragraphs: [
-        'Android backup is disabled for this app: the manifest sets `android:allowBackup="false"`, and `data_extraction_rules.xml` excludes every domain from both cloud backup and device-to-device transfer. Android therefore never copies your notes to Google Drive or to a new phone on its own.',
-        'The only way to move data is the in-app manual export: a single ZIP file containing `manifest.json`, `data.json` and the attachments. You write it wherever you choose through the system file picker; the app keeps no copy and uploads nothing.',
-        'Restoring offers a merge strategy that adds items to your library, or a replace strategy that deletes the current library first. Future reminders are rescheduled after a restore. Backup ZIP files are not encrypted, and a backup written in a newer format than the app supports is rejected rather than partially imported.',
+        'Android backup is disabled for this app: `android:allowBackup="false"` is set, and `data_extraction_rules.xml` excludes all scopes from cloud backup and device transfer. Android therefore does not automatically back up your notes to Google Drive or a new phone.',
+        'The only transfer method is manual export from within the app: a single ZIP file containing `manifest.json`, `data.json` and attachments. You write it to a location of your choice via the system file picker; the app keeps no copy and uploads nothing.',
+        'When restoring, you choose a "merge" strategy that adds items to your library or a "replace" strategy that clears the current library first. Future reminders are rescheduled after restore. Backup files are unencrypted, and newer backup formats may be rejected if unrecognised.',
       ],
     },
     {
       id: 'sharing',
       title: 'Data sharing and third parties',
       paragraphs: [
-        'Notey shares no data with TECH VISION DZ or any third party, because it collects none and has no network connection. There are no analytics, advertising, cloud storage or external service providers inside the app.',
-        'When you open an attachment in another app, Notey shares that file through a non-exported `FileProvider` scoped to `attachments/`, and only with your action. When you export a backup or pick a file, Android system interfaces handle the selection under the system policy.',
+        'Notey shares no data with TECH VISION DZ or any third party because it collects no data and has no network connection. There are no analytics, advertising, cloud storage or third-party service providers inside the app.',
+        'When opening an attachment in another app, Notey shares it via a non-exported `FileProvider` restricted to `attachments/`, and only upon your action. When exporting a backup or picking a file, Android system UI handles the selection under system policy.',
       ],
     },
     {
       id: 'retention',
       title: 'Data retention and deletion',
       paragraphs: [
-        'Your data stays on your device until you delete it. We keep no copy on our servers, and TECH VISION DZ sets no retention period.',
-        'Deletion starts by moving a note to the trash (a soft delete), where it can be restored. Permanent deletion removes it from the database, and emptying the trash deletes everything inside it. Deleting a folder leaves its notes unfiled, and deleting a tag detaches it from notes without deleting them.',
-        'Uninstalling Notey permanently removes the private app storage with all notes, attachments and settings. Export a backup before uninstalling. TECH VISION DZ cannot delete or recover your data remotely because it never holds it.',
+        'Your data remains on your device until you delete it. We keep no copies on servers, and TECH VISION DZ sets no retention schedule.',
+        'Deleting a note moves it to trash (soft delete) where it can be restored. Permanent deletion removes it from the database, and emptying the trash deletes all its contents. Deleting a folder leaves its notes unfiled, and deleting a tag detaches it from notes without deleting them.',
+        'Uninstalling Notey permanently deletes the private app storage with all notes, attachments and settings. Be sure to export a backup first. TECH VISION DZ cannot recover your deleted data as it is never transmitted.',
       ],
     },
     {
       id: 'security',
-      title: 'Data security',
+      title: 'Data and attachment security',
       paragraphs: [
-        'Data is held inside Android app isolation and benefits from device encryption. The app does not use an additional encryption layer of its own.',
-        'The backup ZIP files you export are not encrypted; their safety depends on where you store them. Encrypt them before moving them off the device.',
-        'A note title may appear in the reminder notification text and in the app switcher preview, as with any Android app. No app can protect data on a compromised or unlocked device, or from someone who can unlock your screen.',
+        'Attachments (images and PDFs) are stored exclusively in the internal `files/attachments/` directory and are inaccessible to other apps. There is no cloud processing.',
+        'The app is protected by Android app isolation and device encryption. Device screen lock (PIN, password or biometric) is recommended to protect all your stored data.',
+        'Exported ZIP backup files are unencrypted by default; their security is your responsibility when stored or transferred off the device.',
       ],
     },
     {
       id: 'children',
-      title: "Children's privacy",
+      title: 'Children’s privacy',
       paragraphs: [
-        'Notey is a general-purpose app that collects no personal information from any user at any age, and it has no accounts, advertising or purchases. Because it collects no data and never connects to the network, it collects no data from children.',
+        'Notey is a general utility app and is not specifically directed at children under 13. Because it collects no data and connects to the internet not at all, it gathers no information from any user regardless of age.',
       ],
     },
     {
       id: 'changes',
       title: 'Changes to this policy',
       paragraphs: [
-        'We may update this policy when the app or its practices change. The updated version is published on this page with a new effective date, and the version shown at the top of the page is updated too.',
+        'We may update this policy when major app updates affect the features described. The new effective date will be posted at the top of this page, and the updated version takes effect immediately upon publication on the official website.',
       ],
     },
     {
       id: 'contact',
-      title: 'Contact information',
+      title: 'Contacting the developer',
       paragraphs: [
-        'For privacy questions or any question about this policy: `privacy@techvisiondz.com`. For the official details of the current release, see the Notey page on this site.',
+        'For any questions about this privacy policy or Notey, contact our privacy email address:',
       ],
+      after: ['`privacy@techvisiondz.com`'],
     },
   ],
 }
@@ -262,7 +264,7 @@ const en: NoteyPrivacyContent = {
 const fr: NoteyPrivacyContent = {
   metaTitle: 'Politique de confidentialité de Notey',
   metaDescription:
-    'Politique de confidentialité de l’application Android Notey 2.0.0 : données locales, permissions, sauvegarde et restauration, tiers, conservation et suppression.',
+    'Politique de confidentialité de l’application Android Notey 2.1.1 : données locales, permissions, sauvegarde, tiers, conservation et sécurité.',
   title: 'Politique de confidentialité de Notey',
   versionTemplate:
     'S’applique à l’application Android Notey, version {version} (code {versionCode}), minimum {minAndroid} / API {minSdk}. Date d’entrée en vigueur : {date}.',
@@ -273,106 +275,106 @@ const fr: NoteyPrivacyContent = {
       id: 'introduction',
       title: 'Introduction',
       paragraphs: [
-        'Cette politique s’applique uniquement à l’application Android Notey, package `com.techvisiondz.notey`, version 2.0.0. Le développeur officiel est TECH VISION DZ, et cette politique repose sur le code source et le manifeste Android de cette version.',
-        'Elle ne s’applique ni au site TECH VISION DZ, ni à l’application Android TECH VISION DZ, ni à l’application NOOR ; chacun possède sa propre politique.',
+        'Cette politique s’applique uniquement à l’application Android Notey, package `com.techvisiondz.notey`, version 2.1.1. Le développeur officiel est TECH VISION DZ, et cette politique a été préparée sur la base du code source et du fichier AndroidManifest de cette version.',
+        'Cette politique ne s’applique ni au site web de TECH VISION DZ, ni à l’application Android TECH VISION DZ, ni à l’application NOOR, qui ont chacune leur propre politique.',
       ],
     },
     {
       id: 'collect',
-      title: 'Informations que nous collectons',
+      title: 'Données que nous collectons',
       paragraphs: [
-        'Notey ne collecte aucune donnée personnelle et n’en envoie à TECH VISION DZ ni à personne. Il n’y a ni compte, ni connexion, ni serveur, et l’application ne demande ni nom, ni adresse e-mail, ni numéro de téléphone.',
-        'L’application ne déclare pas `android.permission.INTERNET` : elle ne peut donc pas ouvrir de connexion, envoyer une note ou transmettre un rapport. Aucun SDK d’analyse, de publicité, de rapport de plantage ou de réseau social, aucun identifiant publicitaire, aucun suivi comportemental et aucune dépendance aux services Google Play.',
+        'Notey ne collecte aucune donnée personnelle et n’envoie rien à TECH VISION DZ ni à aucun tiers. L’application ne contient ni compte, ni connexion, ni serveur, et ne demande ni nom, ni e-mail, ni numéro de téléphone.',
+        'L’application ne déclare pas la permission `android.permission.INTERNET` ; elle ne peut donc pas ouvrir de connexion réseau, téléverser de note ou envoyer de rapport. Aucun kit d’analyse, de publicité, de rapport de plantage ou de suivi n’est inclus, et l’application ne dépend pas des services Google Play.',
       ],
     },
     {
       id: 'local',
-      title: 'Informations stockées localement',
+      title: 'Données stockées localement',
       paragraphs: [
-        'Toutes vos données restent dans le stockage privé de l’application et ne peuvent pas être lues par une autre application sans accès root :',
+        'Toutes vos données restent dans le stockage privé de l’application sur votre appareil et ne peuvent être lues par une autre application sans accès root :',
       ],
       bullets: [
-        'Notes, dossiers, étiquettes, pièces jointes et métadonnées dans une base Room nommée `notey_database`, sous `databases/`.',
-        'Images et PDF joints dans `files/attachments/`, à l’intérieur du bac à sable de l’application.',
-        'Thème et langue choisis dans le fichier de préférences `shared_prefs/notey_settings.xml`.',
-        'Planification des rappels dans WorkManager, l’heure du rappel étant stockée dans la base locale.',
+        'Notes, dossiers, étiquettes, pièces jointes et métadonnées dans une base Room nommée `notey_database` dans `databases/`.',
+        'Images et PDF ajoutés comme pièces jointes dans `files/attachments/` dans le stockage de l’application.',
+        'Choix de thème et de langue dans le fichier SharedPreferences `notey_settings.xml`.',
+        'Planification des rappels dans WorkManager, avec les heures de rappel enregistrées localement.',
       ],
       after: [
-        'L’application n’ajoute pas sa propre couche de chiffrement : les données sont protégées par l’isolation des applications Android et le chiffrement de l’appareil, et aucun identifiant sensible n’y est stocké.',
+        'L’application n’ajoute pas de couche de chiffrement spécifique par-dessus ces fichiers ; ils sont protégés par l’isolation des applications Android et le chiffrement de l’appareil. Aucun identifiant n’est stocké.',
       ],
     },
     {
       id: 'permissions',
       title: 'Permissions et finalités',
       paragraphs: [
-        'L’application déclare les permissions suivantes, chacune utilisée uniquement pour la finalité indiquée. Certaines proviennent de la bibliothèque AndroidX WorkManager qui exécute les rappels :',
+        'L’application déclare les permissions suivantes, utilisées strictement pour leur finalité. Certaines proviennent de la bibliothèque AndroidX WorkManager :',
       ],
       bullets: [
-        '`POST_NOTIFICATIONS` : afficher les rappels de notes que vous planifiez. Si vous la refusez, le rappel reste stocké mais aucune notification n’apparaît.',
-        '`WAKE_LOCK` : garder l’appareil éveillé pendant l’exécution d’une tâche planifiée.',
-        '`RECEIVE_BOOT_COMPLETED` : réenregistrer les rappels planifiés après un redémarrage.',
-        '`FOREGROUND_SERVICE` : prendre en charge les tâches WorkManager longues.',
-        '`ACCESS_NETWORK_STATE` : lire l’état de la connexion uniquement ; aucune capacité de transmission.',
+        '`POST_NOTIFICATIONS` : pour afficher les rappels de notes que vous planifiez. En cas de refus, les rappels restent enregistrés mais aucune notification n’apparaît.',
+        '`WAKE_LOCK` : pour maintenir l’appareil éveillé pendant l’exécution d’une tâche planifiée.',
+        '`RECEIVE_BOOT_COMPLETED` : pour réenregistrer les rappels planifiés après redémarrage.',
+        '`FOREGROUND_SERVICE` : pour prendre en charge les tâches de fond WorkManager.',
+        '`ACCESS_NETWORK_STATE` : pour lire l’état de la connexion uniquement, sans capacité de transmission de données.',
       ],
       after: [
-        'Notey ne demande ni caméra, ni microphone, ni localisation, ni contacts, ni messages, ni accès large au stockage. Les images et PDF sont choisis avec le sélecteur du système ou le Storage Access Framework : vous décidez quels fichiers l’application reçoit.',
+        'Notey ne demande pas l’accès à la caméra, au micro, à la localisation, aux contacts, aux messages ou au stockage externe étendu. Les images et PDF sont sélectionnés via les sélecteurs du système ou le framework SAF.',
       ],
     },
     {
       id: 'backup',
       title: 'Sauvegarde et restauration',
       paragraphs: [
-        'La sauvegarde Android est désactivée : le manifeste définit `android:allowBackup="false"` et `data_extraction_rules.xml` exclut tous les domaines de la sauvegarde cloud et du transfert entre appareils. Android ne copie donc jamais vos notes vers Google Drive ou un nouveau téléphone.',
-        'Le seul moyen de transférer les données est l’export manuel intégré : un unique fichier ZIP contenant `manifest.json`, `data.json` et les pièces jointes. Vous l’enregistrez où vous voulez avec le sélecteur du système ; l’application ne garde aucune copie et ne téléverse rien.',
-        'La restauration propose une fusion qui ajoute les éléments à votre bibliothèque, ou un remplacement qui efface d’abord la bibliothèque actuelle. Les rappels futurs sont replanifiés. Les fichiers ZIP ne sont pas chiffrés et une sauvegarde d’un format plus récent est refusée plutôt qu’importée partiellement.',
+        'La sauvegarde Android est désactivée pour cette application : `android:allowBackup="false"` est défini, et `data_extraction_rules.xml` exclut toutes les données de la sauvegarde cloud et du transfert. Android ne sauvegarde donc pas automatiquement vos notes.',
+        'La seule méthode de transfert est l’export manuel depuis l’application : un fichier ZIP unique contenant `manifest.json`, `data.json` et les pièces jointes. Vous l’enregistrez où vous voulez via le sélecteur système ; l’application ne garde pas de copie.',
+        'Lors de la restauration, vous choisissez une stratégie de « fusion » ou de « remplacement ». Les rappels futurs sont replanifiés. Les fichiers de sauvegarde ne sont pas chiffrés.',
       ],
     },
     {
       id: 'sharing',
-      title: 'Partage des données et tiers',
+      title: 'Partage de données et tiers',
       paragraphs: [
-        'Notey ne partage aucune donnée avec TECH VISION DZ ni avec un tiers, car elle n’en collecte aucune et n’a pas de connexion réseau. Aucun service d’analyse, de publicité, de stockage cloud ou prestataire externe n’est intégré.',
-        'Lorsque vous ouvrez une pièce jointe dans une autre application, Notey la partage via un `FileProvider` non exporté limité à `attachments/`, et uniquement à votre demande. Lors d’un export ou d’un choix de fichier, les interfaces du système Android gèrent la sélection selon la politique du système.',
+        'Notey ne partage aucune donnée avec TECH VISION DZ ni avec aucun tiers, car elle ne collecte aucune donnée et n’a pas accès au réseau. Aucun service cloud ou tiers n’est présent.',
+        'Lors de l’ouverture d’une pièce jointe dans une autre application, Notey la partage via un `FileProvider` non exporté et limité à `attachments/`, uniquement sur votre action. L’export d’une sauvegarde ou le choix d’un fichier utilise l’interface du système Android.',
       ],
     },
     {
       id: 'retention',
-      title: 'Conservation et suppression',
+      title: 'Conservation et suppression des données',
       paragraphs: [
-        'Vos données restent sur votre appareil jusqu’à ce que vous les supprimiez. Nous n’en conservons aucune copie sur nos serveurs et TECH VISION DZ ne fixe aucune durée de conservation.',
-        'La suppression commence par la mise à la corbeille (suppression douce), d’où la note peut être restaurée. La suppression définitive l’efface de la base, et vider la corbeille supprime tout son contenu. Supprimer un dossier laisse ses notes sans dossier, et supprimer une étiquette la détache des notes sans les supprimer.',
-        'La désinstallation de Notey efface définitivement le stockage privé avec toutes les notes, pièces jointes et réglages. Exportez une sauvegarde avant. TECH VISION DZ ne peut ni supprimer ni récupérer vos données à distance, car elle ne les détient jamais.',
+        'Vos données restent sur votre appareil jusqu’à ce que vous les supprimiez. Aucune copie n’est conservée sur un serveur.',
+        'La suppression déplace la note vers la corbeille, d’où elle peut être restaurée. La suppression définitive l’efface de la base. Supprimer un dossier laisse les notes sans dossier.',
+        'La désinstallation efface définitivement le stockage privé. Pensez à exporter une sauvegarde.',
       ],
     },
     {
       id: 'security',
-      title: 'Sécurité des données',
+      title: 'Sécurité et protection des pièces jointes',
       paragraphs: [
-        'Les données restent dans l’isolation applicative Android et bénéficient du chiffrement de l’appareil. L’application n’ajoute pas de couche de chiffrement propre.',
-        'Les fichiers ZIP que vous exportez ne sont pas chiffrés ; leur sécurité dépend de l’endroit où vous les conservez. Chiffrez-les avant de les déplacer hors de l’appareil.',
-        'Le titre d’une note peut apparaître dans le texte d’un rappel et dans l’aperçu du sélecteur d’applications, comme dans toute application Android. Aucune application ne peut protéger les données sur un appareil compromis ou déverrouillé, ni contre une personne qui peut déverrouiller votre écran.',
+        'Les pièces jointes sont stockées exclusivement dans `files/attachments/`. L’application est protégée par l’isolation Android.',
+        'Les fichiers ZIP exportés ne sont pas chiffrés par défaut ; leur sécurité hors de l’appareil relève de votre responsabilité.',
       ],
     },
     {
       id: 'children',
       title: 'Confidentialité des enfants',
       paragraphs: [
-        'Notey est une application grand public qui ne collecte aucune information personnelle, quel que soit l’âge de l’utilisateur, et ne propose ni compte, ni publicité, ni achat. Comme elle ne collecte rien et ne se connecte jamais au réseau, elle ne collecte aucune donnée auprès des enfants.',
+        'Notey est une application utilitaire générale et ne cible pas spécifiquement les enfants de moins de 13 ans. Ne collectant aucune donnée, elle ne recueille aucune information sur les enfants.',
       ],
     },
     {
       id: 'changes',
       title: 'Modifications de cette politique',
       paragraphs: [
-        'Nous pouvons mettre à jour cette politique lorsque l’application ou ses pratiques changent. La version mise à jour est publiée sur cette page avec une nouvelle date d’entrée en vigueur, et la version indiquée en haut de page est actualisée.',
+        'Nous pourrions mettre à jour cette politique lors de modifications majeures des fonctionnalités. La nouvelle date d’entrée en vigueur sera publiée en haut de cette page.',
       ],
     },
     {
       id: 'contact',
-      title: 'Coordonnées',
+      title: 'Contactez le développeur',
       paragraphs: [
-        'Pour les questions de confidentialité ou toute question sur cette politique : `privacy@techvisiondz.com`. Pour les détails officiels de la version actuelle, consultez la page Notey de ce site.',
+        'Pour toute question concernant cette politique de confidentialité ou Notey, écrivez-nous à l’adresse e-mail dédiée :',
       ],
+      after: ['`privacy@techvisiondz.com`'],
     },
   ],
 }
@@ -380,7 +382,7 @@ const fr: NoteyPrivacyContent = {
 const ru: NoteyPrivacyContent = {
   metaTitle: 'Политика конфиденциальности Notey',
   metaDescription:
-    'Политика конфиденциальности приложения Notey 2.0.0 для Android: локальные данные, разрешения, резервное копирование и восстановление, третьи стороны, хранение и удаление.',
+    'Политика конфиденциальности приложения Notey 2.1.1 для Android: локальные данные, разрешения, резервное копирование, третьи стороны, хранение и безопасность.',
   title: 'Политика конфиденциальности Notey',
   versionTemplate:
     'Относится к приложению Notey для Android, версия {version} (код версии {versionCode}), минимум {minAndroid} / API {minSdk}. Дата вступления в силу: {date}.',
@@ -391,106 +393,106 @@ const ru: NoteyPrivacyContent = {
       id: 'introduction',
       title: 'Введение',
       paragraphs: [
-        'Эта политика относится только к приложению Notey для Android, пакет `com.techvisiondz.notey`, версия 2.0.0. Официальный разработчик — TECH VISION DZ, политика составлена по исходному коду и AndroidManifest этой версии.',
-        'Она не относится к сайту TECH VISION DZ, приложению TECH VISION DZ для Android или приложению NOOR: у каждого из них своя политика.',
+        'Эта политика относится только к приложению Notey для Android, пакет `com.techvisiondz.notey`, версия 2.1.1. Официальным разработчиком является TECH VISION DZ, и политика подготовлена на основе исходного кода и AndroidManifest данного релиза.',
+        'Эта политика не распространяется на сайт TECH VISION DZ, приложение TECH VISION DZ для Android и приложение NOOR, каждое из которых имеет собственную политику.',
       ],
     },
     {
       id: 'collect',
-      title: 'Какие данные мы собираем',
+      title: 'Собираемые данные',
       paragraphs: [
-        'Notey не собирает персональные данные и не отправляет их TECH VISION DZ или кому-либо ещё. В приложении нет аккаунта, входа и сервера, оно не запрашивает имя, адрес почты или номер телефона.',
-        'Приложение не объявляет `android.permission.INTERNET`, поэтому не может открыть сетевое соединение, загрузить заметку или отправить отчёт. Нет SDK аналитики, рекламы, отчётов о сбоях и социальных сетей, нет рекламных идентификаторов, поведенческого отслеживания и зависимости от сервисов Google Play.',
+        'Notey не собирает никаких личных данных и не передает их TECH VISION DZ или другим сторонам. В приложении нет аккаунта, входа или сервера, оно не запрашивает имя, email или номер телефона.',
+        'Приложение не объявляет разрешение `android.permission.INTERNET`, поэтому оно не может открывать сетевые соединения, выгружать заметки или отправлять отчёты. Нет аналитики, рекламы, отчётов о сбоях и трекинга, приложение не зависит от Google Play services.',
       ],
     },
     {
       id: 'local',
-      title: 'Данные, хранящиеся локально',
+      title: 'Локально хранимые данные',
       paragraphs: [
-        'Все ваши данные находятся в приватном хранилище приложения и недоступны другим приложениям без root-доступа:',
+        'Все ваши данные находятся в приватном хранилище приложения на устройстве и не могут быть прочитаны другими приложениями без root-прав:',
       ],
       bullets: [
-        'Заметки, папки, теги, вложения и метаданные в базе Room `notey_database` в папке `databases/`.',
-        'Изображения и PDF во вложениях в `files/attachments/` внутри песочницы приложения.',
-        'Выбранная тема и язык в файле настроек `shared_prefs/notey_settings.xml`.',
-        'Планирование напоминаний в WorkManager; время напоминания хранится в локальной базе.',
+        'Заметки, папки, теги, вложения и метаданные в базе данных Room `notey_database` в папке `databases/`.',
+        'Изображения и PDF-файлы в папке `files/attachments/` в хранилище приложения.',
+        'Настройки темы и языка в файле SharedPreferences `notey_settings.xml`.',
+        'Расписание напоминаний в WorkManager, время сохраняется в локальной базе данных.',
       ],
       after: [
-        'Приложение не добавляет собственный слой шифрования: данные защищены изоляцией приложений Android и шифрованием устройства, чувствительные учётные данные в них не хранятся.',
+        'Приложение не добавляет отдельный слой шифрования поверх этих файлов; они защищены изоляцией приложений Android и шифрованием устройства. Учётные данные внутри приложения не хранятся.',
       ],
     },
     {
       id: 'permissions',
       title: 'Разрешения и их назначение',
       paragraphs: [
-        'Приложение объявляет следующие разрешения, и каждое используется только по указанному назначению. Часть из них добавляет библиотека AndroidX WorkManager, которая выполняет напоминания:',
+        'Приложение объявляет следующие разрешения исключительно для указанных целей. Некоторые используются библиотекой AndroidX WorkManager:',
       ],
       bullets: [
-        '`POST_NOTIFICATIONS`: показывать напоминания, которые вы планируете. Если запретить, напоминание сохранится, но уведомление не появится.',
-        '`WAKE_LOCK`: не давать устройству засыпать во время запланированной задачи.',
-        '`RECEIVE_BOOT_COMPLETED`: заново регистрировать напоминания после перезагрузки.',
-        '`FOREGROUND_SERVICE`: поддерживать длительные задачи WorkManager.',
-        '`ACCESS_NETWORK_STATE`: только читать состояние подключения; передавать данные не позволяет.',
+        '`POST_NOTIFICATIONS`: показ созданных вами напоминаний. При отказе напоминания сохраняются, но уведомления не выводятся.',
+        '`WAKE_LOCK`: удержание активности устройства при выполнении запланированной задачи.',
+        '`RECEIVE_BOOT_COMPLETED`: перерегистрация напоминаний после перезагрузки устройства.',
+        '`FOREGROUND_SERVICE`: поддержка фоновых задач WorkManager.',
+        '`ACCESS_NETWORK_STATE`: только читать состояние подключения без возможности передачи данных.',
       ],
       after: [
-        'Notey не запрашивает камеру, микрофон, геолокацию, контакты, сообщения или широкий доступ к хранилищу. Изображения и PDF выбираются через системный селектор или Storage Access Framework, поэтому вы сами решаете, какие файлы получит приложение.',
+        'Notey не запрашивает доступ к камере, микрофону, геолокации, контактам или внешнему хранилищу. Изображения и PDF выбираются через системный селектор или Storage Access Framework (SAF).',
       ],
     },
     {
       id: 'backup',
       title: 'Резервное копирование и восстановление',
       paragraphs: [
-        'Резервное копирование Android для приложения отключено: в манифесте указано `android:allowBackup="false"`, а `data_extraction_rules.xml` исключает все домены из облачной копии и переноса между устройствами. Android не копирует заметки в Google Drive или на новый телефон.',
-        'Единственный способ переноса — ручной экспорт в приложении: один ZIP-файл с `manifest.json`, `data.json` и вложениями. Вы сохраняете его куда хотите через системный выбор файлов; приложение не хранит копию и ничего не загружает.',
-        'При восстановлении доступно объединение, добавляющее элементы в библиотеку, или замена, которая сначала удаляет текущую библиотеку. Будущие напоминания планируются заново. ZIP-файлы не зашифрованы, а копия более нового формата отклоняется, а не импортируется частично.',
+        'Резервное копирование Android отключено (`android:allowBackup="false"`), правила `data_extraction_rules.xml` исключают все области из облачного бэкапа и переноса. Android не копирует заметки в Google Drive.',
+        'Единственный способ переноса — ручной экспорт из приложения: единый ZIP-файл с `manifest.json`, `data.json` и вложениями. Вы сохраняете его через системный выбор файлов; приложение не хранит копий и ничего не передаёт.',
+        'При восстановлении вы выбираете слияние или замену библиотеки. Напоминания перепланируются. Файлы бэкапа не зашифрованы.',
       ],
     },
     {
       id: 'sharing',
       title: 'Передача данных и третьи стороны',
       paragraphs: [
-        'Notey не передаёт данные TECH VISION DZ или третьим сторонам, потому что не собирает их и не имеет сетевого подключения. В приложении нет сервисов аналитики, рекламы, облачного хранения и внешних поставщиков.',
-        'Когда вы открываете вложение в другом приложении, Notey передаёт файл через неэкспортируемый `FileProvider`, ограниченный папкой `attachments/`, и только по вашему действию. При экспорте или выборе файла подбор выполняют системные интерфейсы Android по правилам системы.',
+        'Notey не передает данные TECH VISION DZ или третьим сторонам, так как не собирает их и не имеет сети. Внутри приложения нет сторонних сервисов.',
+        'При открытии вложения в другом приложении Notey передает его через неэкспортированный `FileProvider`, ограниченный папкой `attachments/`, и только по вашему действию. Экспорт бэкапа и выбор файлов выполняются через системный UI.',
       ],
     },
     {
       id: 'retention',
       title: 'Хранение и удаление данных',
       paragraphs: [
-        'Данные остаются на устройстве, пока вы их не удалите. Мы не храним копии на своих серверах, и TECH VISION DZ не устанавливает срок хранения.',
-        'Удаление начинается с перемещения заметки в корзину (мягкое удаление), откуда её можно восстановить. Окончательное удаление убирает её из базы, а очистка корзины удаляет всё её содержимое. Удаление папки оставляет заметки без папки, а удаление тега отвязывает его от заметок, не удаляя их.',
-        'Удаление Notey окончательно стирает приватное хранилище со всеми заметками, вложениями и настройками. Перед удалением сделайте резервную копию. TECH VISION DZ не может удалить или восстановить ваши данные удалённо, потому что никогда их не хранит.',
+        'Данные остаются на устройстве, пока вы их не удалите. Копии на серверах не хранятся.',
+        'Удаление перемещает заметку в корзину с возможностью восстановления. Окончательное удаление стирает её из базы.',
+        'Удаление Notey полностью стирает приватное хранилище.',
       ],
     },
     {
       id: 'security',
-      title: 'Безопасность данных',
+      title: 'Безопасность данных и вложений',
       paragraphs: [
-        'Данные находятся внутри изоляции приложений Android и защищены шифрованием устройства. Приложение не использует собственный дополнительный слой шифрования.',
-        'Экспортированные ZIP-файлы не зашифрованы, их безопасность зависит от места хранения. Зашифруйте их перед переносом с устройства.',
-        'Название заметки может появиться в тексте напоминания и в предпросмотре переключателя приложений, как в любом приложении Android. Ни одно приложение не защитит данные на скомпрометированном или разблокированном устройстве и от того, кто может разблокировать экран.',
+        'Вложения хранятся во внутренней папке `files/attachments/`. Приложение защищено изоляцией Android.',
+        'Экспортированные ZIP-файлы не зашифрованы по умолчанию; их безопасность вне устройства — ваша ответственность.',
       ],
     },
     {
       id: 'children',
       title: 'Конфиденциальность детей',
       paragraphs: [
-        'Notey — приложение общего назначения, которое не собирает персональные данные пользователей любого возраста и не имеет аккаунтов, рекламы и покупок. Поскольку оно ничего не собирает и не подключается к сети, оно не собирает данные детей.',
+        'Notey — приложение общего назначения и не направлено на детей младше 13 лет. Поскольку оно не собирает данные, информация о пользователях не собирается.',
       ],
     },
     {
       id: 'changes',
-      title: 'Изменения политики',
+      title: 'Изменения политики конфиденциальности',
       paragraphs: [
-        'Мы можем обновлять политику при изменении приложения или его практик. Обновлённая версия публикуется на этой странице с новой датой вступления в силу, а версия в верхней части страницы обновляется.',
+        'Мы можем обновлять эту политику при значительных изменениях функций. Новая дата вступления в силу публикуется вверху страницы.',
       ],
     },
     {
       id: 'contact',
-      title: 'Контакты',
+      title: 'Контакты разработчика',
       paragraphs: [
-        'По вопросам конфиденциальности и этой политики: `privacy@techvisiondz.com`. Официальные сведения о текущей версии — на странице Notey этого сайта.',
+        'По любым вопросам о политике конфиденциальности или Notey пишите на наш email:',
       ],
+      after: ['`privacy@techvisiondz.com`'],
     },
   ],
 }

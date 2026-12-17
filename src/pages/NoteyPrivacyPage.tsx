@@ -15,10 +15,10 @@ const APP_ICON = '/images/notey-app-icon-512.png'
 const CONTACT_EMAIL = 'privacy@techvisiondz.com'
 
 const EFFECTIVE_DATES: Record<NoteyLanguage, string> = {
-  ar: '10 ديسمبر 2026',
-  en: 'December 10, 2026',
-  fr: '10 décembre 2026',
-  ru: '10 декабря 2026',
+  ar: '16 ديسمبر 2026',
+  en: 'December 16, 2026',
+  fr: '16 décembre 2026',
+  ru: '16 декабря 2026',
 }
 
 const TERMS_LABELS: Record<NoteyLanguage, string> = {

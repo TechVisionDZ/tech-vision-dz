@@ -141,11 +141,11 @@ const ar: NoteyCopy = {
   langSwitchLabel: 'اختيار لغة الصفحة',
   metaTitle: 'Notey — تطبيق الملاحظات الهادئ لأندرويد',
   metaDescription:
-    'حمّل Notey 2.0.0 الرسمي لأندرويد: ملاحظات دون اتصال ومجلدات ووسوم ومرفقات وتذكيرات، بهوية Sunlit Paper الجديدة. يعمل دون إنترنت ولا يجمع بياناتك.',
+    'حمّل Notey 2.1.1 الرسمي لأندرويد: ملاحظات دون اتصال ومجلدات ووسوم ومرفقات وتذكيرات، بهوية Sunlit Paper الجديدة. يعمل دون إنترنت ولا يجمع بياناتك.',
   heroBadge: 'التطبيق الرسمي · الإصدار {version} · Sunlit Paper',
   heroTitle: 'Notey — دفتر ملاحظاتك الهادئ',
   heroSubtitle:
-    'Notey تطبيق أندرويد للملاحظات يعمل دون اتصال، ويحفظ كل ملاحظة ومجلد ووسم ومرفق وتذكير على جهازك وحده. الإصدار 2.0.0 يقدّم هوية Sunlit Paper: ورق دافئ، وأسطح زجاجية، وتدرّجات ذهبية ومرجانية.',
+    'Notey تطبيق أندرويد للملاحظات يعمل دون اتصال، ويحفظ كل ملاحظة ومجلد ووسم ومرفق وتذكير على جهازك وحده. الإصدار 2.1.1 يقدّم هوية Sunlit Paper: ورق دافئ، وأسطح زجاجية، وتدرّجات ذهبية ومرجانية.',
   downloadCta: 'تحميل Notey {version} (APK)',
   releaseCta: 'عرض الإصدار على GitHub',
   privacyCta: 'سياسة الخصوصية',
@@ -181,7 +181,7 @@ const ar: NoteyCopy = {
     ],
   },
   whatsNew: {
-    title: 'ما الجديد في Notey 2.0.0',
+    title: 'ما الجديد في Notey 2.1.1',
     lead:
       'هذا الإصدار إعادة تصميم كاملة وليس تحديثًا سطحيًا. بقي سلوك الملاحظات والمجلدات والوسوم والمرفقات والتذكيرات والنسخ الاحتياطي كما هو، وتغيّر كل ما تراه وتلمسه.',
     items: [
@@ -227,7 +227,7 @@ const ar: NoteyCopy = {
   },
   features: {
     title: 'قدرات التطبيق',
-    lead: 'كل ما يلي موجود في الإصدار 2.0.0 وموثّق في مستودع Notey الرسمي.',
+    lead: 'كل ما يلي موجود في الإصدار 2.1.1 وموثّق في مستودع Notey الرسمي.',
     items: [
       {
         title: 'تحرير منسّق',
@@ -327,7 +327,7 @@ const ar: NoteyCopy = {
   download: {
     title: 'التحميل',
     lead:
-      'الإصدار 2.0.0 متاح من صفحة الإصدارات الرسمية على GitHub، وهي المصدر الوحيد الموصى به. الملف حزمة تثبيت موقّعة من TECH VISION DZ، ويمكن تثبيتها فوق النسخة السابقة دون فقدان الملاحظات.',
+      'الإصدار 2.1.1 متاح من صفحة الإصدارات الرسمية على GitHub، وهي المصدر الوحيد الموصى به. الملف حزمة تثبيت موقّعة من TECH VISION DZ، ويمكن تثبيتها فوق النسخة السابقة دون فقدان الملاحظات.',
     note:
       'لتحديث Notey، ثبّت ملف APK الجديد فوق التطبيق الحالي ولا تلغِ التثبيت أولًا: إلغاء التثبيت يحذف مساحة التطبيق الخاصة وكل ملاحظاتك ومرفقاتك.',
     primaryLabel: 'تحميل Notey {version} (APK)',
@@ -348,7 +348,7 @@ const ar: NoteyCopy = {
       'نزّل Notey من صفحة الإصدارات الرسمية على GitHub أو من هذه الصفحة. قبل التثبيت تحقّق من اسم الحزمة ورقم النسخة والبصمة، ولا تثبّت نسخًا معدّلة.',
     items: [
       'إصدار رسمي موقّع من TECH VISION DZ باسم الحزمة com.techvisiondz.notey.',
-      'الإصدار 2.0.0 برقم نسخة 8، فلا يُخفَّض الإصدار عند التثبيت فوق نسخة أحدث.',
+      'الإصدار 2.1.1 برقم نسخة 9، فلا يُخفَّض الإصدار عند التثبيت فوق نسخة أحدث.',
       'التطبيق لا يعلن إذن الإنترنت، لذلك لا يستطيع إرسال أي بيانات خارج الجهاز.',
       'لا يحتوي التطبيق على حزم تحليلات أو إعلانات أو تقارير أعطال أو شبكات اجتماعية.',
       'لا تثبّت نسخة من مصدر غير موثوق، وتحقّق دائمًا من بصمة الملف.',
@@ -358,7 +358,7 @@ const ar: NoteyCopy = {
   install: {
     title: 'طريقة التثبيت',
     steps: [
-      'اضغط زر التحميل أعلى الصفحة لتنزيل ملف APK الرسمي للإصدار 2.0.0 من GitHub.',
+      'اضغط زر التحميل أعلى الصفحة لتنزيل ملف APK الرسمي للإصدار 2.1.1 من GitHub.',
       'افتح الملف من إشعار التنزيل أو من مدير الملفات.',
       'إذا طلب Android ذلك، اسمح بالتثبيت من هذا المصدر لهذه المرة فقط.',
       'أكمل التثبيت ثم افتح Notey.',
@@ -385,7 +385,7 @@ const ar: NoteyCopy = {
       },
       {
         label: 'صفحة الإصدار الرسمية على GitHub',
-        note: 'ملاحظات الإصدار v2.0.0 وملف APK الرسمي.',
+        note: 'ملاحظات الإصدار v2.1.1 وملف APK الرسمي.',
       },
       {
         label: 'مستودع Notey على GitHub',
@@ -404,11 +404,11 @@ const en: NoteyCopy = {
   langSwitchLabel: 'Choose page language',
   metaTitle: 'Notey — a quiet notes app for Android',
   metaDescription:
-    'Download the official Notey 2.0.0 for Android: offline notes, folders, tags, attachments and reminders in the new Sunlit Paper identity. No internet permission, no accounts, no tracking.',
+    'Download the official Notey 2.1.1 for Android: offline notes, folders, tags, attachments and reminders in the new Sunlit Paper identity. No internet permission, no accounts, no tracking.',
   heroBadge: 'Official app · Version {version} · Sunlit Paper',
   heroTitle: 'Notey — a quiet place for your notes',
   heroSubtitle:
-    'Notey is an offline-first Android notes app. Every note, folder, tag, attachment and reminder stays in private storage on your device. Version 2.0.0 introduces Sunlit Paper: warm paper, frosted glass and sunrise gold and coral gradients.',
+    'Notey is an offline-first Android notes app. Every note, folder, tag, attachment and reminder stays in private storage on your device. Version 2.1.1 introduces Sunlit Paper: warm paper, frosted glass and sunrise gold and coral gradients.',
   downloadCta: 'Download Notey {version} (APK)',
   releaseCta: 'View the release on GitHub',
   privacyCta: 'Privacy Policy',
@@ -444,7 +444,7 @@ const en: NoteyCopy = {
     ],
   },
   whatsNew: {
-    title: "What's new in Notey 2.0.0",
+    title: "What's new in Notey 2.1.1",
     lead:
       'This release is a complete redesign, not a repaint. Notes, folders, tags, attachments, reminders and backup behave as before; everything you see and touch is new.',
     items: [
@@ -490,7 +490,7 @@ const en: NoteyCopy = {
   },
   features: {
     title: 'What the app can do',
-    lead: 'Everything below ships in version 2.0.0 and is documented in the official Notey repository.',
+    lead: 'Everything below ships in version 2.1.1 and is documented in the official Notey repository.',
     items: [
       {
         title: 'Rich text',
@@ -590,7 +590,7 @@ const en: NoteyCopy = {
   download: {
     title: 'Download',
     lead:
-      'Version 2.0.0 is available from the official GitHub Releases page, the only recommended source. The file is a signed TECH VISION DZ package and installs over the previous version without losing your notes.',
+      'Version 2.1.1 is available from the official GitHub Releases page, the only recommended source. The file is a signed TECH VISION DZ package and installs over the previous version without losing your notes.',
     note:
       'To update Notey, install the new APK over the current app and do not uninstall first: uninstalling removes the private app storage and with it all your notes and attachments.',
     primaryLabel: 'Download Notey {version} (APK)',
@@ -611,7 +611,7 @@ const en: NoteyCopy = {
       'Download Notey from the official GitHub Releases page or from this page. Before installing, check the package name, version code and checksum, and never install a modified build.',
     items: [
       'An official release signed by TECH VISION DZ with the package name com.techvisiondz.notey.',
-      'Version 2.0.0 with version code 8, so the version never goes backwards when installing an update.',
+      'Version 2.1.1 with version code 9, so the version never goes backwards when installing an update.',
       'The app does not declare the internet permission, so it cannot send data off the device.',
       'No analytics, advertising, crash-reporting or social SDKs are included.',
       'Do not install a build from an untrusted source, and always verify the file checksum.',
@@ -621,7 +621,7 @@ const en: NoteyCopy = {
   install: {
     title: 'How to install',
     steps: [
-      'Tap the download button above to get the official 2.0.0 APK from GitHub.',
+      'Tap the download button above to get the official 2.1.1 APK from GitHub.',
       'Open the file from the download notification or a file manager.',
       'If Android asks, allow installation from that source for this install only.',
       'Finish the installation and open Notey.',
@@ -648,7 +648,7 @@ const en: NoteyCopy = {
       },
       {
         label: 'Official release page on GitHub',
-        note: 'v2.0.0 release notes and the official APK file.',
+        note: 'v2.1.1 release notes and the official APK file.',
       },
       {
         label: 'Notey repository on GitHub',
@@ -667,11 +667,11 @@ const fr: NoteyCopy = {
   langSwitchLabel: 'Choisir la langue de la page',
   metaTitle: 'Notey — une application de notes sereine pour Android',
   metaDescription:
-    'Téléchargez Notey 2.0.0 officiel pour Android : notes hors ligne, dossiers, étiquettes, pièces jointes et rappels dans la nouvelle identité Sunlit Paper. Sans permission internet, sans compte, sans suivi.',
+    'Téléchargez Notey 2.1.1 officiel pour Android : notes hors ligne, dossiers, étiquettes, pièces jointes et rappels dans la nouvelle identité Sunlit Paper. Sans permission internet, sans compte, sans suivi.',
   heroBadge: 'Application officielle · Version {version} · Sunlit Paper',
   heroTitle: 'Notey — un endroit calme pour vos notes',
   heroSubtitle:
-    'Notey est une application Android de notes qui fonctionne hors ligne. Chaque note, dossier, étiquette, pièce jointe et rappel reste dans le stockage privé de votre appareil. La version 2.0.0 introduit Sunlit Paper : papier chaleureux, verre dépoli et dégradés or et corail.',
+    'Notey est une application Android de notes qui fonctionne hors ligne. Chaque note, dossier, étiquette, pièce jointe et rappel reste dans le stockage privé de votre appareil. La version 2.1.1 introduit Sunlit Paper : papier chaleureux, verre dépoli et dégradés or et corail.',
   downloadCta: 'Télécharger Notey {version} (APK)',
   releaseCta: 'Voir la version sur GitHub',
   privacyCta: 'Politique de confidentialité',
@@ -707,7 +707,7 @@ const fr: NoteyCopy = {
     ],
   },
   whatsNew: {
-    title: 'Nouveautés de Notey 2.0.0',
+    title: 'Nouveautés de Notey 2.1.1',
     lead:
       'Cette version est une refonte complète, pas un simple rafraîchissement. Les notes, dossiers, étiquettes, pièces jointes, rappels et sauvegardes fonctionnent comme avant ; tout ce que vous voyez est nouveau.',
     items: [
@@ -753,7 +753,7 @@ const fr: NoteyCopy = {
   },
   features: {
     title: 'Ce que l’application sait faire',
-    lead: 'Tout ce qui suit est présent dans la version 2.0.0 et documenté dans le dépôt officiel Notey.',
+    lead: 'Tout ce qui suit est présent dans la version 2.1.1 et documenté dans le dépôt officiel Notey.',
     items: [
       {
         title: 'Texte enrichi',
@@ -853,7 +853,7 @@ const fr: NoteyCopy = {
   download: {
     title: 'Téléchargement',
     lead:
-      'La version 2.0.0 est disponible sur la page officielle GitHub Releases, la seule source recommandée. Le fichier est un paquet signé TECH VISION DZ et s’installe par-dessus la version précédente sans perdre vos notes.',
+      'La version 2.1.1 est disponible sur la page officielle GitHub Releases, la seule source recommandée. Le fichier est un paquet signé TECH VISION DZ et s’installe par-dessus la version précédente sans perdre vos notes.',
     note:
       'Pour mettre à jour Notey, installez le nouvel APK par-dessus l’application et ne désinstallez pas d’abord : la désinstallation supprime le stockage privé et donc toutes vos notes et pièces jointes.',
     primaryLabel: 'Télécharger Notey {version} (APK)',
@@ -874,7 +874,7 @@ const fr: NoteyCopy = {
       'Téléchargez Notey depuis la page GitHub Releases officielle ou depuis cette page. Avant l’installation, vérifiez le nom du package, le code de version et l’empreinte, et n’installez jamais une version modifiée.',
     items: [
       'Une version officielle signée par TECH VISION DZ avec le package com.techvisiondz.notey.',
-      'La version 2.0.0 avec le code 8, donc jamais de version rétrogradée lors d’une mise à jour.',
+      'La version 2.1.1 avec le code 9, donc jamais de version rétrogradée lors d’une mise à jour.',
       'L’application ne déclare pas la permission internet : elle ne peut pas envoyer de données.',
       'Aucun SDK d’analyse, de publicité, de rapport de plantage ou de réseau social.',
       'N’installez pas de version d’une source non fiable et vérifiez toujours l’empreinte.',
@@ -884,7 +884,7 @@ const fr: NoteyCopy = {
   install: {
     title: 'Installation',
     steps: [
-      'Touchez le bouton de téléchargement pour obtenir l’APK officiel 2.0.0 depuis GitHub.',
+      'Touchez le bouton de téléchargement pour obtenir l’APK officiel 2.1.1 depuis GitHub.',
       'Ouvrez le fichier depuis la notification ou un gestionnaire de fichiers.',
       'Si Android le demande, autorisez l’installation depuis cette source pour cette fois.',
       'Terminez l’installation et ouvrez Notey.',
@@ -911,7 +911,7 @@ const fr: NoteyCopy = {
       },
       {
         label: 'Page de version officielle sur GitHub',
-        note: 'Notes de la version v2.0.0 et fichier APK officiel.',
+        note: 'Notes de la version v2.1.1 et fichier APK officiel.',
       },
       {
         label: 'Dépôt Notey sur GitHub',
@@ -930,11 +930,11 @@ const ru: NoteyCopy = {
   langSwitchLabel: 'Выбор языка страницы',
   metaTitle: 'Notey — спокойное приложение для заметок на Android',
   metaDescription:
-    'Скачайте официальный Notey 2.0.0 для Android: заметки без интернета, папки, теги, вложения и напоминания в новом стиле Sunlit Paper. Без доступа к интернету, без аккаунтов и без слежки.',
+    'Скачайте официальный Notey 2.1.1 для Android: заметки без интернета, папки, теги, вложения и напоминания в новом стиле Sunlit Paper. Без доступа к интернету, без аккаунтов и без слежки.',
   heroBadge: 'Официальное приложение · Версия {version} · Sunlit Paper',
   heroTitle: 'Notey — тихое место для ваших заметок',
   heroSubtitle:
-    'Notey — приложение для заметок на Android, которое работает без интернета. Каждая заметка, папка, тег, вложение и напоминание хранятся в приватном хранилище на вашем устройстве. Версия 2.0.0 представляет Sunlit Paper: тёплая бумага, матовое стекло и градиенты золота и коралла.',
+    'Notey — приложение для заметок на Android, которое работает без интернета. Каждая заметка, папка, тег, вложение и напоминание хранятся в приватном хранилище на вашем устройстве. Версия 2.1.1 представляет Sunlit Paper: тёплая бумага, матовое стекло и градиенты золота и коралла.',
   downloadCta: 'Скачать Notey {version} (APK)',
   releaseCta: 'Релиз на GitHub',
   privacyCta: 'Политика конфиденциальности',
@@ -970,7 +970,7 @@ const ru: NoteyCopy = {
     ],
   },
   whatsNew: {
-    title: 'Что нового в Notey 2.0.0',
+    title: 'Что нового в Notey 2.1.1',
     lead:
       'Это полный редизайн, а не косметическое обновление. Заметки, папки, теги, вложения, напоминания и резервные копии работают как раньше; всё, что вы видите и трогаете, стало новым.',
     items: [
@@ -1016,7 +1016,7 @@ const ru: NoteyCopy = {
   },
   features: {
     title: 'Возможности приложения',
-    lead: 'Всё перечисленное есть в версии 2.0.0 и описано в официальном репозитории Notey.',
+    lead: 'Всё перечисленное есть в версии 2.1.1 и описано в официальном репозитории Notey.',
     items: [
       {
         title: 'Форматированный текст',
@@ -1116,7 +1116,7 @@ const ru: NoteyCopy = {
   download: {
     title: 'Загрузка',
     lead:
-      'Версия 2.0.0 доступна на официальной странице GitHub Releases — единственном рекомендуемом источнике. Это подписанный пакет TECH VISION DZ, который устанавливается поверх предыдущей версии без потери заметок.',
+      'Версия 2.1.1 доступна на официальной странице GitHub Releases — единственном рекомендуемом источнике. Это подписанный пакет TECH VISION DZ, который устанавливается поверх предыдущей версии без потери заметок.',
     note:
       'Чтобы обновить Notey, установите новый APK поверх приложения и не удаляйте его заранее: удаление стирает приватное хранилище и все заметки с вложениями.',
     primaryLabel: 'Скачать Notey {version} (APK)',
@@ -1134,10 +1134,10 @@ const ru: NoteyCopy = {
   security: {
     title: 'Безопасность и подлинность',
     lead:
-      'Скачивайте Notey только со страницы GitHub Releases или с этой страницы. Перед установкой проверьте имя пакета, код версии и сумму и не устанавливайте изменённые сборки.',
+      'Скачивайте Notey только со страниц GitHub Releases или с этой страницы. Перед установкой проверьте имя пакета, код версии и сумму и не устанавливайте изменённые сборки.',
     items: [
       'Официальный релиз, подписанный TECH VISION DZ, с пакетом com.techvisiondz.notey.',
-      'Версия 2.0.0 с кодом 8, поэтому версия не понижается при обновлении.',
+      'Версия 2.1.1 с кодом 9, поэтому версия не понижается при обновлении.',
       'Приложение не объявляет разрешение на интернет и не может передавать данные.',
       'Нет SDK аналитики, рекламы, отчётов о сбоях и социальных сетей.',
       'Не устанавливайте сборки из ненадёжных источников и всегда проверяйте сумму файла.',
@@ -1147,21 +1147,21 @@ const ru: NoteyCopy = {
   install: {
     title: 'Установка',
     steps: [
-      'Нажмите кнопку загрузки, чтобы получить официальный APK 2.0.0 с GitHub.',
-      'Откройте файл из уведомления о загрузке или из файлового менеджера.',
-      'Если Android попросит, разрешите установку из этого источника только на этот раз.',
+      'Нажмите кнопку загрузки, чтобы получить официальный APK 2.1.1 с GitHub.',
+      'Откройте файл из уведомления о загрузке или в файловом менеджере.',
+      'Если Android запросит разрешение, разрешите установку из этого источника для текущей установки.',
       'Завершите установку и откройте Notey.',
-      'Не удаляйте старую версию перед обновлением, чтобы сохранить заметки.',
+      'Не удаляйте старую версию перед обновлением, чтобы ваши заметки и вложения сохранились.',
     ],
   },
   privacySummary: {
     title: 'Конфиденциальность и безопасность',
     lead:
-      'Конфиденциальность Notey структурная, а не обещанная: возможности отправить данные с устройства в приложении просто нет.',
+      'Конфиденциальность Notey является структурной, а не декларативной: возможность отправки данных с устройства в приложении отсутствует.',
     items: [
-      'Нет доступа к интернету, сервера и облачной синхронизации.',
+      'Нет разрешения на интернет, сервера и облачной синхронизации.',
       'Нет аккаунтов, аналитики, рекламы и поведенческого отслеживания.',
-      'Резервное копирование Android отключено, поэтому ручной экспорт — единственный способ перенести заметки.',
+      'Резервное копирование Android отключено: перенести заметки можно только вручную через экспорт.',
     ],
     linkLabel: 'Читать политику конфиденциальности Notey',
   },
@@ -1170,11 +1170,11 @@ const ru: NoteyCopy = {
     items: [
       {
         label: 'Политика конфиденциальности Notey',
-        note: 'Что приложение хранит локально, его разрешения, резервные копии и удаление данных.',
+        note: 'Что приложение сохраняет локально, разрешения, резервное копирование и удаление данных.',
       },
       {
-        label: 'Официальная страница релиза на GitHub',
-        note: 'Примечания к версии v2.0.0 и официальный APK.',
+        label: 'Страница релиза на GitHub',
+        note: 'Примечания к версии v2.1.1 и официальный файл APK.',
       },
       {
         label: 'Репозиторий Notey на GitHub',
@@ -1182,11 +1182,16 @@ const ru: NoteyCopy = {
       },
       {
         label: 'Страница приложения TECH VISION DZ',
-        note: 'Приложение TECH VISION DZ для Android: новости и статьи о технологиях.',
+        note: 'Приложение TECH VISION DZ для Android: новости и технические статьи.',
       },
     ],
   },
-  privacyFooter: 'Чтобы узнать, как приложение обращается с данными, прочитайте политику конфиденциальности Notey.',
+  privacyFooter: 'Чтобы узнать, как приложение работает с вашими данными, прочитайте политику конфиденциальности Notey.',
 }
 
-export const noteyCopy: Record<NoteyLanguage, NoteyCopy> = { ar, en, fr, ru }
+export const noteyCopy: Record<NoteyLanguage, NoteyCopy> = {
+  ar,
+  en,
+  fr,
+  ru,
+}

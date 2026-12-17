@@ -73,13 +73,13 @@ afterEach(() => {
 })
 
 describe('Notey release access policy', () => {
-  it('resolves the Notey key to the official v2.0.0 release without a DB call', async () => {
+  it('resolves the Notey key to the official v2.1.1 release without a DB call', async () => {
     expect(NOTEY_RELEASE_APP_KEY).toBe('notey-android')
     await expect(getOfficialReleaseUrl('notey-android')).resolves.toBe(
-      'https://github.com/TechVisionDZ/notey/releases/tag/v2.0.0',
+      'https://github.com/TechVisionDZ/notey/releases/tag/v2.1.1',
     )
     expect(noteyRelease.releaseUrl).toBe(
-      'https://github.com/TechVisionDZ/notey/releases/tag/v2.0.0',
+      'https://github.com/TechVisionDZ/notey/releases/tag/v2.1.1',
     )
     expect(rpcMock).not.toHaveBeenCalled()
   })
