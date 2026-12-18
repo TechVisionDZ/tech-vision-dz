@@ -157,6 +157,7 @@ function russianArticle(): ArticleForEdit {
   return {
     id: 'article-1',
     status: 'draft',
+    media_type: 'image',
     author_id: 'author-1',
     category_id: null,
     featured: false,

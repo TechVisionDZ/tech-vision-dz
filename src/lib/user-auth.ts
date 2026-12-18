@@ -19,7 +19,18 @@ export async function registerUser(input: {
   email: string
   password: string
   displayName: string | null
+  legalConsentAccepted: boolean
 }): Promise<RegisterResult> {
+  if (!input.legalConsentAccepted) {
+    return {
+      ok: false,
+      requiresConfirmation: false,
+      userId: null,
+      sessionCreated: false,
+      error: 'legal-consent-required',
+    }
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,

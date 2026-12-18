@@ -891,6 +891,7 @@ export interface ArticleEditorDraftInput {
   // action today, so omitting this field preserves every existing row.
   removed_language_codes?: string[]
   tag_ids: string[]
+  media_type: 'image' | 'video'
   cover_media_id: string | null
   gallery_media_ids: string[]
   video_url: string | null
@@ -906,6 +907,7 @@ export interface ArticleEditorDraftInput {
 export interface ArticleForEdit {
   id: string
   status: ArticleStatus
+  media_type: 'image' | 'video' | null
   author_id: string | null
   category_id: string | null
   featured: boolean
@@ -952,7 +954,7 @@ function toTranslationInput(
 
 const articleEditSelect = `
   id, status, author_id, category_id, featured, published_at, scheduled_for,
-  reading_time_minutes, video_url, software_name, software_version, download_url,
+  reading_time_minutes, media_type, video_url, software_name, software_version, download_url,
   affiliate_link_id, download_link_id,
   article_translations (
     language_code, title, slug, excerpt, body, seo_title, meta_description, keywords
@@ -1003,6 +1005,7 @@ export async function getArticleForEdit(id: string): Promise<ArticleForEdit | nu
     tag_ids: (data.article_tags ?? []).map(
       (t: { tag_id: string }) => t.tag_id,
     ),
+    media_type: data.media_type === 'video' ? 'video' : data.media_type === 'image' ? 'image' : null,
     cover_media_id: mediaByRole.get('cover') ?? null,
     gallery_media_ids: galleryMediaIds,
     video_media_id: mediaByRole.get('video') ?? null,
@@ -1180,6 +1183,7 @@ export async function createArticleDraft(
       featured: input.featured,
       reading_time_minutes: input.reading_time_minutes,
       scheduled_for: input.scheduled_for,
+      media_type: input.media_type,
       video_url: input.video_url,
       software_name: input.software_name,
       software_version: input.software_version,
@@ -1220,6 +1224,16 @@ export async function updateArticleDraft(
   id: string,
   input: ArticleEditorDraftInput,
 ): Promise<void> {
+  // Media relations are written first so a media-type switch removes the old
+  // type's rows before the article row advertises the new type. The database
+  // triggers then see a consistent final state on the article update.
+  if (input.media_type === 'video') {
+    await setArticleCover(id, null)
+    await setArticleGallery(id, [])
+  } else {
+    await setArticleMediaRole(id, 'video', null)
+  }
+
   const { error } = await supabase
     .from('articles')
     .update({
@@ -1228,6 +1242,7 @@ export async function updateArticleDraft(
       featured: input.featured,
       reading_time_minutes: input.reading_time_minutes,
       scheduled_for: input.scheduled_for,
+      media_type: input.media_type,
       video_url: input.video_url,
       software_name: input.software_name,
       software_version: input.software_version,
@@ -1240,16 +1255,19 @@ export async function updateArticleDraft(
     throw error
   }
 
+  if (input.media_type === 'video') {
+    await setArticleMediaRole(id, 'video', input.video_media_id)
+  } else {
+    await setArticleCover(id, input.cover_media_id)
+    await setArticleGallery(id, input.gallery_media_ids)
+  }
+  await setArticleMediaRole(id, 'download', input.download_media_id)
   await saveTranslations(
     id,
     saveableTranslations(input.translations),
     input.removed_language_codes ?? [],
   )
   await saveTags(id, input.tag_ids)
-  await setArticleCover(id, input.cover_media_id)
-  await setArticleGallery(id, input.gallery_media_ids)
-  await setArticleMediaRole(id, 'video', input.video_media_id)
-  await setArticleMediaRole(id, 'download', input.download_media_id)
 }
 
 export async function publishArticle(id: string): Promise<void> {

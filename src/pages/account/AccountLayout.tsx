@@ -2,6 +2,12 @@
 import { Navigate, Outlet, useLocation, NavLink } from 'react-router-dom'
 import { useAuth } from '../../lib/auth-context'
 import { supabase } from '../../lib/supabase/client'
+import {
+  getLegalConsentStatus,
+  isConsentCurrent,
+  type LegalConsentStatus,
+} from '../../lib/legal-consent'
+import { LegalConsentScreen } from './LegalConsentScreen'
 
 // Guard for the public /account area. Any signed-in user (admin or normal) may
 // manage their own account. Normal users are never routed to /admin here; that
@@ -13,6 +19,29 @@ export function AccountLayout() {
   const { loading, session, mfaNeeded, aal, nextAal, isAdmin } = useAuth()
   const location = useLocation()
   const [registrationComplete, setRegistrationComplete] = useState<boolean | null>(null)
+  const [consentResult, setConsentResult] = useState<{
+    userId: string
+    ok: boolean
+    status: LegalConsentStatus | null
+    error: string | null
+  } | null>(null)
+  const [consentAttempt, setConsentAttempt] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    const userId = session?.user?.id
+    if (!userId || isAdmin) {
+      return () => {
+        active = false
+      }
+    }
+    void getLegalConsentStatus().then((result) => {
+      if (active) setConsentResult({ userId, ...result })
+    })
+    return () => {
+      active = false
+    }
+  }, [session?.user?.id, isAdmin, consentAttempt])
 
   useEffect(() => {
     let active = true
@@ -86,6 +115,69 @@ export function AccountLayout() {
         state={{ from: location.pathname + location.search }}
       />
     )
+  }
+
+  // Admin accounts are completely exempt: no consent RPC, no consent screen and
+  // no consent-related deletion option. Their existing admin routes and MFA
+  // enrollment flow are untouched.
+  if (!isAdmin) {
+    const currentConsent =
+      consentResult?.userId === session.user.id ? consentResult : null
+    if (currentConsent && !currentConsent.ok) {
+      return (
+        <div className="page-section">
+          <div className="container container--narrow">
+            <div className="auth-card" role="alert">
+              <h1 className="auth-card__title">تعذر التحقق من الموافقة</h1>
+              <p className="auth-card__subtitle">
+                {currentConsent.error ?? 'تعذر التحقق من الموافقة. حاول مرة أخرى.'}
+              </p>
+              <div className="auth-card__actions">
+                <button
+                  type="button"
+                  className="button button--primary"
+                  onClick={() => {
+                    setConsentResult(null)
+                    setConsentAttempt((attempt) => attempt + 1)
+                  }}
+                >
+                  إعادة المحاولة
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    if (!currentConsent) {
+      return (
+        <div className="page-section">
+          <div className="container">
+            <p className="empty-state">جارٍ التحقق من الموافقة...</p>
+          </div>
+        </div>
+      )
+    }
+
+    if (!currentConsent.status || !isConsentCurrent(currentConsent.status)) {
+      return (
+        <LegalConsentScreen
+          onAccepted={(status) => {
+            setConsentResult({
+              userId: session.user.id,
+              ok: true,
+              status,
+              error: null,
+            })
+          }}
+          onRetry={() => {
+            setConsentResult(null)
+            setConsentAttempt((attempt) => attempt + 1)
+          }}
+        />
+      )
+    }
   }
 
   if (registrationComplete === null) {
