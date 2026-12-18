@@ -76,6 +76,21 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://techvisiondz.com/TechyPlayer</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://techvisiondz.com/TechyPlayer/Privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://techvisiondz.com/TechyPlayer/Terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://techvisiondz.com/privacy-policy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>

@@ -38,6 +38,13 @@ const NoteyPrivacyPage = lazy(() =>
 const NoteyTermsPage = lazy(() =>
   import('./pages/NoteyTermsPage').then((m) => ({ default: m.NoteyTermsPage })),
 )
+const TechyPlayerPage = lazy(() => import('./pages/TechyPlayerPage').then((m) => ({ default: m.TechyPlayerPage })))
+const TechyPlayerPrivacyPage = lazy(() =>
+  import('./pages/TechyPlayerPrivacyPage').then((m) => ({ default: m.TechyPlayerPrivacyPage })),
+)
+const TechyPlayerTermsPage = lazy(() =>
+  import('./pages/TechyPlayerTermsPage').then((m) => ({ default: m.TechyPlayerTermsPage })),
+)
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
 )
@@ -236,6 +243,9 @@ function App() {
               <Route path="/Notey" element={<NoteyPage />} />
               <Route path="/Notey/Privacy" element={<NoteyPrivacyPage />} />
               <Route path="/Notey/Terms" element={<NoteyTermsPage />} />
+              <Route path="/TechyPlayer" element={<TechyPlayerPage />} />
+              <Route path="/TechyPlayer/Privacy" element={<TechyPlayerPrivacyPage />} />
+              <Route path="/TechyPlayer/Terms" element={<TechyPlayerTermsPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/sources" element={<SourcesPage />} />
               <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />

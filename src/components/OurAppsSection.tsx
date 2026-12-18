@@ -3,6 +3,7 @@ import { Container } from './Container'
 import { FOOTER_APPS } from '../lib/footer-apps'
 import { NOOR_HOME_PATH } from '../lib/noor-routes'
 import { NOTEY_HOME_PATH } from '../lib/notey-routes'
+import { TECHY_PLAYER_HOME_PATH } from '../lib/techy-player-routes'
 
 interface HomeAppsCopy {
   eyebrow: string
@@ -54,6 +55,7 @@ const APP_LINKS: Record<string, string> = {
   noor: NOOR_HOME_PATH,
   'tech-vision-dz': '/app',
   notey: NOTEY_HOME_PATH,
+  'techy-player': TECHY_PLAYER_HOME_PATH,
 }
 
 export function OurAppsSection({ lang }: { lang: string }) {
