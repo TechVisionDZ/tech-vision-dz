@@ -3,10 +3,12 @@ import { Navigate, Outlet, useLocation, NavLink } from 'react-router-dom'
 import { useAuth } from '../../lib/auth-context'
 import { supabase } from '../../lib/supabase/client'
 import {
+  acceptLegalConsents,
   getLegalConsentStatus,
   isConsentCurrent,
   type LegalConsentStatus,
 } from '../../lib/legal-consent'
+import { consumePendingOAuthConsent } from '../../lib/registration-pending'
 import { LegalConsentScreen } from './LegalConsentScreen'
 
 // Guard for the public /account area. Any signed-in user (admin or normal) may
@@ -35,9 +37,15 @@ export function AccountLayout() {
         active = false
       }
     }
-    void getLegalConsentStatus().then((result) => {
-      if (active) setConsentResult({ userId, ...result })
-    })
+    const activeUserId = userId
+    async function load() {
+      if (consumePendingOAuthConsent()) {
+        await acceptLegalConsents()
+      }
+      const result = await getLegalConsentStatus()
+      if (active) setConsentResult({ userId: activeUserId, ...result })
+    }
+    void load()
     return () => {
       active = false
     }

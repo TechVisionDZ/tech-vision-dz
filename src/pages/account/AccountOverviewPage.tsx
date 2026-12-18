@@ -11,7 +11,7 @@ import {
   removeUserAvatar,
   ALLOWED_AVATAR_MIME_TYPES,
 } from '../../lib/avatar'
-import { takePendingRegistration } from '../../lib/registration-pending'
+import { clearPendingRegistration, consumePendingRegistration } from '../../lib/registration-pending'
 import { getCountryOptions, GENDER_OPTIONS } from '../../lib/countries'
 import { validateRegistrationProfile } from '../../lib/registration-profile'
 import { completeRegistrationProfile } from '../../lib/user-auth'
@@ -61,14 +61,20 @@ export function AccountOverviewPage() {
       }
 
       // Complete pending registration (email-confirmation flow) if we have stashed data.
+      let pendingCompletionMessage: string | null = null
       try {
-        const pending = await takePendingRegistration()
+        const pending = await consumePendingRegistration()
         if (pending) {
           const { path } = await uploadUserAvatar(session.user.id, pending.file)
-          await completeRegistrationProfile({ ...pending.profile, avatarUrl: path })
+          const completion = await completeRegistrationProfile({ ...pending.profile, avatarUrl: path })
+          if (completion.ok) {
+            clearPendingRegistration()
+          } else {
+            pendingCompletionMessage = completion.error ?? 'تعذر إكمال بيانات التسجيل المحفوظة على هذا المتصفح.'
+          }
         }
-      } catch {
-        // Non-blocking: user can still use account; profile may be completed later.
+      } catch (e) {
+        pendingCompletionMessage = e instanceof Error ? e.message : 'تعذر رفع صورة الملف الشخصي المحفوظة على هذا المتصفح.'
       }
 
       const { data, error } = await supabase
@@ -81,6 +87,12 @@ export function AccountOverviewPage() {
         const row = data as ProfileRow
         setProfile(row)
         setDisplayName(row.display_name ?? '')
+      }
+      if (pendingCompletionMessage) {
+        setMessage({
+          type: 'error',
+          text: pendingCompletionMessage + ' يمكنك إعادة رفع الصورة من نموذج إكمال التسجيل أدناه.',
+        })
       }
       setLoadingProfile(false)
     }

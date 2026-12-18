@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+﻿import { useMemo, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../lib/auth-context'
 import { resolveRedirectDestination } from '../../lib/auth-aal'
@@ -16,7 +16,12 @@ import { usePageMeta } from '../../lib/usePageMeta'
 import { resolveLanguage } from '../../lib/locale'
 import { toArabicAuthError } from '../../lib/auth-error-messages'
 import { uploadUserAvatar, validateAvatarFile, ALLOWED_AVATAR_MIME_TYPES } from '../../lib/avatar'
-import { stashPendingRegistration } from '../../lib/registration-pending'
+import {
+  clearPendingRegistration,
+  stashPendingOAuthConsent,
+  stashPendingRegistration,
+  type PendingRegistrationProfile,
+} from '../../lib/registration-pending'
 import { SocialAuthButtons } from '../../components/SocialAuthButtons'
 import { LEGAL_CONSENT_DOCUMENTS, acceptLegalConsents } from '../../lib/legal-consent'
 
@@ -109,13 +114,19 @@ export function RegisterPage() {
       return
     }
     if (!avatarFile) {
-      setError('صورة الملف الشخصي مطلوبة.')
+      setError('يرجى اختيار صورة للملف الشخصي.')
       return
     }
-
     if (!legalAccepted) {
       setError('يجب الموافقة على شروط الخدمة وسياسة الخصوصية قبل إنشاء الحساب.')
       return
+    }
+
+    const pendingProfile: PendingRegistrationProfile = {
+      displayName: profileValidation.displayName,
+      gender: profileValidation.gender as PendingRegistrationProfile['gender'],
+      countryCode: profileValidation.countryCode,
+      dateOfBirth: profileValidation.dateOfBirth,
     }
 
     setError(null)
@@ -125,6 +136,7 @@ export function RegisterPage() {
         email: accountValidation.email,
         password: accountValidation.password,
         displayName: profileValidation.displayName,
+        profile: pendingProfile,
         legalConsentAccepted: legalAccepted,
       })
       if (!result.ok) {
@@ -147,25 +159,22 @@ export function RegisterPage() {
         }
         const { path } = await uploadUserAvatar(result.userId, avatarFile)
         const completion = await completeRegistrationProfile({
-          displayName: profileValidation.displayName,
-          gender: profileValidation.gender as 'male' | 'female' | 'prefer_not_to_say',
-          countryCode: profileValidation.countryCode,
-          dateOfBirth: profileValidation.dateOfBirth,
+          ...pendingProfile,
           avatarUrl: path,
         })
         if (!completion.ok) {
-          setError(toArabicAuthError(completion.error) ?? 'تم إنشاء الحساب لكن تعذر حفظ بيانات الملف الشخصي. سجّل الدخول لإكمال التسجيل.')
+          setError(
+            (toArabicAuthError(completion.error) ?? 'تعذر حفظ بيانات الملف الشخصي بعد إنشاء الحساب.') +
+              ' سجّل الدخول من صفحة الحساب لإكمال صورة الملف الشخصي.',
+          )
           return
         }
+        clearPendingRegistration()
       } else {
-        // Email confirmation required: try same-browser handoff; if it fails
-        // (storage limits / blocked), the account page enforces completion.
-        await stashPendingRegistration(avatarFile, {
-          displayName: profileValidation.displayName,
-          gender: profileValidation.gender as 'male' | 'female' | 'prefer_not_to_say',
-          countryCode: profileValidation.countryCode,
-          dateOfBirth: profileValidation.dateOfBirth,
-        })
+        // Email confirmation required: keep a same-browser handoff for avatar
+        // upload after confirmation. Name/gender/country/date of birth are also
+        // sent as validated signup metadata and synced server-side on auth insert.
+        await stashPendingRegistration(avatarFile, pendingProfile)
       }
 
       setRequiresConfirmation(true)
@@ -202,7 +211,7 @@ export function RegisterPage() {
           <div className="auth-card">
             <h1 className="auth-card__title">تحقق من بريدك الإلكتروني</h1>
             <p className="auth-card__subtitle">
-              أرسلنا رسالة تأكيد إلى {email}. افتح الرابط الموجود في الرسالة لتفعيل حسابك. إذا لم تجد الرسالة، تحقق من البريد غير المرغوب.
+              أرسلنا رسالة تأكيد إلى {email}. افتح الرابط الموجود في الرسالة لتأكيد حسابك. تم حفظ بيانات ملفك الشخصي، وبعد التأكيد سجّل الدخول لإكمال رفع صورة الملف الشخصي إذا طُلب منك ذلك.
             </p>
             {resent && (
               <p className="auth-form__message auth-form__message--success" role="status">
@@ -240,7 +249,7 @@ export function RegisterPage() {
         <div className="auth-card">
           <h1 className="auth-card__title">إنشاء حساب</h1>
           <p className="auth-card__subtitle">
-            أنشئ حسابًا للانضمام إلى النقاش وحفظ المقالات.
+            أنشئ حساباً للاطلاع على الأخبار وحفظ المقالات.
           </p>
 
           <form className="auth-form" onSubmit={handleSubmit} aria-busy={submitting}>
@@ -356,7 +365,7 @@ export function RegisterPage() {
                 {avatarPreview ? (
                   <img src={avatarPreview} alt="معاينة الصورة" className="auth-avatar-upload__preview" />
                 ) : (
-                  <div className="auth-avatar-upload__placeholder" aria-hidden="true">?</div>
+                  <div className="auth-avatar-upload__placeholder" aria-hidden="true">؟</div>
                 )}
                 <input
                   type="file"
@@ -416,6 +425,7 @@ export function RegisterPage() {
             disabled={submitting || !legalAccepted}
             onError={(message) => setError(message || null)}
             onPendingChange={setSocialPending}
+            onBeforeSignIn={() => stashPendingOAuthConsent()}
           />
           {!legalAccepted && (
             <p className="auth-field__hint" role="note">
@@ -426,7 +436,7 @@ export function RegisterPage() {
           <p className="auth-card__switch">
             لديك حساب بالفعل؟{' '}
             <Link to="/auth/login" state={{ from }}>
-              سجّل الدخول
+              سجل الدخول
             </Link>
           </p>
         </div>

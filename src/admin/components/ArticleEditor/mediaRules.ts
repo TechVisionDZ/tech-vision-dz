@@ -40,3 +40,18 @@ export function validateArticleMediaSelection(state: EditorFormState): string | 
   }
   return null
 }
+
+export function validateArticleForPublish(state: EditorFormState): string | null {
+  const selection = validateArticleMediaSelection(state)
+  if (selection) return selection
+  if (state.mediaType === 'image') {
+    if (!hasImageMedia(state)) {
+      return 'مقال الصور يتطلب صورة غلاف أو معرض صور قبل النشر'
+    }
+    return null
+  }
+  if (!hasVideoMedia(state)) {
+    return 'مقال الفيديو يتطلب فيديو مرفوعاً واحداً أو رابط فيديو خارجي واحداً قبل النشر'
+  }
+  return null
+}

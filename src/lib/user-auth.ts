@@ -15,10 +15,17 @@ export interface RegisterResult {
   error: string | null
 }
 
+export interface RegisterProfileMetadata {
+  gender: 'male' | 'female' | 'prefer_not_to_say'
+  countryCode: string
+  dateOfBirth: string
+}
+
 export async function registerUser(input: {
   email: string
   password: string
   displayName: string | null
+  profile?: RegisterProfileMetadata
   legalConsentAccepted: boolean
 }): Promise<RegisterResult> {
   if (!input.legalConsentAccepted) {
@@ -31,12 +38,25 @@ export async function registerUser(input: {
     }
   }
 
+  const profileData = input.profile
+    ? {
+        gender: input.profile.gender,
+        country_code: input.profile.countryCode,
+        date_of_birth: input.profile.dateOfBirth,
+      }
+    : undefined
+
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,
     options: {
       emailRedirectTo: originPath('/account'),
-      data: { display_name: input.displayName ?? undefined },
+      data: {
+        display_name: input.displayName ?? undefined,
+        ...(profileData ?? {}),
+        registration_profile: profileData,
+        legal_consent_accepted: true,
+      },
     },
   })
 

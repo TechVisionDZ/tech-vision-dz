@@ -1,6 +1,13 @@
 ﻿import { describe, expect, it } from 'vitest'
 import { calculateAge, isAtLeastAge, validateRegistrationProfile } from '../lib/registration-profile'
 import { getCountryOptions, getRegistrationCountryOptions, isValidCountryCode, ISO_COUNTRY_CODES } from '../lib/countries'
+import { validateSignUp } from '../lib/user-auth-utils'
+import {
+  clearPendingRegistration,
+  consumePendingRegistration,
+  peekPendingRegistrationProfile,
+  stashPendingRegistration,
+} from '../lib/registration-pending'
 
 describe('registration profile validation', () => {
   const now = new Date('2026-05-13T12:00:00Z')
@@ -14,7 +21,7 @@ describe('registration profile validation', () => {
       displayName: 'Test',
       gender: 'male',
       countryCode: 'DZ',
-      dateOfBirth: '2014-05-13', // turns 12 on 2026-05-13
+      dateOfBirth: '2014-05-13',
       hasAvatar: true,
     }, now)
     expect(r.ok).toBe(false)
@@ -58,6 +65,41 @@ describe('registration profile validation', () => {
       hasAvatar: false,
     }, now)
     expect(r.ok).toBe(false)
+  })
+})
+
+describe('signup account validation', () => {
+  it('accepts valid account details', () => {
+    const result = validateSignUp({
+      displayName: 'Nesyo',
+      email: 'person@example.com',
+      password: 'password123',
+      confirm: 'password123',
+    })
+    expect(result.ok).toBe(true)
+  })
+})
+
+describe('pending registration handoff', () => {
+  it('stores a same-browser avatar handoff without consuming it on read', async () => {
+    clearPendingRegistration()
+    const file = new File(['avatar-bytes'], 'avatar.png', { type: 'image/png' })
+    const stashed = await stashPendingRegistration(file, {
+      displayName: 'Nesyo',
+      gender: 'male',
+      countryCode: 'DZ',
+      dateOfBirth: '2000-01-01',
+    })
+
+    expect(stashed).toBe(true)
+    expect(peekPendingRegistrationProfile()?.displayName).toBe('Nesyo')
+
+    const pending = await consumePendingRegistration()
+    expect(pending?.profile.countryCode).toBe('DZ')
+    expect(pending?.file.name).toBe('avatar.png')
+
+    clearPendingRegistration()
+    expect(peekPendingRegistrationProfile()).toBeNull()
   })
 })
 

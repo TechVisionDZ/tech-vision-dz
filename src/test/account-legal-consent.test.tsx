@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { AuthContext, type AuthState } from '../lib/auth-context'
 import { AccountLayout } from '../pages/account/AccountLayout'
+import { stashPendingOAuthConsent } from '../lib/registration-pending'
 
 const { rpcState, rpcCalls } = vi.hoisted(() => ({
   rpcState: {
@@ -42,15 +43,16 @@ vi.mock('../lib/supabase/client', () => ({
         return { data: rpcState.status, error: rpcState.error }
       }
       if (name === 'accept_legal_consents') {
+        if (!rpcState.acceptError) {
+          rpcState.status = {
+            ...rpcState.status,
+            terms_accepted: rpcState.status.terms_required,
+            privacy_accepted: rpcState.status.privacy_required,
+            consent_current: true,
+          }
+        }
         return {
-          data: rpcState.acceptError
-            ? rpcState.status
-            : {
-                ...rpcState.status,
-                terms_accepted: rpcState.status.terms_required,
-                privacy_accepted: rpcState.status.privacy_required,
-                consent_current: true,
-              },
+          data: rpcState.status,
           error: rpcState.acceptError,
         }
       }
@@ -186,6 +188,19 @@ describe('account legal consent gate', () => {
       name: /أوافق وأرغب في مواصلة استخدام حسابي/,
     })
     fireEvent.click(acceptButton)
+    expect(await screen.findByText('ACCOUNT_CONTENT')).toBeInTheDocument()
+    expect(rpcCalls).toContain('accept_legal_consents')
+  })
+
+  it('completes OAuth registration consent before checking the account gate', async () => {
+    rpcState.status = {
+      ...rpcState.status,
+      terms_accepted: null,
+      privacy_accepted: null,
+      consent_current: false,
+    }
+    stashPendingOAuthConsent()
+    renderAccount()
     expect(await screen.findByText('ACCOUNT_CONTENT')).toBeInTheDocument()
     expect(rpcCalls).toContain('accept_legal_consents')
   })

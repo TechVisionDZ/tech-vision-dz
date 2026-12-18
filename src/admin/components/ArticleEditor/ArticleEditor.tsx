@@ -32,7 +32,7 @@ import {
 } from '../../lib/adminQueries'
 import { slugify } from './slug'
 import { buildPreviewArticle } from './preview'
-import { validateArticleMediaSelection } from './mediaRules'
+import { validateArticleForPublish, validateArticleMediaSelection } from './mediaRules'
 import { ArticleEditorForm } from './ArticleEditorForm'
 import { ArticleView } from '../../../components/ArticleView'
 import { getPublicMediaUrl } from '../../../lib/supabase/storage'
@@ -170,7 +170,7 @@ function validatePublish(form: EditorFormState): string | null {
   if (!form.authorId) {
     return 'يجب اختيار الكاتب قبل النشر'
   }
-  const mediaValidation = validateArticleMediaSelection(form)
+  const mediaValidation = validateArticleForPublish(form)
   if (mediaValidation) {
     return mediaValidation
   }
