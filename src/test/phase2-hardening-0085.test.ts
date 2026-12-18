@@ -115,4 +115,48 @@ describe('0085 Phase 2 production hardening contract', () => {
       /update public\.app_download_stats\s+set download_count = (80|150)/i,
     )
   })
+
+  it('drops the defaulted overloads before recreating the hardened signatures', () => {
+    const dropVisit = migration0085.search(
+      /drop function if exists public\.record_site_visit\(text, text, text\);/i,
+    )
+    const createVisit = migration0085.search(
+      /create or replace function public\.record_site_visit\(\s*p_visitor_id text,\s*p_country_code text,\s*p_page_path text\s*\)/i,
+    )
+    expect(dropVisit).toBeGreaterThan(-1)
+    expect(createVisit).toBeGreaterThan(dropVisit)
+
+    const dropIncrement = migration0085.search(
+      /drop function if exists public\.increment_app_download_count\(text\);/i,
+    )
+    const createIncrement = migration0085.search(
+      /create or replace function public\.increment_app_download_count\(p_app_key text\)/i,
+    )
+    expect(dropIncrement).toBeGreaterThan(-1)
+    expect(createIncrement).toBeGreaterThan(dropIncrement)
+  })
+
+  it('keeps hardened function security attributes and limits drops to the two overloads', () => {
+    const visit =
+      migration0085.match(
+        /create or replace function public\.record_site_visit\(\s*p_visitor_id text,\s*p_country_code text,\s*p_page_path text\s*\)[\s\S]*?\$\$;/,
+      )?.[0] ?? ''
+    expect(visit).toMatch(/security definer/i)
+    expect(visit).toMatch(/set search_path = ''/i)
+    expect(visit).not.toMatch(/default/i)
+
+    const increment =
+      migration0085.match(
+        /create or replace function public\.increment_app_download_count\(p_app_key text\)[\s\S]*?\$\$;/,
+      )?.[0] ?? ''
+    expect(increment).toMatch(/security definer/i)
+    expect(increment).toMatch(/set search_path = ''/i)
+    expect(increment).not.toMatch(/default/i)
+
+    const drops = Array.from(migration0085.matchAll(/drop\s+function[^;]*;/gi))
+    expect(drops).toHaveLength(2)
+    expect(drops[0][0]).toMatch(/record_site_visit\(text,\s*text,\s*text\)/i)
+    expect(drops[1][0]).toMatch(/increment_app_download_count\(text\)/i)
+    expect(migration0085).not.toMatch(/drop\s+table/i)
+  })
 })

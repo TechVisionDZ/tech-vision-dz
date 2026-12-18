@@ -91,6 +91,11 @@ $$;
 revoke all on function public.normalize_public_tracking_path(text) from public, anon, authenticated;
 
 -- ---- Site visit recording ---------------------------------------------------
+-- 0084 gave the three-argument overload defaults. PostgreSQL cannot remove
+-- parameter defaults with CREATE OR REPLACE, and keeping them would make
+-- two-argument calls ambiguous with the legacy wrapper created below.
+drop function if exists public.record_site_visit(text, text, text);
+
 create or replace function public.record_site_visit(
   p_visitor_id text,
   p_country_code text,
@@ -150,6 +155,11 @@ grant execute on function public.record_site_visit(text, text, text) to anon, au
 grant execute on function public.record_site_visit(text, text) to anon, authenticated;
 
 -- ---- Download counter hardening --------------------------------------------
+-- 0082 gave the keyed overload a default. Remove that default so this hardened
+-- signature requires an explicit app key; the legacy zero-argument wrapper is
+-- left in place and its public execution is revoked below.
+drop function if exists public.increment_app_download_count(text);
+
 create or replace function public.increment_app_download_count(p_app_key text)
 returns integer
 language plpgsql
