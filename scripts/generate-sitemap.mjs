@@ -119,11 +119,6 @@ const STATIC_ROUTES = [
   { path: '/Notey', changefreq: 'monthly', priority: '0.6' },
   { path: '/Notey/Privacy', changefreq: 'yearly', priority: '0.3' },
   { path: '/Notey/Terms', changefreq: 'yearly', priority: '0.3' },
-  // Techy Player is an official Android media player app. Capitalised paths mirror
-  // src/lib/techy-player-routes.ts; do not normalise them.
-  { path: '/TechyPlayer', changefreq: 'monthly', priority: '0.6' },
-  { path: '/TechyPlayer/Privacy', changefreq: 'yearly', priority: '0.3' },
-  { path: '/TechyPlayer/Terms', changefreq: 'yearly', priority: '0.3' },
   { path: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },
   { path: '/copyright-policy', changefreq: 'yearly', priority: '0.3' },
