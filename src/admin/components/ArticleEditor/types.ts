@@ -24,6 +24,7 @@ export interface EditorFormState {
   scheduledFor: string
   translations: EditorTranslation[]
   tagIds: string[]
+  mediaType: 'image' | 'video' | null
   coverMediaId: string
   galleryMediaIds: string[]
   videoUrl: string

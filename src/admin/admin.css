@@ -795,6 +795,17 @@
   cursor: pointer;
 }
 
+.admin-editor__media-type {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+}
+
+.admin-editor__media-confirm {
+  margin-block-start: var(--space-3);
+}
+
 .admin-language-tabs {
   display: flex;
   flex-wrap: wrap;

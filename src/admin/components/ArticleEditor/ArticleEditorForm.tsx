@@ -14,6 +14,12 @@ import {
   getPublicMediaUrl,
 } from '../../../lib/supabase/storage'
 import { DEFAULT_LANGUAGE } from '../../../lib/locale'
+import {
+  hasImageMedia,
+  hasVideoMedia,
+  mediaPatchForType,
+  type ArticleMediaType,
+} from './mediaRules'
 
 // Accept strings derived from the storage bucket allowlist (migrations
 // 0022/0041) so the picker only offers files the upload layer will accept.
@@ -103,6 +109,23 @@ export function ArticleEditorForm({
   const fileMedia = media.filter((m) => m.type === 'file')
 
   const [tagQuery, setTagQuery] = useState('')
+  const [pendingMediaType, setPendingMediaType] = useState<ArticleMediaType | null>(null)
+
+  function applyMediaType(mediaType: ArticleMediaType) {
+    updateField(mediaPatchForType(state, mediaType))
+    setPendingMediaType(null)
+  }
+
+  function requestMediaType(mediaType: ArticleMediaType) {
+    if (mediaType === state.mediaType) return
+    const conflicts =
+      mediaType === 'video' ? hasImageMedia(state) : hasVideoMedia(state)
+    if (conflicts) {
+      setPendingMediaType(mediaType)
+      return
+    }
+    applyMediaType(mediaType)
+  }
 
   const normalizedQuery = tagQuery.trim().toLowerCase()
   const filteredTags =
@@ -258,6 +281,57 @@ export function ArticleEditorForm({
       </section>
 
       <section className="admin-card">
+        <h2 className="admin-card__title">نوع وسائط المقال (إلزامي)</h2>
+        <span className="admin-field__hint">
+          يجب أن يكون المقال إما صورياً أو مرئياً؛ لا يمكن الجمع بين الصور والفيديو.
+        </span>
+        <div className="admin-editor__media-type" role="radiogroup" aria-label="نوع وسائط المقال">
+          {(['image', 'video'] as const).map((option) => (
+            <label key={option} className="admin-checkbox">
+              <input
+                type="radio"
+                name="article-media-type"
+                value={option}
+                checked={state.mediaType === option}
+                onChange={() => requestMediaType(option)}
+              />
+              <span>{option === 'image' ? 'صور (غلاف ومعرض)' : 'فيديو (واحد فقط)'}</span>
+            </label>
+          ))}
+        </div>
+        {state.mediaType === null && (
+          <span className="admin-field__hint">
+            هذا مقال قديم؛ اختر نوع الوسائط قبل حفظه. لن تُحذف وسائطه الحالية قبل تأكيدك.
+          </span>
+        )}
+        {pendingMediaType && (
+          <div className="admin-confirm admin-editor__media-confirm">
+            <p className="admin-confirm__text">
+              سيؤدي التبديل إلى {pendingMediaType === 'video' ? 'الفيديو' : 'الصور'} إلى إزالة الوسائط من النوع الآخر من هذا المقال. هل تريد المتابعة؟
+            </p>
+            <div className="admin-confirm__actions">
+              <button
+                type="button"
+                className="admin-btn admin-btn--danger"
+                onClick={() => applyMediaType(pendingMediaType)}
+              >
+                تأكيد التبديل وإزالة الوسائط المتعارضة
+              </button>
+              <button
+                type="button"
+                className="admin-btn admin-btn--secondary"
+                onClick={() => setPendingMediaType(null)}
+              >
+                إلغاء
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {state.mediaType !== 'video' && (
+        <>
+      <section className="admin-card">
         <h2 className="admin-card__title">صورة الغلاف</h2>
         <div className="admin-field">
           <span className="admin-field__label">الصورة</span>
@@ -382,10 +456,13 @@ export function ArticleEditorForm({
           />
         </label>
       </section>
+        </>
+      )}
 
       <section className="admin-card">
         <h2 className="admin-card__title">الوسائط (فيديو / برنامج)</h2>
 
+        {state.mediaType !== 'image' && (
         <div className="admin-editor__grid">
           <div className="admin-field">
             <span className="admin-field__label">رابط الفيديو الخارجي (اختياري)</span>
@@ -395,7 +472,7 @@ export function ArticleEditorForm({
               type="url"
               placeholder="https://www.youtube.com/watch?v=..."
               value={state.videoUrl}
-              onChange={(e) => updateField({ videoUrl: e.target.value })}
+              onChange={(e) => updateField({ videoUrl: e.target.value, videoMediaId: '' })}
             />
             <span className="admin-field__hint">
               رابط يوتيوب أو mp4 مباشر (يبدأ بـ https:// فقط). عند تعبئته يُعرض
@@ -408,7 +485,7 @@ export function ArticleEditorForm({
               <select
                 className="admin-field__control"
                 value={state.videoMediaId}
-                onChange={(e) => updateField({ videoMediaId: e.target.value })}
+                onChange={(e) => updateField({ videoMediaId: e.target.value, videoUrl: '' })}
               >
                 <option value="">بدون فيديو مرفوع</option>
                 {videoMedia.map((item) => (
@@ -436,6 +513,7 @@ export function ArticleEditorForm({
             </div>
           </div>
         </div>
+        )}
 
         <div className="admin-editor__grid">
           <div className="admin-field">

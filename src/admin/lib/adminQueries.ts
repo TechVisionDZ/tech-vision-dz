@@ -891,6 +891,7 @@ export interface ArticleEditorDraftInput {
   // action today, so omitting this field preserves every existing row.
   removed_language_codes?: string[]
   tag_ids: string[]
+  media_type: 'image' | 'video'
   cover_media_id: string | null
   gallery_media_ids: string[]
   video_url: string | null
@@ -906,6 +907,7 @@ export interface ArticleEditorDraftInput {
 export interface ArticleForEdit {
   id: string
   status: ArticleStatus
+  media_type: 'image' | 'video' | null
   author_id: string | null
   category_id: string | null
   featured: boolean
@@ -952,7 +954,7 @@ function toTranslationInput(
 
 const articleEditSelect = `
   id, status, author_id, category_id, featured, published_at, scheduled_for,
-  reading_time_minutes, video_url, software_name, software_version, download_url,
+  reading_time_minutes, media_type, video_url, software_name, software_version, download_url,
   affiliate_link_id, download_link_id,
   article_translations (
     language_code, title, slug, excerpt, body, seo_title, meta_description, keywords
@@ -1003,6 +1005,7 @@ export async function getArticleForEdit(id: string): Promise<ArticleForEdit | nu
     tag_ids: (data.article_tags ?? []).map(
       (t: { tag_id: string }) => t.tag_id,
     ),
+    media_type: data.media_type === 'video' ? 'video' : data.media_type === 'image' ? 'image' : null,
     cover_media_id: mediaByRole.get('cover') ?? null,
     gallery_media_ids: galleryMediaIds,
     video_media_id: mediaByRole.get('video') ?? null,
@@ -1099,16 +1102,57 @@ async function saveTags(articleId: string, tagIds: string[]): Promise<void> {
   }
 }
 
-// Replace a single-role media association (article_media). Used for covers and
-// the single video/download attachments. The partial unique index guarantees at
-// most one cover per article, so the existing association is removed first.
-// Authorized by the 0013 policies (admin or the author of the article) — no
-// service-role key involved.
+async function getArticleMediaIdsByRole(articleId: string, role: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('article_media')
+    .select('media_id')
+    .eq('article_id', articleId)
+    .eq('role', role)
+  if (error) {
+    throw error
+  }
+  return ((data ?? []) as { media_id?: string }[])
+    .map((row) => row.media_id)
+    .filter((id): id is string => typeof id === 'string')
+}
+
+// Replace a single-role media association (article_media). Replacing an
+// existing row in place avoids leaving a published article without its
+// required media between two separate requests.
 export async function setArticleMediaRole(
   articleId: string,
   role: 'cover' | 'video' | 'download',
   mediaId: string | null,
 ): Promise<void> {
+  if (!mediaId) {
+    const { error: del } = await supabase
+      .from('article_media')
+      .delete()
+      .eq('article_id', articleId)
+      .eq('role', role)
+    if (del) {
+      throw del
+    }
+    return
+  }
+
+  const existing = await getArticleMediaIdsByRole(articleId, role)
+  if (existing.length === 1) {
+    if (existing[0] === mediaId) {
+      return
+    }
+    const { error } = await supabase
+      .from('article_media')
+      .update({ media_id: mediaId })
+      .eq('article_id', articleId)
+      .eq('role', role)
+      .eq('media_id', existing[0])
+    if (error) {
+      throw error
+    }
+    return
+  }
+
   const { error: del } = await supabase
     .from('article_media')
     .delete()
@@ -1116,9 +1160,6 @@ export async function setArticleMediaRole(
     .eq('role', role)
   if (del) {
     throw del
-  }
-  if (!mediaId) {
-    return
   }
   const { error: ins } = await supabase.from('article_media').insert({
     article_id: articleId,
@@ -1135,26 +1176,49 @@ export async function setArticleGallery(
   articleId: string,
   mediaIds: string[],
 ): Promise<void> {
-  const { error: del } = await supabase
-    .from('article_media')
-    .delete()
-    .eq('article_id', articleId)
-    .eq('role', 'gallery')
-  if (del) {
-    throw del
+  const desired = Array.from(new Set(mediaIds))
+  const existing = await getArticleMediaIdsByRole(articleId, 'gallery')
+
+  const toInsert = desired.filter((id) => !existing.includes(id))
+  if (toInsert.length > 0) {
+    const rows = toInsert.map((mediaId) => ({
+      article_id: articleId,
+      media_id: mediaId,
+      role: 'gallery',
+      sort_order: desired.indexOf(mediaId),
+    }))
+    const { error: ins } = await supabase.from('article_media').insert(rows)
+    if (ins) {
+      throw ins
+    }
   }
-  if (mediaIds.length === 0) {
-    return
+
+  for (const [index, mediaId] of desired.entries()) {
+    if (!existing.includes(mediaId)) {
+      continue
+    }
+    const { error } = await supabase
+      .from('article_media')
+      .update({ sort_order: index })
+      .eq('article_id', articleId)
+      .eq('media_id', mediaId)
+      .eq('role', 'gallery')
+    if (error) {
+      throw error
+    }
   }
-  const rows = mediaIds.map((mediaId, index) => ({
-    article_id: articleId,
-    media_id: mediaId,
-    role: 'gallery',
-    sort_order: index,
-  }))
-  const { error: ins } = await supabase.from('article_media').insert(rows)
-  if (ins) {
-    throw ins
+
+  const toDelete = existing.filter((id) => !desired.includes(id))
+  if (toDelete.length > 0) {
+    const { error: del } = await supabase
+      .from('article_media')
+      .delete()
+      .eq('article_id', articleId)
+      .eq('role', 'gallery')
+      .in('media_id', toDelete)
+    if (del) {
+      throw del
+    }
   }
 }
 
@@ -1180,6 +1244,7 @@ export async function createArticleDraft(
       featured: input.featured,
       reading_time_minutes: input.reading_time_minutes,
       scheduled_for: input.scheduled_for,
+      media_type: input.media_type,
       video_url: input.video_url,
       software_name: input.software_name,
       software_version: input.software_version,
@@ -1220,6 +1285,43 @@ export async function updateArticleDraft(
   id: string,
   input: ArticleEditorDraftInput,
 ): Promise<void> {
+  const { data: current, error: currentError } = await supabase
+    .from('articles')
+    .select('status, media_type')
+    .eq('id', id)
+    .maybeSingle()
+  if (currentError) {
+    throw currentError
+  }
+  const currentRow = current as { status?: string; media_type?: string | null } | null
+  const publishedTypeSwitch =
+    currentRow?.status === 'published' &&
+    currentRow.media_type != null &&
+    currentRow.media_type !== input.media_type
+
+  // A published article cannot change media type in one client request. Move it
+  // to draft first so every intermediate request is valid, then republish only
+  // after the new media is saved and validated.
+  if (publishedTypeSwitch) {
+    const { error: unpublishError } = await supabase
+      .from('articles')
+      .update({ status: 'draft' })
+      .eq('id', id)
+    if (unpublishError) {
+      throw unpublishError
+    }
+  }
+
+  // Media relations are written first so a media-type switch removes the old
+  // type's rows before the article row advertises the new type. The database
+  // triggers then see a consistent final state on the article update.
+  if (input.media_type === 'video') {
+    await setArticleCover(id, null)
+    await setArticleGallery(id, [])
+  } else {
+    await setArticleMediaRole(id, 'video', null)
+  }
+
   const { error } = await supabase
     .from('articles')
     .update({
@@ -1228,6 +1330,7 @@ export async function updateArticleDraft(
       featured: input.featured,
       reading_time_minutes: input.reading_time_minutes,
       scheduled_for: input.scheduled_for,
+      media_type: input.media_type,
       video_url: input.video_url,
       software_name: input.software_name,
       software_version: input.software_version,
@@ -1240,16 +1343,28 @@ export async function updateArticleDraft(
     throw error
   }
 
+  if (input.media_type === 'video') {
+    await setArticleMediaRole(id, 'video', input.video_media_id)
+  } else {
+    await setArticleCover(id, input.cover_media_id)
+    await setArticleGallery(id, input.gallery_media_ids)
+  }
+  if (publishedTypeSwitch) {
+    const { error: republishError } = await supabase
+      .from('articles')
+      .update({ status: 'published' })
+      .eq('id', id)
+    if (republishError) {
+      throw republishError
+    }
+  }
+  await setArticleMediaRole(id, 'download', input.download_media_id)
   await saveTranslations(
     id,
     saveableTranslations(input.translations),
     input.removed_language_codes ?? [],
   )
   await saveTags(id, input.tag_ids)
-  await setArticleCover(id, input.cover_media_id)
-  await setArticleGallery(id, input.gallery_media_ids)
-  await setArticleMediaRole(id, 'video', input.video_media_id)
-  await setArticleMediaRole(id, 'download', input.download_media_id)
 }
 
 export async function publishArticle(id: string): Promise<void> {

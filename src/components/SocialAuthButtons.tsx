@@ -5,6 +5,7 @@ interface SocialAuthButtonsProps {
   disabled?: boolean
   onError: (message: string) => void
   onPendingChange?: (provider: SocialProvider | null) => void
+  onBeforeSignIn?: () => void
 }
 
 interface ProviderDefinition {
@@ -107,6 +108,7 @@ export function SocialAuthButtons({
   disabled = false,
   onError,
   onPendingChange,
+  onBeforeSignIn,
 }: SocialAuthButtonsProps) {
   const [pending, setPending] = useState<SocialProvider | null>(null)
 
@@ -116,6 +118,7 @@ export function SocialAuthButtons({
     setPending(provider)
     onPendingChange?.(provider)
     try {
+      onBeforeSignIn?.()
       const result = await signInWithProvider(provider)
       if (result.error) {
         onError(OAUTH_ERROR)

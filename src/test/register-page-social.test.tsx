@@ -58,8 +58,11 @@ describe('RegisterPage social login buttons', () => {
     }
   })
 
-  it('starts an OAuth flow from the registration page', async () => {
+  it('starts an OAuth flow only after legal consent is checked', async () => {
     renderPage()
+    expect(screen.getByRole('button', { name: 'GitHub' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.getByRole('button', { name: 'GitHub' })).toBeEnabled()
     fireEvent.click(
       screen.getByRole('button', { name: 'GitHub' }),
     )

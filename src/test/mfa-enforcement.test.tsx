@@ -10,20 +10,39 @@ import type { Session } from '@supabase/supabase-js'
 // AccountLayout reads the caller's registration flag from `profiles`. Mock the
 // client so the render stays offline and the read resolves immediately; the
 // real client would wait on a network call that jsdom never completes.
-vi.mock('../lib/supabase/client', () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({
-            data: { registration_completed_at: '2026-01-01T00:00:00Z' },
-            error: null,
+vi.mock('../lib/supabase/client', () => {
+  const consentStatus = {
+    terms_required: '2026-10-29',
+    privacy_required: '2026-12-12',
+    terms_accepted: '2026-10-29',
+    privacy_accepted: '2026-12-12',
+    consent_current: true,
+    is_admin: false,
+  }
+  return {
+    supabase: {
+      auth: {
+        getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }),
+      },
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: { registration_completed_at: '2026-01-01T00:00:00Z' },
+              error: null,
+            }),
           }),
         }),
       }),
-    }),
-  },
-}))
+      rpc: async (name: string) => {
+        if (name === 'get_legal_consent_status' || name === 'accept_legal_consents') {
+          return { data: consentStatus, error: null }
+        }
+        return { data: null, error: null }
+      },
+    },
+  }
+})
 
 // ---------------------------------------------------------------------------
 // Pure logic tests

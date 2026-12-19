@@ -32,6 +32,7 @@ import {
 } from '../../lib/adminQueries'
 import { slugify } from './slug'
 import { buildPreviewArticle } from './preview'
+import { validateArticleForPublish, validateArticleMediaSelection } from './mediaRules'
 import { ArticleEditorForm } from './ArticleEditorForm'
 import { ArticleView } from '../../../components/ArticleView'
 import { getPublicMediaUrl } from '../../../lib/supabase/storage'
@@ -72,6 +73,7 @@ function emptyForm(languages: LanguageOption[]): EditorFormState {
     scheduledFor: '',
     translations: languages.map((language) => emptyTranslation(language.code)),
     tagIds: [],
+    mediaType: 'image',
     coverMediaId: '',
     galleryMediaIds: [],
     videoUrl: '',
@@ -121,6 +123,7 @@ function formFromArticle(
         : emptyTranslation(language.code),
     ),
     tagIds: article.tag_ids,
+    mediaType: article.media_type,
     coverMediaId: article.cover_media_id ?? '',
     galleryMediaIds: article.gallery_media_ids,
     videoUrl: article.video_url ?? '',
@@ -135,6 +138,9 @@ function formFromArticle(
 }
 
 function toInput(state: EditorFormState): ArticleEditorDraftInput {
+  if (state.mediaType !== 'image' && state.mediaType !== 'video') {
+    throw new Error('يجب اختيار نوع وسائط المقال قبل الحفظ')
+  }
   const rt = state.readingTimeMinutes.trim()
   return {
     author_id: state.authorId || null,
@@ -146,6 +152,7 @@ function toInput(state: EditorFormState): ArticleEditorDraftInput {
       : null,
     translations: state.translations,
     tag_ids: state.tagIds,
+    media_type: state.mediaType,
     cover_media_id: state.coverMediaId || null,
     gallery_media_ids: state.galleryMediaIds,
     video_url: state.videoUrl.trim() || null,
@@ -162,6 +169,10 @@ function toInput(state: EditorFormState): ArticleEditorDraftInput {
 function validatePublish(form: EditorFormState): string | null {
   if (!form.authorId) {
     return 'يجب اختيار الكاتب قبل النشر'
+  }
+  const mediaValidation = validateArticleForPublish(form)
+  if (mediaValidation) {
+    return mediaValidation
   }
   const primary = form.translations.find(
     (t) => t.language_code === DEFAULT_LANGUAGE,
@@ -443,6 +454,11 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
       setMessage({ type: 'error', text: 'يجب اختيار الكاتب قبل الحفظ' })
       return
     }
+    const mediaValidation = validateArticleMediaSelection(formState)
+    if (mediaValidation) {
+      setMessage({ type: 'error', text: mediaValidation })
+      return
+    }
     setBusy('save')
     setMessage(null)
     try {
@@ -555,7 +571,9 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
   }
 
   const videoMedia = media.find((m) => m.id === formState.videoMediaId)
-  const previewVideo = formState.videoUrl.trim()
+  const previewVideo = formState.mediaType !== 'video'
+    ? null
+    : formState.videoUrl.trim()
     ? { kind: 'embed' as const, url: formState.videoUrl.trim() }
     : videoMedia?.bucket && videoMedia.storage_path
       ? {
@@ -589,7 +607,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
   const previewArticle = previewing
     ? buildPreviewArticle(formState, languages, selectedLanguage, {
         articleId: articleId ?? (formState.translations[0]?.slug ?? 'preview'),
-        coverUrl: getCoverUrl(media, formState.coverMediaId),
+        coverUrl: formState.mediaType === 'image' ? getCoverUrl(media, formState.coverMediaId) : undefined,
         video: previewVideo,
         software: previewSoftware,
         authorName:

@@ -93,6 +93,7 @@ function draftInput(): ArticleEditorDraftInput {
     featured: false,
     reading_time_minutes: 4,
     scheduled_for: null,
+    media_type: 'image',
     translations: [
       {
         language_code: 'arq',
