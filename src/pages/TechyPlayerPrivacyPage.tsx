@@ -2,12 +2,10 @@ import { useState, useRef, useEffect } from 'react'
 import { ButtonLink } from '../components/Button'
 import { Container } from '../components/Container'
 import {
-  techyPlayerCopy,
   type TechyPlayerLanguage,
   TECHY_PLAYER_LANGUAGES,
 } from '../lib/techy-player-content'
 import { TECHY_PLAYER_HOME_PATH, TECHY_PLAYER_PRIVACY_PATH } from '../lib/techy-player-routes'
-import { canonicalUrl } from '../lib/origin'
 import { breadcrumbSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
 

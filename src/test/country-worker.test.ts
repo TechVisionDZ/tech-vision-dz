@@ -184,6 +184,9 @@ describe('not-found routing', () => {
     '/auth/login',
     '/privacy',
     '/Noor/Privacy',
+    '/TechyPlayer',
+    '/TechyPlayer/Privacy',
+    '/TechyPlayer/Terms',
     '/newsletter/unsubscribe',
   ])('recognises %s as an application route', (pathname) => {
     expect(isKnownAppPath(pathname)).toBe(true)

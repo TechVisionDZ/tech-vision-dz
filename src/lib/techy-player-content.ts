@@ -21,11 +21,6 @@ interface TitledBody {
   body: string
 }
 
-interface LabelledValue {
-  name: string
-  value: string
-}
-
 export interface TechyPlayerCopy {
   langSwitchLabel: string
   metaTitle: string
@@ -44,19 +39,7 @@ export interface TechyPlayerCopy {
   featuresTitle: string
   features: TitledBody[]
   infoTitle: string
-  specLabels: Record<
-    | 'appName'
-    | 'platform'
-    | 'version'
-    | 'versionCode'
-    | 'minAndroid'
-    | 'category'
-    | 'provider'
-    | 'packageName'
-    | 'fileFormat'
-    | 'apkSize'
-    | string
-  >
+  specLabels: Record<string, string>
   categoryValue: string
   downloadTitle: string
   downloadLead: string

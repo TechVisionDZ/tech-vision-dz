@@ -7,14 +7,13 @@ import {
   TECHY_PLAYER_LANGUAGES,
   TECHY_PLAYER_PALETTE,
 } from '../lib/techy-player-content'
-import { TECHY_PLAYER_HOME_PATH, TECHY_PLAYER_PRIVACY_PATH, TECHY_PLAYER_TERMS_PATH } from '../lib/techy-player-routes'
+import { TECHY_PLAYER_HOME_PATH, TECHY_PLAYER_PRIVACY_PATH } from '../lib/techy-player-routes'
 import { canonicalUrl } from '../lib/origin'
 import { breadcrumbSchema, softwareApplicationSchema } from '../lib/seo'
 import { usePageMeta } from '../lib/usePageMeta'
 
 const APP_ICON = '/images/techy-player-icon-512.svg'
 const GITHUB_REPO_URL = 'https://github.com/TechVisionDZ/techy-player'
-const CONTACT_EMAIL = 'techyplayer@techvisiondz.com'
 
 // App info from the Android project
 const APP_INFO = {

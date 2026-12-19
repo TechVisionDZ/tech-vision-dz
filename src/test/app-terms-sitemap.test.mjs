@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { STATIC_ROUTES, buildXml } from '../../scripts/generate-sitemap.mjs'
 
 const ORIGIN = 'https://techvisiondz.com'
-const TERMS_PATHS = ['/app/terms', '/Noor/Terms', '/Notey/Terms']
+const TERMS_PATHS = ['/app/terms', '/Noor/Terms', '/Notey/Terms', '/TechyPlayer/Terms']
 
 describe('app Terms sitemap routes', () => {
-  it('publishes the three Terms URLs with exact capitalisation', () => {
+  it('publishes the four Terms URLs with exact capitalisation', () => {
     const paths = STATIC_ROUTES.map((route) => route.path)
     for (const path of TERMS_PATHS) {
       expect(paths).toContain(path)

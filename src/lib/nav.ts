@@ -1,5 +1,6 @@
 import { NOOR_HOME_PATH } from './noor-routes'
 import { NOTEY_HOME_PATH } from './notey-routes'
+import { TECHY_PLAYER_HOME_PATH } from './techy-player-routes'
 
 export interface NavItem {
   label: string
@@ -12,6 +13,7 @@ export const mainNav: NavItem[] = [
   { label: 'التطبيق', to: '/app' },
   { label: 'تطبيق نور', to: NOOR_HOME_PATH },
   { label: 'تطبيق Notey', to: NOTEY_HOME_PATH },
+  { label: 'تطبيق Techy Player', to: TECHY_PLAYER_HOME_PATH },
   { label: 'حول', to: '/about' },
   { label: 'اتصل بنا', to: '/contact' },
 ]

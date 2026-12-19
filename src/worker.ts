@@ -126,6 +126,12 @@ const EXACT_APP_PATHS = new Set([
   '/Notey',
   '/Notey/Privacy',
   '/Notey/Terms',
+  '/TechyPlayer',
+  '/TechyPlayer/Privacy',
+  '/TechyPlayer/Terms',
+  '/techyplayer',
+  '/techyplayer/privacy',
+  '/techyplayer/terms',
   '/privacy',
   '/privacy-policy',
   '/terms',
@@ -166,6 +172,8 @@ const APP_PATH_PREFIXES = [
   '/Noor/',
   '/noor/',
   '/Notey/',
+  '/TechyPlayer/',
+  '/techyplayer/',
 ]
 
 function normalizePath(pathname: string): string {
